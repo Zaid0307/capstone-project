@@ -6,6 +6,7 @@ import { Field, Input, Label, Select, ErrorText } from '../planEditor/formStyles
 import { exerciseById } from '../../data/exerciseLibrary';
 import { muscleGroupCards } from '../figure/muscleGroupCards';
 import { GOAL_TYPES, createGoal, evaluateGoal, goalProblems, newlyReached } from '../../utils/goals';
+import { suggestGoals } from '../../utils/goalSuggestions';
 import { colors, fontSizes, fontWeights, space } from '../../styles/tokens';
 import { useTranslation } from '../../i18n/LanguageContext';
 
@@ -55,6 +56,15 @@ export default function GoalsCard({ goals, onSave, onRemove, workouts, plans, bo
     .map(goal => t('goals.reachedNotice', { name: goalName(goal, t, language) }))
     .join(' ');
 
+  const suggestions = useMemo(
+    () => suggestGoals({ workouts, plans, bodyEntries, goals, today }),
+    [workouts, plans, bodyEntries, goals, today]
+  );
+  const reasonOf = suggestion => {
+    const params = suggestion.reasonParams;
+    return t(suggestion.reasonKey, { ...params, exercise: params.exerciseId ? exerciseName(params.exerciseId, language) : '', trend: Number(params.trend ?? 0).toLocaleString(language) });
+  };
+
   const set = key => event => setFields(current => ({ ...current, [key]: event.target.value }));
 
   function add(event) {
@@ -102,6 +112,23 @@ export default function GoalsCard({ goals, onSave, onRemove, workouts, plans, bo
             );
           })}
         </List>
+      )}
+
+      {suggestions.length > 0 && (
+        <Suggestions aria-label={t('goals.suggest.title')}>
+          <Name>{t('goals.suggest.title')}</Name>
+          {suggestions.map(suggestion => {
+            const name = goalName({ type: suggestion.type, ...suggestion.fields }, t, language);
+            return (
+              <Suggestion key={`${suggestion.type}-${suggestion.fields.exerciseId ?? ''}`}>
+                <Muted>{reasonOf(suggestion)}</Muted>
+                <Button type="button" $variant="secondary" onClick={() => onSave(createGoal(suggestion.type, suggestion.fields, today))}>
+                  {t('goals.suggest.take', { name })}
+                </Button>
+              </Suggestion>
+            );
+          })}
+        </Suggestions>
       )}
 
       <Form onSubmit={add} noValidate>
@@ -204,6 +231,21 @@ const Item = styled.li`
 
 const Name = styled.p`
   font-weight: ${fontWeights.medium};
+`;
+
+const Suggestions = styled.section`
+  display: grid;
+  gap: ${space.sm};
+  margin-top: ${space.md};
+`;
+
+const Suggestion = styled.div`
+  display: grid;
+  gap: ${space.xs};
+
+  button {
+    justify-self: start;
+  }
 `;
 
 const Form = styled.form`
