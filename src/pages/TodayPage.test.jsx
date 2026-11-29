@@ -135,3 +135,26 @@ describe('TodayPage: goals (E113)', () => {
     expect(screen.queryByRole('link', { name: 'Set yourself a goal' })).not.toBeInTheDocument();
   });
 });
+
+describe('TodayPage: hero (E150)', () => {
+  // Monday: the plan day "Upper" is due.
+  beforeEach(() => vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-11-09T08:00:00') }));
+  afterEach(() => vi.useRealTimers());
+
+  it('shows the due training with a start button that opens the new training', async () => {
+    const onAddWorkout = renderToday([]);
+    const hero = screen.getByRole('region', { name: 'Your next training' });
+    expect(within(hero).getByRole('heading', { name: 'Upper' })).toBeInTheDocument();
+    expect(within(hero).getByText(/TRAINING 1 OF/)).toBeInTheDocument();
+    await userEvent.click(within(hero).getByRole('button', { name: /Start training/ }));
+    expect(onAddWorkout).toHaveBeenCalledWith(expect.objectContaining({ date: '2026-11-09', plan: expect.objectContaining({ planId: 'p1', dayId: 'mon' }) }));
+    expect(screen.getByRole('heading', { name: 'Training page' })).toBeInTheDocument();
+  });
+
+  it('shows the week card with rings and the weekday strip', () => {
+    renderToday([]);
+    const card = screen.getByRole('region', { name: 'Your week' });
+    expect(within(card).getByText('Trainings')).toBeInTheDocument();
+    expect(within(card).getAllByRole('listitem')).toHaveLength(7);
+  });
+});
