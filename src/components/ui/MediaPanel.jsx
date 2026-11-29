@@ -58,6 +58,7 @@ const Caption = styled.figcaption`
 `;
 
 const Name = styled.span`
+  overflow-wrap: anywhere;
   font-size: 1.125rem;
   font-weight: 700;
 `;

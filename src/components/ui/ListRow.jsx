@@ -92,9 +92,11 @@ const Title = styled.span`
   font-size: 1rem;
   font-weight: 700;
   line-height: 1.35;
+  overflow-wrap: anywhere;
 `;
 
 const Description = styled.span`
+  overflow-wrap: anywhere;
   color: ${colors.textMuted};
   font-size: 0.75rem;
 `;
