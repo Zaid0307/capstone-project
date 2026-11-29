@@ -16,6 +16,9 @@ const diaryTexts = {
     'diary.skip.confirm': 'Record as missed',
     'diary.skip.cancel': 'Cancel',
 
+    // Other training imported from Apple Health (E112): no sets, only type and minutes
+    'diary.activity.fromHealth': 'From Apple Health',
+
     // Running training (banner on the today page and in the diary)
     'diary.running.title': 'Training in progress',
     'diary.running.text': '{title} · for {duration}',
@@ -289,6 +292,8 @@ const diaryTexts = {
     'diary.skip.detailLabel': 'Details (optional)',
     'diary.skip.confirm': 'Als ausgefallen eintragen',
     'diary.skip.cancel': 'Abbrechen',
+
+    'diary.activity.fromHealth': 'Aus Apple Health',
 
     'diary.running.title': 'Training läuft',
     'diary.running.text': '{title} · seit {duration}',

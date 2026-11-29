@@ -23,7 +23,8 @@ import {
   shiftMonth,
   weekKeyOf,
 } from '../utils/analysis';
-import { countsAsTraining, createWorkoutFromPlan, runningWorkout, toDateKey } from '../utils/workoutLog';
+import { countsForWeek } from '../utils/analysis/activity';
+import { createWorkoutFromPlan, runningWorkout, toDateKey } from '../utils/workoutLog';
 import useStartWorkout from '../components/workout/useStartWorkout';
 import { routes } from '../routes';
 import { migratePlan } from '../utils/workoutPlan';
@@ -122,7 +123,7 @@ export default function CalendarPage({ plans = [], workouts = [], today: todayPr
     const parts = [format.dateLong(day.date)];
     if (day.isToday) parts.unshift(t('calendar.today'));
     const status = t(`calendar.status.${day.status}`);
-    const done = day.workouts.filter(countsAsTraining);
+    const done = day.workouts.filter(countsForWeek);
     let detail = '';
     if (['onPlan', 'deviated', 'other'].includes(day.status)) {
       detail = done.map(workout => workoutTitle(workout, t)).join(', ');

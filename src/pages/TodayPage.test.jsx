@@ -4,6 +4,9 @@ import { Route, Routes } from 'react-router-dom';
 import TodayPage from './TodayPage';
 import { UndoProvider } from '../components/ui/UndoProvider';
 import { renderWithProviders } from '../test-utils';
+import { useIsGuest } from '../auth/useAccess';
+
+vi.mock('../auth/useAccess', () => ({ useIsGuest: vi.fn(() => false) }));
 
 // Friday of week 46; the plan trains on Monday and Wednesday.
 const NOW = new Date('2026-11-13T10:00:00');
@@ -88,5 +91,47 @@ describe('TodayPage: missed trainings (E108)', () => {
     const skipped = { ...monday, id: 'w2', date: '2026-11-11', status: 'skipped', exercises: [], plan: { ...monday.plan, dayId: 'wed' } };
     renderToday([monday, skipped]);
     expect(screen.queryByRole('region', { name: 'Still open this week' })).not.toBeInTheDocument();
+  });
+});
+
+describe('TodayPage: goals (E113)', () => {
+  const goal = (id, weight, extra = {}) => ({ id, type: 'bodyweight', weight, startWeight: 90, startDate: '2026-11-01', updatedAt: '2026-11-01T00:00:00Z', ...extra });
+  const seed = goals => localStorage.setItem('entries.goal', JSON.stringify(goals));
+
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'], now: NOW });
+    localStorage.clear();
+    useIsGuest.mockReturnValue(false);
+  });
+  afterEach(() => vi.useRealTimers());
+
+  it('hints at setting a goal without goals', () => {
+    renderToday([monday]);
+    expect(screen.getByRole('link', { name: 'Set yourself a goal' })).toHaveAttribute('href', '/progress');
+  });
+
+  it('shows one goal with progress and status, linking to the progress page', () => {
+    seed([goal('g1', 80)]);
+    renderToday([monday]);
+    const card = screen.getByRole('region', { name: 'Your goals' });
+    expect(within(card).getByRole('link', { name: /80/ })).toHaveAttribute('href', '/progress');
+    expect(within(card).getByText(/0 % · No data yet/)).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Set yourself a goal' })).not.toBeInTheDocument();
+  });
+
+  it('shows at most two of three goals and hides reached ones', () => {
+    seed([goal('g0', 70, { reachedAt: '2026-11-10' }), goal('g1', 80), goal('g2', 81), goal('g3', 82)]);
+    renderToday([monday]);
+    const card = screen.getByRole('region', { name: 'Your goals' });
+    expect(within(card).getAllByRole('link')).toHaveLength(2);
+    expect(within(card).queryByRole('link', { name: /70/ })).not.toBeInTheDocument();
+  });
+
+  it('shows nothing to guests', () => {
+    seed([goal('g1', 80)]);
+    useIsGuest.mockReturnValue(true);
+    renderToday([monday]);
+    expect(screen.queryByRole('region', { name: 'Your goals' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Set yourself a goal' })).not.toBeInTheDocument();
   });
 });

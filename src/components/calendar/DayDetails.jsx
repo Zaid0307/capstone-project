@@ -8,6 +8,7 @@ import { setOutcome, workoutStatus } from '../../utils/analysis';
 import { createSkippedWorkout, workoutSummary } from '../../utils/workoutLog';
 import { dayTitle, entryName, formatDose } from '../../utils/workoutPlan';
 import Button from '../ui/Button';
+import { formatDuration } from '../workout/workoutText';
 import { useUndo } from '../ui/UndoProvider';
 import SkipDialog from '../diary/SkipDialog';
 import { paths, useFormat, workoutTitle } from '../analysis/format';
@@ -172,6 +173,30 @@ function WorkoutDetails({ workout, format, t, language, actual, targetText, onDe
   const status = workoutStatus(workout);
   const summary = workoutSummary(workout);
   const skipped = workout.status === 'skipped';
+  // Imported other training (E112): type, minutes and source, no sets and no workout page.
+  if (workout.kind === 'activity') {
+    return (
+      <WorkoutBox>
+        <h4>{workoutTitle(workout, t)}</h4>
+        <Muted>
+          {[
+            workout.activity?.minutes ? formatDuration(workout.activity.minutes * 60000, t) : null,
+            workout.activity?.source === 'appleHealth' ? t('diary.activity.fromHealth') : null,
+          ]
+            .filter(Boolean)
+            .join(' · ')}
+        </Muted>
+        {onDelete && (
+          <Actions>
+            <Button $variant="secondary" aria-label={t('calendar.deleteLabel', { name: workoutTitle(workout, t) })} onClick={onDelete}>
+              <MdOutlineDeleteForever aria-hidden="true" />
+              {t('calendar.delete')}
+            </Button>
+          </Actions>
+        )}
+      </WorkoutBox>
+    );
+  }
   return (
     <WorkoutBox>
       <h4>{workoutTitle(workout, t)}</h4>

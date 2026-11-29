@@ -73,6 +73,30 @@ describe('CalendarPage', () => {
     expect(screen.getByRole('list', { name: 'Legend' })).toHaveTextContent('On plan');
   });
 
+  it('shows an imported Apple Health training with type, minutes and source, without sets (E112)', () => {
+    const run = {
+      id: 'health-1',
+      kind: 'activity',
+      date: '2026-11-10',
+      status: 'done',
+      plan: null,
+      note: '',
+      exercises: [],
+      activity: { type: 'running', minutes: 32, source: 'appleHealth', sourceName: 'Apple Watch' },
+      startedAt: '2026-11-10T18:05:00+01:00',
+      finishedAt: '2026-11-10T18:37:00+01:00',
+      createdAt: '2026-11-10T19:00:00.000Z',
+      updatedAt: '2026-11-10T19:00:00.000Z',
+    };
+    renderCalendar({ plans: [], workouts: [run], route: '/calendar?day=2026-11-10' });
+    expect(day(/November 10, Other training: Running/)).toBeInTheDocument();
+    const details = screen.getByRole('region', { name: /November 10/ });
+    expect(within(details).getByRole('heading', { level: 4, name: 'Running' })).toBeInTheDocument();
+    expect(details).toHaveTextContent('32 min · From Apple Health');
+    expect(details).not.toHaveTextContent(/sets|volume/i);
+    expect(within(details).queryByRole('link', { name: 'Open workout' })).not.toBeInTheDocument();
+  });
+
   it('says when the list of a month is empty', () => {
     renderCalendar({ plans: [], workouts: [], route: '/calendar?view=list' });
     expect(screen.getByText('No entries in November 2026.')).toBeInTheDocument();

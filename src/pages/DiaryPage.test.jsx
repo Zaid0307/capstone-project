@@ -57,6 +57,25 @@ describe('DiaryPage', () => {
     expect(screen.queryByRole('button', { name: /^Show \d+ more$/ })).not.toBeInTheDocument();
   });
 
+  it('shows an imported Apple Health training with type, minutes and source, without sets (E112)', () => {
+    const run = {
+      ...training(5),
+      id: 'health-1',
+      kind: 'activity',
+      exercises: [],
+      activity: { type: 'cycling', minutes: 50, source: 'appleHealth', sourceName: 'Apple Watch' },
+    };
+    renderWithProviders(
+      <UndoProvider>
+        <DiaryPage plans={[]} workouts={[run]} onAddWorkout={vi.fn()} onDeleteWorkout={vi.fn()} />
+      </UndoProvider>
+    );
+    const link = within(screen.getByRole('region', { name: 'Entries' })).getByRole('link', { name: 'Cycling' });
+    expect(link).toHaveAttribute('href', '/calendar?day=2026-01-05');
+    expect(link.closest('li')).toHaveTextContent('50 min · From Apple Health');
+    expect(link.closest('li')).not.toHaveTextContent(/sets|kg/i);
+  });
+
   it('marks entries with a new personal best (E107)', () => {
     const withReps = (index, reps) => {
       const item = training(index);

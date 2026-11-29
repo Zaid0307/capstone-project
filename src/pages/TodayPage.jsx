@@ -9,6 +9,7 @@ import ExerciseMedia from '../components/ui/ExerciseMedia';
 import Message from '../components/ui/Message';
 import PageTitle, { PageSubtitle } from '../components/ui/PageTitle';
 import { useUndo } from '../components/ui/UndoProvider';
+import TodayGoals from '../components/progress/TodayGoals';
 import MissedTrainings from '../components/workout/MissedTrainings';
 import RunningWorkoutBanner from '../components/workout/RunningWorkoutBanner';
 import useStartWorkout from '../components/workout/useStartWorkout';
@@ -208,6 +209,8 @@ export default function TodayPage({ plans, workouts, onAddWorkout, onAddPlan, on
           <Metric value={streak} unit={t(streak === 1 ? 'today.metric.streakOne' : 'today.metric.streak')} />
         </MetricGrid>
       )}
+
+      <TodayGoals plans={activePlans} workouts={workouts} today={today} />
 
       <Footer>
         <Button $variant="secondary" onClick={() => start(() => createFreeWorkout(today))}>
