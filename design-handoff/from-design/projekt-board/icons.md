@@ -17,13 +17,13 @@ Team Grafik. Abnahme nach N12. Die sechs Navigationsdateien liegen zur Prüfung 
 | IC-004 | navigation/analysis | Prüfung |
 | IC-005 | navigation/exercises | Überarbeitung · Lesbarkeit bei 20 px |
 | IC-006 | navigation/settings | Prüfung |
-| IC-007 | muscleGroups/chest | Prüfung · [SVG](../../fitness-graphics/icons/muscleGroups/chest.svg) |
-| IC-008 | muscleGroups/back | Prüfung · [SVG](../../fitness-graphics/icons/muscleGroups/back.svg) |
-| IC-009 | muscleGroups/abs | Prüfung · [SVG](../../fitness-graphics/icons/muscleGroups/abs.svg) |
-| IC-010 | muscleGroups/shoulders | Prüfung · [SVG](../../fitness-graphics/icons/muscleGroups/shoulders.svg) |
-| IC-011 | muscleGroups/arms | Prüfung · [SVG](../../fitness-graphics/icons/muscleGroups/arms.svg) |
-| IC-012 | muscleGroups/legs | Prüfung · [SVG](../../fitness-graphics/icons/muscleGroups/legs.svg) |
-| IC-013 | muscleGroups/other | Prüfung · [SVG](../../fitness-graphics/icons/muscleGroups/other.svg) |
+| IC-007 | muscleGroups/chest | Überarbeitung D77 · bestehender Kandidat, keine neue Nutzerfreigabe; gemeinsame Figurenquelle erforderlich · [SVG](../../fitness-graphics/icons/muscleGroups/chest.svg) |
+| IC-008 | muscleGroups/back | Überarbeitung D77 · bestehender Kandidat, keine neue Nutzerfreigabe; gemeinsame Figurenquelle erforderlich · [SVG](../../fitness-graphics/icons/muscleGroups/back.svg) |
+| IC-009 | muscleGroups/abs | Überarbeitung D77 · bestehender Kandidat, keine neue Nutzerfreigabe; gemeinsame Figurenquelle erforderlich · [SVG](../../fitness-graphics/icons/muscleGroups/abs.svg) |
+| IC-010 | muscleGroups/shoulders | Überarbeitung D77 · bestehender Kandidat, keine neue Nutzerfreigabe; gemeinsame Figurenquelle erforderlich · [SVG](../../fitness-graphics/icons/muscleGroups/shoulders.svg) |
+| IC-011 | muscleGroups/arms | Überarbeitung D77 · bestehender Kandidat, keine neue Nutzerfreigabe; gemeinsame Figurenquelle erforderlich · [SVG](../../fitness-graphics/icons/muscleGroups/arms.svg) |
+| IC-012 | muscleGroups/legs | Überarbeitung D77 · bestehender Kandidat, keine neue Nutzerfreigabe; gemeinsame Figurenquelle erforderlich · [SVG](../../fitness-graphics/icons/muscleGroups/legs.svg) |
+| IC-013 | muscleGroups/other | Überarbeitung D77 · bestehender Kandidat, keine neue Nutzerfreigabe; gemeinsame Figurenquelle erforderlich · [SVG](../../fitness-graphics/icons/muscleGroups/other.svg) |
 | IC-014 | trainingKinds/bodyweight | Prüfung · [SVG](../../fitness-graphics/icons/trainingKinds/bodyweight.svg) |
 | IC-015 | trainingKinds/dumbbell | Prüfung · [SVG](../../fitness-graphics/icons/trainingKinds/dumbbell.svg) |
 | IC-016 | trainingKinds/barbell | Prüfung · [SVG](../../fitness-graphics/icons/trainingKinds/barbell.svg) |
@@ -103,3 +103,6 @@ Team Grafik. Abnahme nach N12. Die sechs Navigationsdateien liegen zur Prüfung 
 | IC-090 | trainingStatus/moved | Prüfung · [SVG](../../fitness-graphics/icons/trainingStatus/moved.svg) |
 | IC-091 | trainingStatus/rest | Prüfung · [SVG](../../fitness-graphics/icons/trainingStatus/rest.svg) |
 | IC-092 | app/app-icon | Prüfung · [SVG](../../fitness-graphics/icons/app/app-icon.svg) |
+
+| IC-093 | muscles/glutes (Gesäß) | Offen · D77, Rückansicht derselben kanonischen Figur; eigene Quelle/40-56-px-Prüfung nach Formabnahme. Kein fertiges SVG behauptet |
+

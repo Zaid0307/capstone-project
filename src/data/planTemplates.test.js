@@ -186,7 +186,7 @@ describe('templateToPlan', () => {
     });
     expect(plan.id).not.toBe(template.id);
     expect(plan.schedule).toEqual({ type: 'weekdays' });
-    expect(plan.days.map(day => day.weekday)).toEqual(['monday', 'wednesday', 'friday']);
+    expect(plan.days.map(day => day.weekdays)).toEqual([['monday'], ['wednesday'], ['friday']]);
     expect(plan.days[0].name).toBe('Ganzkörper A');
     const [first] = plan.days[0].entries;
     expect(first).toMatchObject({

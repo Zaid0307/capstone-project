@@ -1,7 +1,9 @@
 import styled from 'styled-components';
-import { colors, fontSizes, fontWeights, radii, shadows, sizes, space } from '../../styles/tokens';
+import { glassCard } from '../ui/glass';
+import { colors, fontSizes, fontWeights, radii, sizes, space } from '../../styles/tokens';
 
-// Shared building blocks of the calendar and analysis pages, in the app's existing look.
+// Shared building blocks of the calendar and analysis pages, in the look of the
+// Figma page V7 (design-handoff/figma-heute/v7): glass cards, radius 24.
 
 export const Card = styled.section`
   display: flex;
@@ -10,12 +12,12 @@ export const Card = styled.section`
   min-width: 0;
   padding: ${space.lg};
   border-radius: ${radii.large};
-  background-color: ${colors.surface};
-  box-shadow: ${shadows.card};
+  ${glassCard}
 `;
 
 export const CardTitle = styled.h2`
-  font-size: ${fontSizes.section};
+  font-size: ${fontSizes.lead};
+  font-weight: ${fontWeights.bold};
 `;
 
 export const SubTitle = styled.h3`

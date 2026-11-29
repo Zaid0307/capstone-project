@@ -2,7 +2,8 @@ import { useEffect, useId, useRef, useState } from 'react';
 import styled from 'styled-components';
 import { MdArrowBack, MdMoreVert } from 'react-icons/md';
 import IconButton from '../ui/IconButton';
-import { colors, fontWeights, radii, shadows, sizes, space } from '../../styles/tokens';
+import { colors, fontWeights, radii, sizes, space } from '../../styles/tokens';
+import { floatingSurface } from './v5Styles';
 import { useTranslation } from '../../i18n/LanguageContext';
 
 // A ⋮ disclosure button with a list of actions (same pattern as the plan card).
@@ -150,10 +151,8 @@ const Menu = styled.ul`
   min-width: 12rem;
   max-width: min(18rem, calc(100vw - 2 * ${space.md}));
   padding: ${space.xs} 0;
-  border: 1px solid ${colors.border};
   border-radius: ${radii.small};
-  background-color: ${colors.surface};
-  box-shadow: ${shadows.card};
+  ${floatingSurface}
   list-style: none;
 `;
 

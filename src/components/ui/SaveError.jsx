@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import styled from 'styled-components';
 import { BiErrorCircle } from 'react-icons/bi';
-import { colors, fontWeights, radii, shadows, sizes, space } from '../../styles/tokens';
+import { colors, fontWeights, navigationOffset, sizes, space } from '../../styles/tokens';
+import { floatingGlass } from './glass';
 import { useTranslation } from '../../i18n/LanguageContext';
 import { describeFailure } from '../../lib/networkError';
 
@@ -20,7 +21,7 @@ function useIsOnline() {
   return isOnline;
 }
 
-// Shown on every page when a plan or a training could not be saved or loaded,
+// Floating toast on every page when a plan or a training could not be saved or loaded,
 // e.g. because the browser storage is full or the connection is gone. Nothing
 // is lost silently; "Try again" repeats the failed action or loads again.
 export default function SaveError({ error, onRetry }) {
@@ -56,22 +57,30 @@ export default function SaveError({ error, onRetry }) {
   );
 }
 
+// Floating glass toast above the navigation (V7); a red edge and icon mark
+// the error without relying on the text color.
 const Banner = styled.div`
-  position: sticky;
-  top: 0;
-  z-index: 4;
+  position: fixed;
+  right: ${space.lg};
+  bottom: calc(${navigationOffset} + ${space.md});
+  left: ${space.lg};
+  z-index: 6;
   display: flex;
   align-items: flex-start;
   gap: ${space.sm};
-  margin: ${space.sm};
-  padding: ${space.md};
-  border-radius: ${radii.small};
-  background-color: ${colors.errorSurface};
-  color: ${colors.error};
-  box-shadow: ${shadows.card};
-  svg {
+  max-width: 440px;
+  margin: 0 auto;
+  padding: 14px 16px;
+  border-left: 4px solid ${colors.error};
+  border-radius: 20px;
+  ${floatingGlass}
+  color: ${colors.text};
+  font-size: 0.875rem;
+  & > svg {
     flex-shrink: 0;
-    margin-top: 0.2rem;
+    margin-top: 0.1rem;
+    font-size: 1.25rem;
+    color: ${colors.error};
   }
   strong {
     font-weight: ${fontWeights.bold};
@@ -88,10 +97,10 @@ const Body = styled.div`
 const RetryButton = styled.button`
   min-height: ${sizes.touchTarget};
   padding: 0 ${space.md};
-  border: 2px solid currentColor;
+  border: 1px solid ${colors.border};
   border-radius: 999px;
-  background: none;
-  color: inherit;
+  background-color: ${colors.surface};
+  color: ${colors.link};
   font-weight: ${fontWeights.bold};
   &:disabled {
     opacity: 0.6;

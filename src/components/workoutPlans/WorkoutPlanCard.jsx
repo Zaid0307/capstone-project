@@ -9,11 +9,14 @@ import {
   MdOutlineEdit,
   MdOutlineUnarchive,
   MdShare,
+  MdDownload,
 } from 'react-icons/md';
 import PlanDay from './PlanDay';
 import PlanHints, { SafetyHint } from './PlanHints';
 import { scheduleText } from './planSummary';
 import SharePlanPanel from './SharePlanPanel';
+import { planFileData, planFileName } from './planFile';
+import { downloadJson } from '../../storage/accountExport';
 import IconButton from '../ui/IconButton';
 import { useUndo } from '../ui/UndoProvider';
 import ToggleButton from '../ui/ToggleButton';
@@ -22,10 +25,10 @@ import {
   fontSizes,
   fontWeights,
   radii,
-  shadows,
   sizes,
   space,
 } from '../../styles/tokens';
+import { cardHeading, floatingSurface, glassSurface } from '../planEditor/v5Styles';
 import { useTranslation } from '../../i18n/LanguageContext';
 import { copyPlan, setArchived } from '../../utils/planEditing';
 import { isPlanActive, migratePlan, orderedDays } from '../../utils/workoutPlan';
@@ -186,6 +189,13 @@ export default function WorkoutPlanCard({
                 <VisuallyHidden>{t('plans.duplicate', { name })}</VisuallyHidden>
               </MenuItem>
             </li>
+            <li>
+              <MenuItem type="button" onClick={() => run(() => downloadJson(planFileData(plan), planFileName(plan)))}>
+                <MdDownload aria-hidden="true" />
+                <span aria-hidden="true">{t('planFile.menu')}</span>
+                <VisuallyHidden>{t('planFile.menuName', { name })}</VisuallyHidden>
+              </MenuItem>
+            </li>
             {canShare && (
               <li>
                 <MenuItem type="button" onClick={() => run(() => setIsSharing(true))}>
@@ -239,14 +249,15 @@ export default function WorkoutPlanCard({
   );
 }
 
+// A plan as a V7 list row (radius 22, glass, line edge); opening it shows the days.
 const Card = styled.article`
   display: flex;
   flex-direction: column;
   gap: ${space.md};
-  padding: ${space.lg};
-  border-radius: ${radii.large};
-  background-color: ${colors.surface};
-  box-shadow: ${shadows.card};
+  padding: ${space.md} ${space.lg};
+  border-radius: 22px;
+  ${glassSurface}
+  border-color: ${colors.line};
 `;
 
 const Head = styled.div`
@@ -262,7 +273,7 @@ const TitleBlock = styled.div`
 `;
 
 const Title = styled.h2`
-  font-size: ${fontSizes.section};
+  ${cardHeading}
 `;
 
 // Long names: at most two lines. The link fills the touch height of the row.
@@ -304,8 +315,9 @@ const TrainButton = styled.button`
   border: none;
   border-radius: ${radii.pill};
   background-color: ${colors.primary};
+  box-shadow: 0 6px 20px ${colors.accentGlow};
   color: ${colors.onPrimary};
-  font-weight: ${fontWeights.medium};
+  font-weight: ${fontWeights.bold};
 `;
 
 const Menu = styled.ul`
@@ -315,10 +327,8 @@ const Menu = styled.ul`
   z-index: 2;
   min-width: 12rem;
   padding: ${space.xs} 0;
-  border: 1px solid ${colors.border};
   border-radius: ${radii.small};
-  background-color: ${colors.surface};
-  box-shadow: ${shadows.card};
+  ${floatingSurface}
   list-style: none;
 `;
 

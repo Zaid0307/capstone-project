@@ -2,35 +2,46 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import styled from 'styled-components';
 import { BiPlusCircle } from 'react-icons/bi';
-import { MdCheck, MdClose, MdEditNote, MdOutlineDeleteForever, MdSkipNext } from 'react-icons/md';
+import { MdCheck, MdClose, MdEditNote, MdExpandLess, MdOutlineDeleteForever, MdSkipNext } from 'react-icons/md';
 import PageLayout from '../components/layout/PageLayout';
 import ExercisePicker from '../components/planEditor/ExercisePicker';
 import { Field, FormCard, Input, Label, Select, Textarea } from '../components/planEditor/formStyles';
 import Button from '../components/ui/Button';
 import DecimalInput from '../components/ui/DecimalInput';
-import RestTimer from '../components/workout/RestTimer';
-import { FAST_ENTRY_SCOPE, fastEntryProps, focusNextField } from '../components/workout/fastEntry';
+import RestPause from '../components/workout/RestPause';
+import TrainingActionBar from '../components/workout/TrainingActionBar';
+import ListRow from '../components/ui/ListRow';
+import MediaPanel from '../components/ui/MediaPanel';
+import SetRowCard from '../components/workout/SetRowCard';
+import { FAST_ENTRY_SCOPE, fastEntryProps, focusNextField, selectOnFocus } from '../components/workout/fastEntry';
 import FinishDialog from '../components/workout/FinishDialog';
 import EditModeBanner from '../components/workout/EditModeBanner';
 import PrefillToggle from '../components/workout/PrefillToggle';
+import AppIcon from '../components/ui/AppIcon';
+import ExerciseMedia from '../components/ui/ExerciseMedia';
+import Icon from '../components/ui/icons/Icon';
 import { usePrefillChoice } from '../components/workout/prefillChoice';
 import WorkoutProgress from '../components/workout/WorkoutProgress';
 import useRestTimer from '../hooks/useRestTimer';
+import { firstHeavyExercise, warmupRamp, workingWeightOf } from '../utils/warmup';
+import { useTrainingAlerts, useWakeLock } from '../components/workout/trainingAlerts';
 import IconButton from '../components/ui/IconButton';
 import Message from '../components/ui/Message';
 import PageTitle from '../components/ui/PageTitle';
 import { useUndo } from '../components/ui/UndoProvider';
-import ScreenReaderOnly from '../components/ui/ScreenReaderOnly';
-import { colors, fontSizes, fontWeights, radii, sizes, space } from '../styles/tokens';
+import { colors, desktopQuery, fontSizes, fontWeights, radii, sizes, space } from '../styles/tokens';
 import { useTranslation } from '../i18n/LanguageContext';
 import { routes } from '../routes';
 import {
   addLoggedExercise,
   addLoggedSet,
+  addWarmupRamp,
   addWarmupSet,
   averagePerformance,
   extraExercise,
   isSetDone,
+  lastSession,
+  plannedEntryOf,
   setSuggestions,
   finishWorkout,
   insertLoggedExercise,
@@ -39,7 +50,8 @@ import {
   isMoved,
   loggedExerciseName,
   openPlannedSets,
-  restsAfter,
+  nextOpenSet,
+  restsAfterSet,
   removeLoggedExercise,
   removeLoggedSet,
   RIR_CHOICES,
@@ -54,6 +66,7 @@ import {
   workoutSummary,
 } from '../utils/workoutLog';
 import { formatDose, muscleLabel, supersetLabels } from '../utils/workoutPlan';
+import { suggestProgression } from '../utils/progression';
 import { usesWeight } from '../data/exerciseLibrary';
 
 const toNumber = value => (value === '' ? null : Number(String(value).replace(',', '.')));
@@ -68,6 +81,13 @@ export default function WorkoutPage({ workouts, onUpdateWorkout }) {
   const { workoutId } = useParams();
   const [isPicking, setIsPicking] = useState(false);
   const [isConfirmingFinish, setIsConfirmingFinish] = useState(false);
+  // The set whose extra controls (reps in reserve, take over, remove) are open.
+  const [openMore, setOpenMore] = useState(null);
+  // Exercises whose progression suggestion was taken over (E104).
+  const [acceptedProgressions, setAcceptedProgressions] = useState([]);
+  // A set whose values were typed in while training: it counts as done, but is
+  // confirmed (and the rest started) only with "Confirm set" or Enter.
+  const [pendingSetId, setPendingSetId] = useState(null);
   // Exercises whose note field was opened; a note with text stays open anyway.
   const [openNotes, setOpenNotes] = useState([]);
   const focusNoteId = useRef(null);
@@ -93,6 +113,9 @@ export default function WorkoutPage({ workouts, onUpdateWorkout }) {
     focusSetId.current = null;
     field?.focus();
   }, [workout]);
+  // E109: the screen stays on only while a training runs (if not switched off).
+  const [alerts] = useTrainingAlerts();
+  useWakeLock(Boolean(workout && isWorkoutRunning(workout)) && alerts.keepAwake);
 
   if (!workout) {
     return (
@@ -187,7 +210,15 @@ export default function WorkoutPage({ workouts, onUpdateWorkout }) {
           )
         : updateLoggedSet(item, exercise.id, set.id, pick(set, suggestion))
     );
-    if (restsAfter(workout, exercise.id)) restTimer.start(exercise.restSeconds);
+    confirmed(exercise, set);
+  }
+
+  // A set is finished: the rest starts and the set closes again. In a superset
+  // the rest waits until the round is through (A1 → A2 → rest, E111).
+  function confirmed(exercise, set) {
+    setPendingSetId(null);
+    setOpenMore(null);
+    if (isRunning && restsAfterSet(workout, exercise.id, set.id)) restTimer.start(exercise.restSeconds);
   }
 
   function target(set) {
@@ -200,48 +231,290 @@ export default function WorkoutPage({ workouts, onUpdateWorkout }) {
     return `${formatDose(set.planned.dose)}${weight}${rir}`;
   }
 
-  return (
-    <PageLayout>
-      <PageTitle>{title}</PageTitle>
-      {isEditing && <EditModeBanner workout={workout} />}
-      {isRunning && <WorkoutProgress workout={workout} />}
+  // Suggested values of the open sets (E48): last time's or the average, as
+  // chosen; without history the plan's. Only while training.
+  function prefillOf(exercise) {
+    const previous = previousPerformance(workouts, workout, exercise);
+    const average = isRunning ? averagePerformance(workouts, workout, exercise) : null;
+    const prefillKey = exercise.exerciseId ?? exercise.exercise;
+    const prefillMode = prefill.modeOf(prefillKey);
+    const progression = isRunning ? progressionOf(exercise) : null;
+    // A taken-over progression suggestion fills the open sets; else last time or the average.
+    const source =
+      progression && acceptedProgressions.includes(exercise.id)
+        ? progressionSource(progression)
+        : prefillMode === 'average' && average
+          ? average
+          : previous;
+    const suggestions = isRunning ? setSuggestions(exercise, source) : {};
+    return { previous, average, prefillKey, prefillMode, suggestions, progression };
+  }
 
+  // Progression suggestion of the planning (E129) for the next training of this
+  // exercise: from its plan targets and how it went last time. Null without a
+  // plan target or the first time (then the plan values are the suggestion anyway).
+  function progressionOf(exercise) {
+    const entry = plannedEntryOf(exercise);
+    if (!entry) return null;
+    const session = lastSession(workouts, workout, exercise);
+    if (!session) return null;
+    return suggestProgression({ entry, last: session.exercise, feeling: session.workout?.feeling ?? null, aborted: false });
+  }
+
+  // The suggestion as values per working set, the shape setSuggestions takes.
+  const progressionSource = progression => ({
+    sets: (progression.reps ?? progression.seconds ?? []).map((amount, index) => ({
+      weight: progression.weight ?? null,
+      reps: progression.reps ? amount : null,
+      seconds: progression.seconds ? progression.seconds[index] : null,
+    })),
+  });
+
+  // "62.5 kg × 8–10", "10 reps", "35 s": the targets of a suggestion in one line.
+  function progressionText(progression) {
+    const amounts = progression.reps ?? progression.seconds ?? [];
+    const low = Math.min(...amounts);
+    const high = Math.max(...amounts);
+    const range = low === high ? format(low) : `${format(low)}–${format(high)}`;
+    const amount = progression.seconds ? `${range} s` : t('workout.row.reps', { count: range });
+    return progression.weight ? `${format(progression.weight)} kg × ${amount}` : amount;
+  }
+
+  // Numbers in the reason texts in the language's format (e.g. "2,5").
+  const formatReasonValues = values =>
+    Object.fromEntries(Object.entries(values ?? {}).map(([key, value]) => [key, typeof value === 'number' ? format(value) : value]));
+
+  // "Set 2" or "Warm-up set 1": working and warm-up sets are numbered apart.
+  function setLabelOf(exercise, set) {
+    const isWarmup = set.type === 'warmup';
+    const index = exercise.sets.indexOf(set);
+    const number = exercise.sets.slice(0, index + 1).filter(item => (item.type === 'warmup') === isWarmup).length;
+    return t(isWarmup ? 'workout.warmupLabel' : 'planEditor.set.label', { number });
+  }
+
+  const amountKeyOf = (exercise, set) =>
+    (set.planned ? set.planned.dose.unit === 'seconds' : exercise.sets.some(item => item.planned?.dose.unit === 'seconds'))
+      ? 'seconds'
+      : 'reps';
+
+  // The next open set while training (mockup V5): "Exercise 2 of 6 · Set 2 of 3"
+  // in the head and "Confirm set 2" in the action bar.
+  const trainedExercises = workout.exercises.filter(item => !item.skipped);
+  // In supersets and circuits the exercises take turns (E111).
+  const next = isRunning ? nextOpenSet(workout) : null;
+  const currentExercise = next?.exercise ?? null;
+  const currentSet = next?.set ?? null;
+  // A typed-in set waits for its confirmation first; else the next open set.
+  const pending = pendingSetId
+    ? workout.exercises
+        .map(exercise => ({ exercise, set: exercise.sets.find(set => set.id === pendingSetId) }))
+        .find(item => item.set && isSetDone(item.set)) ?? null
+    : null;
+  const confirm = pending
+    ? { setLabel: setLabelOf(pending.exercise, pending.set), onConfirm: () => confirmed(pending.exercise, pending.set) }
+    : currentSet
+    ? {
+        setLabel: setLabelOf(currentExercise, currentSet),
+        onConfirm: () => {
+          const suggestion = prefillOf(currentExercise).suggestions[currentSet.id];
+          // Without a suggestion there is nothing to take over: go to its fields.
+          if (!suggestion) {
+            document.querySelector(`[data-set-id="${currentSet.id}"]`)?.focus();
+            return;
+          }
+          takeOver(currentExercise, currentSet, suggestion, amountKeyOf(currentExercise, currentSet), usesWeight(currentExercise.exerciseId));
+        },
+      }
+    : null;
+
+  const clock = secondsTotal => `${Math.floor(secondsTotal / 60)}:${String(secondsTotal % 60).padStart(2, '0')}`;
+
+  // "3 × 8–12 reps · 2 reps in reserve · 60 kg" from the plan's working sets.
+  function goalText(plannedWorking) {
+    const { dose, rirTarget, weight } = plannedWorking[0].planned;
+    const amount = dose.unit === 'seconds' ? formatDose(dose) : t('workout.goal.reps', { dose: formatDose(dose) });
+    return [
+      `${plannedWorking.length} × ${amount}`,
+      hasValue(rirTarget) ? t('workout.goal.reserve', { rir: rirTarget }) : null,
+      hasValue(weight) ? `${format(weight)} kg` : null,
+    ]
+      .filter(Boolean)
+      .join(' · ');
+  }
+
+  // A field of a set got the focus: mark its content and keep the set open.
+  function keepOpen(event, set) {
+    selectOnFocus(event);
+    if (isRunning && openMore !== set.id) setOpenMore(set.id);
+  }
+
+  // Changes of the values of a set (or one side of it). Typing does not start
+  // the rest: the rest screen would take the field away mid-number. It starts on
+  // "Confirm set", "Take over" or Enter in the last field (02-tagebuch 3.2.5).
+  function updateValues(exercise, set, side, changes) {
+    if (isRunning) setPendingSetId(set.id);
+    change(item =>
+      side ? updateLoggedSide(item, exercise.id, set.id, side, changes) : updateLoggedSet(item, exercise.id, set.id, changes)
+    );
+  }
+
+
+  // "15 reps", "30 s" or per side "L 12 / R 10 reps": what was done, else the
+  // suggestion, else the plan's target.
+  function amountText(set, suggestion, amountKey) {
+    const unit = count => t(amountKey === 'seconds' ? 'workout.row.seconds' : 'workout.row.reps', { count });
+    const of = (values, suggested) => values?.[amountKey] ?? suggested?.[amountKey] ?? null;
+    if (set.sides) {
+      const left = of(set.sides.left, suggestion?.left);
+      const right = of(set.sides.right, suggestion?.right);
+      if (left !== null || right !== null) {
+        return unit(`${t('workout.sidesShort.left')} ${left ?? '–'} / ${t('workout.sidesShort.right')} ${right ?? '–'}`);
+      }
+    } else {
+      const amount = of(set, suggestion);
+      if (amount !== null) return unit(format(amount));
+    }
+    return set.planned ? unit(formatDose(set.planned.dose).replace(' s', '')) : unit('–');
+  }
+
+  // "Confirmed · 62.5 kg" / "Confirmed · Bodyweight", "Active · suggestion",
+  // "Suggested · 60 kg" or "Open".
+  function statusText(set, suggestion, { isActive, hasWeight }) {
+    const weightOf = values => values?.weight ?? null;
+    if (isSetDone(set)) {
+      const weight = set.sides ? weightOf(set.sides.left) ?? weightOf(set.sides.right) : weightOf(set);
+      return t('workout.row.done', { weight: hasWeight && weight ? `${format(weight)} kg` : t('workout.row.bodyweight') });
+    }
+    if (isActive) return t(suggestion ? 'workout.row.active' : 'workout.row.activeOpen');
+    if (suggestion) {
+      const weight = set.sides ? weightOf(suggestion.left) : weightOf(suggestion);
+      return [t('workout.row.suggested'), hasWeight && weight ? `${format(weight)} kg` : null].filter(Boolean).join(' · ');
+    }
+    return t('workout.row.open');
+  }
+
+  // Date, status and note: on top when a finished training is edited, below the
+  // exercises while training (the sets come first).
+  const details = (
       <FormCard aria-label={t('workout.details')}>
-        <Fields>
+          <Fields>
+            <Field>
+              <Label htmlFor="workoutDate">{t('diary.date')}</Label>
+              <Input
+                id="workoutDate"
+                type="date"
+                value={workout.date}
+                onChange={event => event.target.value && change(item => updateWorkout(item, { date: event.target.value }))}
+              />
+            </Field>
+            <Field>
+              <Label htmlFor="workoutStatus">{t('workout.status')}</Label>
+              <Select
+                id="workoutStatus"
+                value={workout.status}
+                onChange={event => change(item => updateWorkout(item, { status: event.target.value }))}
+              >
+                <option value="done">{t('diary.status.done')}</option>
+                <option value="skipped">{t('diary.status.skipped')}</option>
+              </Select>
+            </Field>
+          </Fields>
+          {!isSkipped && isMoved(workout) && (
+            <Muted>{t('diary.status.moved', { day: t(`day.${workout.plan.weekday}`) })}</Muted>
+          )}
           <Field>
-            <Label htmlFor="workoutDate">{t('diary.date')}</Label>
-            <Input
-              id="workoutDate"
-              type="date"
-              value={workout.date}
-              onChange={event => event.target.value && change(item => updateWorkout(item, { date: event.target.value }))}
+            <Label htmlFor="workoutNote">{t('workout.note')}</Label>
+            <Textarea
+              id="workoutNote"
+              maxLength={500}
+              value={workout.note}
+              onChange={event => change(item => updateWorkout(item, { note: event.target.value }))}
             />
           </Field>
-          <Field>
-            <Label htmlFor="workoutStatus">{t('workout.status')}</Label>
-            <Select
-              id="workoutStatus"
-              value={workout.status}
-              onChange={event => change(item => updateWorkout(item, { status: event.target.value }))}
-            >
-              <option value="done">{t('diary.status.done')}</option>
-              <option value="skipped">{t('diary.status.skipped')}</option>
-            </Select>
-          </Field>
-        </Fields>
-        {!isSkipped && isMoved(workout) && (
-          <Muted>{t('diary.status.moved', { day: t(`day.${workout.plan.weekday}`) })}</Muted>
-        )}
-        <Field>
-          <Label htmlFor="workoutNote">{t('workout.note')}</Label>
-          <Textarea
-            id="workoutNote"
-            maxLength={500}
-            value={workout.note}
-            onChange={event => change(item => updateWorkout(item, { note: event.target.value }))}
-          />
-        </Field>
-      </FormCard>
+        </FormCard>
+  );
+
+  const finishDialog = isConfirmingFinish && (
+    <FinishDialog
+      openSets={openPlannedSets(workout)}
+      onFinish={finish}
+      onContinue={() => setIsConfirmingFinish(false)}
+    />
+  );
+
+  // While a rest runs, the training shows the rest screen (Figma V7 18-66): which
+  // set was saved, the ring, what comes next.
+  if (isRunning && restTimer.isRunning) {
+    // The set saved last: the one with the newest completedAt.
+    const saved = workout.exercises
+      .flatMap(exercise => exercise.sets.filter(set => set.completedAt).map(set => ({ exercise, set })))
+      .sort((a, b) => b.set.completedAt.localeCompare(a.set.completedAt))[0];
+    const nextText =
+      currentSet &&
+      [
+        currentExercise !== saved?.exercise ? loggedExerciseName(currentExercise, language) : null,
+        setLabelOf(currentExercise, currentSet),
+        amountText(currentSet, prefillOf(currentExercise).suggestions[currentSet.id], amountKeyOf(currentExercise, currentSet)),
+      ]
+        .filter(Boolean)
+        .join(' · ');
+    return (
+      <PageLayout hideNavigation>
+        <TopBar>
+          <TitleBlock>
+            <PageTitle>{t('workout.pause.title')}</PageTitle>
+            {saved && (
+              <Subtitle>
+                {t('workout.pause.saved', {
+                  exercise: loggedExerciseName(saved.exercise, language),
+                  set: setLabelOf(saved.exercise, saved.set),
+                })}
+              </Subtitle>
+            )}
+          </TitleBlock>
+          <BackLink to={routes.today} aria-label={t('workout.back')} title={t('workout.back')}>
+            <AppIcon id="actions/back" fallback={<Icon name="back" size={22} />} />
+          </BackLink>
+        </TopBar>
+        <RestPause timer={restTimer} next={nextText || null} onContinue={restTimer.stop} onFinish={handleFinish} />
+        {finishDialog}
+      </PageLayout>
+    );
+  }
+
+  return (
+    <PageLayout hideNavigation={isRunning} isWide={isRunning}>
+      {/* Figma V7 18-44: title, plan and exercise below it (full width); no
+          navigation while training, so the buttons at the top right finish the
+          training (V7 design sample) or lead back. */}
+      <Head>
+        <TopBar>
+          <PageTitle>{t('workout.pageTitle')}</PageTitle>
+          {isRunning && (
+            <HeadActions>
+              <FinishButton type="button" onClick={handleFinish}>
+                {t('workout.finishShort')}
+              </FinishButton>
+              <BackLink to={routes.today} aria-label={t('workout.back')} title={t('workout.back')}>
+                <AppIcon id="actions/back" fallback={<Icon name="back" size={22} />} />
+              </BackLink>
+            </HeadActions>
+          )}
+        </TopBar>
+        <Subtitle>
+          {currentExercise
+            ? t('workout.v7.subtitle', {
+                plan: title,
+                position: trainedExercises.indexOf(currentExercise) + 1,
+                count: trainedExercises.length,
+              })
+            : title}
+        </Subtitle>
+      </Head>
+      {isEditing && <EditModeBanner workout={workout} />}
+      {isRunning && <WorkoutProgress workout={workout} />}
+      {!isRunning && details}
+
 
       {!isSkipped && (
         <>
@@ -250,17 +523,7 @@ export default function WorkoutPage({ workouts, onUpdateWorkout }) {
               const superset = supersets[exerciseIndex];
               const hasWeight = usesWeight(exercise.exerciseId);
               const name = loggedExerciseName(exercise, language);
-              const seconds = exercise.sets.some(set => set.planned?.dose.unit === 'seconds');
-              const previous = previousPerformance(workouts, workout, exercise);
-              // While training, the open sets show suggested values (E48): last
-              // time's or the average, as chosen; without history the plan's.
-              const average = isRunning ? averagePerformance(workouts, workout, exercise) : null;
-              const prefillKey = exercise.exerciseId ?? exercise.exercise;
-              const prefillMode = prefill.modeOf(prefillKey);
-              const suggestions = isRunning
-                ? setSuggestions(exercise, prefillMode === 'average' && average ? average : previous)
-                : {};
-              const hasSuggestions = Object.keys(suggestions).length > 0;
+              const { previous, average, prefillKey, prefillMode, suggestions, progression } = prefillOf(exercise);
               const plannedWorking = exercise.sets.filter(set => set.type === 'working' && set.planned);
               return (
                 <ExerciseCard
@@ -288,36 +551,22 @@ export default function WorkoutPage({ workouts, onUpdateWorkout }) {
                   <Header>
                     <div>
                       <Name>{name}</Name>
-                      <Muted>
-                        {muscleLabel(exercise.muscle, t)}
-                        {exercise.restSeconds !== null &&
-                          ` · ${t('planEditor.entry.restShort', { seconds: exercise.restSeconds })}`}
-                        {exercise.skipped && ` · ${t('workout.skipped')}`}
-                      </Muted>
-                      {plannedWorking.length > 0 && (
-                        <Muted>
-                          {t('workout.targetLine', {
-                            target: `${plannedWorking.length} × ${target(plannedWorking[0])}`,
-                          })}
-                        </Muted>
-                      )}
-                      {/* While training, the toggle and the suggested values show last time. */}
-                      {!isRunning && previous && previous.sets.length > 0 && (
-                        <Muted>
-                          {t('workout.lastTime', {
-                            date: formatShortDate(previous.date),
-                            sets: previous.sets.map(item => formatPreviousSet(item)).join(' · '),
-                          })}
-                        </Muted>
-                      )}
-                      {previous?.suggestion && !exercise.skipped && (
-                        <Suggestion>
-                          {t('workout.suggestion', {
-                            from: format(previous.suggestion.from),
-                            to: format(previous.suggestion.to),
-                          })}
-                        </Suggestion>
-                      )}
+                      <Goal>
+                        {[
+                          plannedWorking.length > 0 ? goalText(plannedWorking) : muscleLabel(exercise.muscle, t),
+                          exercise.restSeconds !== null ? t('workout.chip.rest', { time: clock(exercise.restSeconds) }) : null,
+                          exercise.skipped ? t('workout.skipped') : null,
+                          // Set counter of the V7 design sample: "2/3 sets".
+                          !exercise.skipped && isRunning
+                            ? t('workout.setsCount', {
+                                done: exercise.sets.filter(item => item.type !== 'warmup' && isSetDone(item)).length,
+                                total: exercise.sets.filter(item => item.type !== 'warmup').length,
+                              })
+                            : null,
+                        ]
+                          .filter(Boolean)
+                          .join(' · ')}
+                      </Goal>
                     </div>
                     <Tools>
                       <SideToggle
@@ -358,6 +607,41 @@ export default function WorkoutPage({ workouts, onUpdateWorkout }) {
 
                   {!exercise.skipped && (
                     <>
+                      {/* E104: the progression suggestion at the first set, taken over only on request. */}
+                      {progression && progression.action !== 'start' && (
+                        <ProgressionBox aria-label={t('workout.progression.title')}>
+                          <strong>
+                            {t('workout.progression.value', { value: progressionText(progression) })}
+                          </strong>
+                          <Muted>{t(progression.reasonKey, formatReasonValues(progression.reasonValues))}</Muted>
+                          {acceptedProgressions.includes(exercise.id) ? (
+                            <Muted>{t('workout.progression.applied')}</Muted>
+                          ) : (
+                            <Button
+                              $variant="secondary"
+                              onClick={() => setAcceptedProgressions(current => [...current, exercise.id])}
+                            >
+                              {t('workout.progression.apply')}
+                            </Button>
+                          )}
+                        </ProgressionBox>
+                      )}
+                      {!progression && previous?.suggestion && (
+                        <Hint>
+                          {t('workout.hint.increase', {
+                            step: format(previous.suggestion.to - previous.suggestion.from),
+                            min: plannedWorking[0]?.planned.dose.min ?? '–',
+                          })}
+                        </Hint>
+                      )}
+                      {!isRunning && previous && previous.sets.length > 0 && (
+                        <Muted>
+                          {t('workout.lastTime', {
+                            date: formatShortDate(previous.date),
+                            sets: previous.sets.map(item => formatPreviousSet(item)).join(' · '),
+                          })}
+                        </Muted>
+                      )}
                       {isRunning && previous && (
                         <PrefillToggle
                           name={name}
@@ -372,227 +656,215 @@ export default function WorkoutPage({ workouts, onUpdateWorkout }) {
                           }
                         />
                       )}
-                      {hasSuggestions && <Muted>{t('workout.prefill.hint')}</Muted>}
-                      <SetTable>
-                        <thead>
-                          <tr>
-                            <th scope="col">#</th>
-                            {exercise.perSide && (
-                              <th scope="col">
-                                <ScreenReaderOnly>{t('workout.side')}</ScreenReaderOnly>
-                              </th>
-                            )}
-                            {hasWeight && <th scope="col">kg</th>}
-                            <th scope="col">{seconds ? t('planEditor.set.seconds') : t('workout.reps')}</th>
-                            <th scope="col">
-                              <abbr title={t('workout.rir.columnLong')}>{t('workout.rir.column')}</abbr>
-                            </th>
-                            <th scope="col">
-                              <ScreenReaderOnly>{t('workout.prefill.doneColumn')}</ScreenReaderOnly>
-                            </th>
-                            <th scope="col">
-                              <ScreenReaderOnly>{t('workout.removeSetColumn')}</ScreenReaderOnly>
-                            </th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {exercise.sets.flatMap((set, index) => {
-                            // Warm-up and working sets are numbered separately ("WU", "1", "2" …).
-                            const isWarmup = set.type === 'warmup';
-                            const number = exercise.sets
-                              .slice(0, index + 1)
-                              .filter(item => (item.type === 'warmup') === isWarmup).length;
-                            const label = t(isWarmup ? 'workout.warmupLabel' : 'planEditor.set.label', { number });
-                            const removeLabel = t(isWarmup ? 'workout.warmupRemove' : 'planEditor.set.remove', { number });
-                            const isTimed = set.planned ? set.planned.dose.unit === 'seconds' : seconds;
-                            const amountKey = isTimed ? 'seconds' : 'reps';
-                            const rows = exercise.perSide ? SIDES : [null];
-                            const suggestion = suggestions[set.id];
-                            const setDone = isSetDone(set);
-                            return rows.map((side, rowIndex) => {
-                              const values = side ? set.sides[side] : set;
-                              const suggested = side ? suggestion?.[side] : suggestion;
-                              const suggestedWeight = values.weight === null && hasValue(suggested?.weight);
-                              const suggestedAmount = values[amountKey] === null && hasValue(suggested?.[amountKey]);
-                              const isLastRow = rowIndex === rows.length - 1;
-                              const fieldLabel = side ? `${label} ${t(`workout.sides.${side}`)}` : label;
-                              const update = changes => {
-                                // The rest starts when a set gets its first amount; not for the
-                                // first side of a per-side set, only when both sides are entered.
-                                const wasEmpty = values.reps === null && values.seconds === null;
-                                const isFilled = changes[amountKey] !== null && changes[amountKey] !== undefined;
-                                const otherSide = side ? set.sides[side === 'left' ? 'right' : 'left'] : null;
-                                const otherDone = !side || otherSide?.reps !== null || otherSide?.seconds !== null;
-                                if (isRunning && amountKey in changes && wasEmpty && isFilled && otherDone) {
-                                  // In a superset the rest waits for its last exercise.
-                                  if (restsAfter(workout, exercise.id)) restTimer.start(exercise.restSeconds);
-                                }
-                                change(item =>
-                                  side
-                                    ? updateLoggedSide(item, exercise.id, set.id, side, changes)
-                                    : updateLoggedSet(item, exercise.id, set.id, changes)
-                                );
-                              };
-                              return (
-                                <SetRow
-                                  key={`${set.id}-${side ?? 'set'}`}
-                                  $isDone={values.reps !== null || values.seconds !== null}
-                                  $startsSet={rowIndex === 0}
-                                >
-                                  {rowIndex === 0 && (
-                                    <th scope="row" rowSpan={rows.length}>
-                                      {isWarmup ? (
-                                        <WarmupTag title={label}>
-                                          <span aria-hidden="true">{t('workout.warmupShort')}</span>
-                                          <ScreenReaderOnly>{label}</ScreenReaderOnly>
-                                        </WarmupTag>
-                                      ) : (
-                                        number
+                      {/* Desktop (mockup-v7 #training): the sets on the left, clip and technique
+                          on the right; on phones the set card comes first, the clip after it. */}
+                      <ExerciseBody $split={isRunning && exercise.id === currentExercise?.id}>
+                      <SetList aria-label={t('workout.v7.setsOf', { name })}>
+                        {exercise.sets.map((set, index) => {
+                          const isWarmup = set.type === 'warmup';
+                          const number = exercise.sets
+                            .slice(0, index + 1)
+                            .filter(item => (item.type === 'warmup') === isWarmup).length;
+                          const label = setLabelOf(exercise, set);
+                          const removeLabel = t(isWarmup ? 'workout.warmupRemove' : 'planEditor.set.remove', { number });
+                          const amountKey = amountKeyOf(exercise, set);
+                          const isTimed = amountKey === 'seconds';
+                          const suggestion = suggestions[set.id];
+                          const setDone = isSetDone(set);
+                          const isActive = set.id === currentSet?.id;
+                          // Finished trainings show every set with its fields; while
+                          // training, the active set and the one tapped open.
+                          const isExpanded = !isRunning || isActive || openMore === set.id;
+                          const rows = exercise.perSide ? SIDES : [null];
+                          const rowTitle = t('workout.row.title', { set: label, amount: amountText(set, suggestion, amountKey) });
+                          const rowStatus = statusText(set, suggestion, { isActive, hasWeight });
+                          if (!isExpanded) {
+                            return (
+                              <li key={set.id}>
+                                <ListRow
+                                  title={rowTitle}
+                                  description={rowStatus}
+                                  aria-expanded="false"
+                                  onClick={() => setOpenMore(set.id)}
+                                />
+                              </li>
+                            );
+                          }
+                          return (
+                            <li key={set.id}>
+                              <SetRowCard title={rowTitle} description={rowStatus} isActive={isActive}>
+                                {rows.map((side, rowIndex) => {
+                                  const values = side ? set.sides[side] : set;
+                                  const suggested = side ? suggestion?.[side] : suggestion;
+                                  const suggestedWeight = values.weight === null && hasValue(suggested?.weight);
+                                  const suggestedAmount = values[amountKey] === null && hasValue(suggested?.[amountKey]);
+                                  const isLastRow = rowIndex === rows.length - 1;
+                                  const fieldLabel = side ? `${label} ${t(`workout.sides.${side}`)}` : label;
+                                  const update = changes => updateValues(exercise, set, side, changes);
+                                  return (
+                                    <Values key={side ?? 'set'}>
+                                      {side && (
+                                        <SideLabel title={t(`workout.sides.${side}`)}>{t(`workout.sidesShort.${side}`)}</SideLabel>
                                       )}
-                                    </th>
-                                  )}
-                                  {side && (
-                                    <td>
-                                      <SideLabel title={t(`workout.sides.${side}`)}>
-                                        {t(`workout.sidesShort.${side}`)}
-                                      </SideLabel>
-                                    </td>
-                                  )}
-                                  {hasWeight && (
-                                  <td>
-                                    <DecimalInput
-                                      as={SmallInput}
-                                      {...fastEntryProps(false)}
-                                      data-set-id={rowIndex === 0 ? set.id : undefined}
-                                      aria-label={`${fieldLabel}: ${t('planEditor.set.weight')}`}
-                                      aria-description={
-                                        suggestedWeight
-                                          ? `${t('workout.prefill.suggestion', { value: `${format(suggested.weight)} kg` })} · ${target(set)}`
-                                          : target(set)
+                                      {hasWeight && (
+                                        <label>
+                                          <span aria-hidden="true">kg</span>
+                                          <DecimalInput
+                                            as={SmallInput}
+                                            {...fastEntryProps(false)}
+                                            onFocus={event => keepOpen(event, set)}
+                                            data-set-id={rowIndex === 0 ? set.id : undefined}
+                                            aria-label={`${fieldLabel}: ${t('planEditor.set.weight')}`}
+                                            aria-description={
+                                              suggestedWeight
+                                                ? `${t('workout.prefill.suggestion', { value: `${format(suggested.weight)} kg` })} · ${target(set)}`
+                                                : target(set)
+                                            }
+                                            $isSuggested={suggestedWeight}
+                                            placeholder={
+                                              suggestedWeight
+                                                ? format(suggested.weight)
+                                                : hasValue(set.planned?.weight)
+                                                  ? format(set.planned.weight)
+                                                  : ''
+                                            }
+                                            value={values.weight}
+                                            onValueChange={weight => update({ weight })}
+                                          />
+                                        </label>
+                                      )}
+                                      <label>
+                                        <span aria-hidden="true">{isTimed ? t('planEditor.set.seconds') : t('workout.reps')}</span>
+                                        <SmallInput
+                                          type="number"
+                                          min="0"
+                                          inputMode="numeric"
+                                          {...fastEntryProps(set.id === lastSetId && isLastRow)}
+                                          onFocus={event => keepOpen(event, set)}
+                                          onKeyDown={event => {
+                                            // Enter in the last field ends the set: an empty field takes the
+                                            // suggestion over, a filled one starts the rest.
+                                            if (event.key === 'Enter' && isLastRow) {
+                                              if (suggestion && !setDone && event.currentTarget.value === '') {
+                                                takeOver(exercise, set, suggestion, amountKey, hasWeight);
+                                              } else if (event.currentTarget.value !== '') {
+                                                confirmed(exercise, set);
+                                              }
+                                            }
+                                            focusNextField(event);
+                                          }}
+                                          data-set-id={rowIndex === 0 && !hasWeight ? set.id : undefined}
+                                          aria-label={`${fieldLabel}: ${isTimed ? t('planEditor.set.seconds') : t('workout.reps')}`}
+                                          aria-description={
+                                            suggestedAmount ? t('workout.prefill.suggestion', { value: suggested[amountKey] }) : undefined
+                                          }
+                                          $isSuggested={suggestedAmount}
+                                          placeholder={
+                                            suggestedAmount
+                                              ? String(suggested[amountKey])
+                                              : set.planned
+                                                ? formatDose(set.planned.dose).replace(' s', '')
+                                                : ''
+                                          }
+                                          value={asText(values[amountKey])}
+                                          onChange={event => update({ [amountKey]: toNumber(event.target.value) })}
+                                        />
+                                      </label>
+                                    </Values>
+                                  );
+                                })}
+                                <RowTools>
+                                  {!isWarmup && (
+                                    <RirSelect
+                                      aria-label={t('workout.rir.label', { set: label })}
+                                      aria-description={target(set)}
+                                      $isEmpty={set.rir === null || set.rir === undefined}
+                                      value={asText(set.rir)}
+                                      onChange={event =>
+                                        change(item => updateLoggedSet(item, exercise.id, set.id, { rir: toNumber(event.target.value) }))
                                       }
-                                      $isSuggested={suggestedWeight}
-                                      placeholder={
-                                        suggestedWeight
-                                          ? format(suggested.weight)
-                                          : hasValue(set.planned?.weight)
-                                            ? format(set.planned.weight)
-                                            : ''
-                                      }
-                                      value={values.weight}
-                                      onValueChange={weight => update({ weight })}
-                                    />
-                                  </td>
-                                  )}
-                                  <td>
-                                    <SmallInput
-                                      type="number"
-                                      min="0"
-                                      inputMode="numeric"
-                                      {...fastEntryProps(set.id === lastSetId && isLastRow)}
-                                      onKeyDown={event => {
-                                        // Enter in the last empty field of an open set takes its suggestion over.
-                                        if (
-                                          event.key === 'Enter' &&
-                                          isLastRow &&
-                                          suggestion &&
-                                          !setDone &&
-                                          event.currentTarget.value === ''
-                                        ) {
-                                          takeOver(exercise, set, suggestion, amountKey, hasWeight);
-                                        }
-                                        focusNextField(event);
-                                      }}
-                                      data-set-id={rowIndex === 0 && !hasWeight ? set.id : undefined}
-                                      aria-label={`${fieldLabel}: ${isTimed ? t('planEditor.set.seconds') : t('workout.reps')}`}
-                                      aria-description={
-                                        suggestedAmount
-                                          ? t('workout.prefill.suggestion', { value: suggested[amountKey] })
-                                          : undefined
-                                      }
-                                      $isSuggested={suggestedAmount}
-                                      placeholder={
-                                        suggestedAmount
-                                          ? String(suggested[amountKey])
-                                          : set.planned
-                                            ? formatDose(set.planned.dose).replace(' s', '')
-                                            : ''
-                                      }
-                                      value={asText(values[amountKey])}
-                                      onChange={event => update({ [amountKey]: toNumber(event.target.value) })}
-                                    />
-                                  </td>
-                                  {rowIndex === 0 && isWarmup && <td rowSpan={rows.length} />}
-                                  {rowIndex === 0 && !isWarmup && (
-                                    <td rowSpan={rows.length}>
-                                      <RirSelect
-                                        aria-label={t('workout.rir.label', { set: label })}
-                                        aria-description={target(set)}
-                                        $isEmpty={set.rir === null || set.rir === undefined}
-                                        value={asText(set.rir)}
-                                        onChange={event =>
-                                          change(item =>
-                                            updateLoggedSet(item, exercise.id, set.id, { rir: toNumber(event.target.value) })
-                                          )
-                                        }
-                                      >
-                                        {/* Open sets show the plan's target as a placeholder; done sets "–". */}
-                                        <option value="">
-                                          {!setDone && hasValue(set.planned?.rirTarget)
-                                            ? set.planned.rirTarget
-                                            : t('workout.rir.none')}
+                                    >
+                                      {/* Open sets show the plan's target as a placeholder; done sets "–". */}
+                                      <option value="">
+                                        {!setDone && hasValue(set.planned?.rirTarget)
+                                          ? `${t('workout.rir.column')} ${set.planned.rirTarget}`
+                                          : `${t('workout.rir.column')} ${t('workout.rir.none')}`}
+                                      </option>
+                                      {RIR_CHOICES.map(rir => (
+                                        <option key={rir} value={rir}>
+                                          {`${t('workout.rir.column')} ${rir}`}
                                         </option>
-                                        {RIR_CHOICES.map(rir => (
-                                          <option key={rir} value={rir}>
-                                            {rir}
-                                          </option>
-                                        ))}
-                                      </RirSelect>
-                                    </td>
+                                      ))}
+                                    </RirSelect>
                                   )}
-                                  {rowIndex === 0 && (
-                                    <td rowSpan={rows.length}>
-                                      {setDone ? (
-                                        <DoneMark title={t('workout.prefill.done', { set: label })}>
-                                          <MdCheck aria-hidden="true" />
-                                          <ScreenReaderOnly>{t('workout.prefill.done', { set: label })}</ScreenReaderOnly>
-                                        </DoneMark>
-                                      ) : (
-                                        suggestion && (
-                                          <TakeButton
-                                            type="button"
-                                            aria-label={t('workout.prefill.take', { set: label })}
-                                            title={t('workout.prefill.take', { set: label })}
-                                            onClick={() => takeOver(exercise, set, suggestion, amountKey, hasWeight)}
-                                          >
-                                            <MdCheck aria-hidden="true" />
-                                          </TakeButton>
-                                        )
-                                      )}
-                                    </td>
+                                  {!setDone && !isActive && suggestion && (
+                                    <Button
+                                      $variant="secondary"
+                                      aria-label={t('workout.prefill.take', { set: label })}
+                                      onClick={() => takeOver(exercise, set, suggestion, amountKey, hasWeight)}
+                                    >
+                                      <MdCheck aria-hidden="true" />
+                                      {t('workout.set.take')}
+                                    </Button>
                                   )}
-                                  {rowIndex === 0 && (
-                                    <td rowSpan={rows.length}>
-                                      <IconButton
-                                        aria-label={removeLabel}
-                                        title={removeLabel}
-                                        onClick={() => {
-                                          change(item => removeLoggedSet(item, exercise.id, set.id));
-                                          showUndo(t(isWarmup ? 'workout.warmupRemoved' : 'workout.setRemoved', { number, name }), () =>
-                                            onUpdateWorkout(insertLoggedSet(latest.current, exercise.id, set, index))
-                                          );
-                                        }}
-                                      >
-                                        <MdClose />
-                                      </IconButton>
-                                    </td>
+                                  <IconButton
+                                    aria-label={removeLabel}
+                                    title={removeLabel}
+                                    onClick={() => {
+                                      change(item => removeLoggedSet(item, exercise.id, set.id));
+                                      showUndo(t(isWarmup ? 'workout.warmupRemoved' : 'workout.setRemoved', { number, name }), () =>
+                                        onUpdateWorkout(insertLoggedSet(latest.current, exercise.id, set, index))
+                                      );
+                                    }}
+                                  >
+                                    <MdClose />
+                                  </IconButton>
+                                  {isRunning && !isActive && (
+                                    <IconButton
+                                      aria-label={t('workout.row.close', { set: label })}
+                                      title={t('workout.row.close', { set: label })}
+                                      onClick={() => setOpenMore(null)}
+                                    >
+                                      <MdExpandLess />
+                                    </IconButton>
                                   )}
-                                </SetRow>
-                              );
-                            });
-                          })}
-                        </tbody>
-                      </SetTable>
+                                </RowTools>
+                              </SetRowCard>
+                            </li>
+                          );
+                        })}
+                      </SetList>
+                      {isRunning && exercise.id === currentExercise?.id && (
+                        <Aside>
+                          <MediaPanel height="228px" title={name} subtitle={muscleLabel(exercise.muscle, t)}>
+                            <ExerciseMedia exerciseId={exercise.exerciseId} name={name} />
+                          </MediaPanel>
+                          {exercise.exerciseId && (
+                            <ListRow
+                              to={routes.exerciseDetail(exercise.exerciseId)}
+                              title={t('workout.detailsRow.title')}
+                              description={t('workout.detailsRow.text')}
+                            />
+                          )}
+                        </Aside>
+                      )}
+                      </ExerciseBody>
                       {exercise.sets.some(set => set.type === 'warmup') && <Muted>{t('workout.warmupHint')}</Muted>}
+                      {/* E110: warm-up ramp on request for the first heavy exercise. */}
+                      {(() => {
+                        if (!isRunning || exercise.sets.some(set => set.type === 'warmup')) return null;
+                        if (firstHeavyExercise(workout)?.id !== exercise.id) return null;
+                        const ramp = warmupRamp(workingWeightOf(exercise), exercise.exerciseId);
+                        if (ramp.length === 0) return null;
+                        const rampText = ramp.map(item => t('workout.warmupRamp.step', { weight: format(item.weight), reps: item.reps })).join(' · ');
+                        return (
+                          <ListRow
+                            title={t('workout.warmupRamp.title')}
+                            description={rampText}
+                            onClick={() => onUpdateWorkout(addWarmupRamp(workout, exercise.id, ramp))}
+                          />
+                        );
+                      })()}
                       <SetButtons>
                         <Button
                           $variant="secondary"
@@ -705,14 +977,9 @@ export default function WorkoutPage({ workouts, onUpdateWorkout }) {
           {t(isSkipped ? 'workout.finish' : isRunning ? 'workout.finishTraining' : 'workout.edit.done')}
         </Button>
       </div>
-      <RestTimer timer={restTimer} />
-      {isConfirmingFinish && (
-        <FinishDialog
-          openSets={openPlannedSets(workout)}
-          onFinish={finish}
-          onContinue={() => setIsConfirmingFinish(false)}
-        />
-      )}
+      {isRunning && details}
+      {isRunning && <TrainingActionBar confirm={confirm} />}
+      {finishDialog}
     </PageLayout>
   );
 }
@@ -734,24 +1001,22 @@ const Muted = styled.p`
 
 const ExerciseList = styled.ol`
   display: grid;
-  gap: ${space.md};
+  gap: ${space.xl};
   list-style: none;
 `;
 
-// Exercises of one superset form a block: a bar on the left, and the cards
-// inside the block sit closer together.
+// One exercise: its head, the suggestion toggle and one row per set, 12 px apart.
+// Exercises of one superset get a bar on the left.
 const ExerciseCard = styled.li`
   display: flex;
   flex-direction: column;
-  gap: ${space.sm};
-  padding: ${space.md};
-  border-radius: ${radii.large};
-  background-color: ${props => (props.$isSkipped ? colors.surfaceMuted : colors.surface)};
+  gap: ${space.md};
+  min-width: 0;
+  opacity: ${props => (props.$isSkipped ? 0.6 : 1)};
   ${props =>
     props.$superset
-      ? `border-left: 4px solid ${colors.primary};
-  ${props.$superset.position > 0 ? `margin-top: calc(-1 * ${space.sm}); border-top-left-radius: 0; border-top-right-radius: 0;` : ''}
-  ${props.$superset.position < props.$superset.size - 1 ? 'border-bottom-left-radius: 0; border-bottom-right-radius: 0;' : ''}`
+      ? `padding-left: ${space.md};
+  border-left: 4px solid ${colors.accent};`
       : ''}
 `;
 
@@ -782,77 +1047,116 @@ const Header = styled.div`
   }
 `;
 
-const Name = styled.p`
+// Exercise name and its target below (Figma V7: 24 bold, 13 grey).
+const Name = styled.h2`
+  font-size: 1.5rem;
+  font-weight: ${fontWeights.bold};
+  line-height: 1.25;
+`;
+
+const Goal = styled.p`
+  color: ${colors.textMuted};
+  font-size: 0.8125rem;
+`;
+
+// The progression suggestion: value, reason and "Take over suggestion".
+const ProgressionBox = styled.section`
+  display: grid;
+  justify-items: start;
+  gap: ${space.xs};
+  padding: ${space.md} 18px;
+  border: 1px solid ${colors.link};
+  border-radius: 22px;
+  background-color: ${colors.glass};
+`;
+
+// The next weight increase, in the link colour.
+const Hint = styled.p`
+  color: ${colors.link};
+  font-size: 0.8125rem;
   font-weight: ${fontWeights.medium};
 `;
 
+// Sets and, for the exercise in progress, clip and technique: one below the
+// other on phones, side by side from 1024 px.
+const ExerciseBody = styled.div`
+  display: grid;
+  gap: ${space.md};
+  @media ${desktopQuery} {
+    grid-template-columns: ${props => (props.$split ? 'minmax(0, 1fr) minmax(0, 1fr)' : '1fr')};
+    align-items: start;
+    gap: ${space.xl};
+  }
+`;
+
+const Aside = styled.div`
+  display: grid;
+  gap: ${space.md};
+  @media ${desktopQuery} {
+    position: sticky;
+    top: ${space.lg};
+  }
+`;
+
+// One List Row per set, 12 px apart.
+const SetList = styled.ol`
+  display: grid;
+  gap: ${space.md};
+  list-style: none;
+`;
+
+// The fields of a set (or of one side): small grey label above each field.
+const Values = styled.div`
+  display: flex;
+  align-items: flex-end;
+  gap: ${space.sm};
+  margin-top: ${space.xs};
+  label {
+    display: grid;
+    flex: 1 1 0;
+    gap: 2px;
+    min-width: 0;
+  }
+  label > span {
+    color: ${colors.textMuted};
+    font-size: 0.75rem;
+  }
+`;
+
+const RowTools = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: ${space.sm};
+  margin-top: ${space.xs};
+`;
 const Tools = styled.div`
   display: flex;
   flex-shrink: 0;
 `;
 
-const SetTable = styled.table`
-  width: 100%;
-  border-collapse: collapse;
-  font-variant-numeric: tabular-nums;
-  th,
-  td {
-    padding: 2px;
-    text-align: left;
-  }
-  thead th {
-    color: ${colors.textMuted};
-    font-size: ${fontSizes.caption};
-    font-weight: ${fontWeights.regular};
-  }
-`;
-
-// Rows with entered values are highlighted; that is how a set counts as done.
-const SetRow = styled.tr`
-  background-color: ${props => (props.$isDone ? colors.highlight : 'transparent')};
-  border-top: ${props => (props.$startsSet ? `1px solid ${colors.surfaceMuted}` : 'none')};
-`;
-
+// Fields of the active set; a suggestion is the placeholder in the link colour,
+// with a dashed edge until it is taken over.
 const SmallInput = styled(Input)`
   min-width: 3.25rem;
-  padding: 0 ${space.xs};
-  /* A suggestion is not an entry yet: dashed border, muted placeholder. */
+  min-height: ${sizes.touchTarget};
+  padding: 0 ${space.sm};
   border-style: ${props => (props.$isSuggested ? 'dashed' : 'solid')};
-`;
-
-// A done set: filled tick. An open set with a suggestion: outlined button with a
-// dashed border like its suggested fields, so the two cannot be confused.
-const DoneMark = styled.span`
-  display: inline-grid;
-  place-items: center;
-  width: ${sizes.touchTarget};
-  height: ${sizes.touchTarget};
-  border-radius: ${radii.small};
-  background-color: ${colors.primary};
-  color: ${colors.onPrimary};
-  font-size: 1.25rem;
-`;
-
-const TakeButton = styled.button`
-  display: inline-grid;
-  place-items: center;
-  width: ${sizes.touchTarget};
-  height: ${sizes.touchTarget};
-  border: 1px dashed ${colors.border};
-  border-radius: ${radii.small};
+  border-color: ${props => (props.$isSuggested ? colors.link : colors.line)};
+  border-radius: 14px;
   background-color: ${colors.surface};
-  color: ${colors.text};
-  font-size: 1.25rem;
-  &:hover {
-    border-style: solid;
-    background-color: ${colors.highlight};
+  font-variant-numeric: tabular-nums;
+  &::placeholder {
+    color: ${props => (props.$isSuggested ? colors.link : colors.textMuted)};
   }
 `;
-
 // Narrow choice of the repetitions in reserve; an empty choice looks like a placeholder.
 const RirSelect = styled(Select)`
-  min-width: 3.25rem;
-  padding: 0 ${space.xs};
+  width: auto;
+  min-width: 6rem;
+  min-height: ${sizes.touchTarget};
+  padding: 0 ${space.sm};
+  border-radius: 14px;
   color: ${props => (props.$isEmpty ? colors.textMuted : colors.text)};
   option {
     color: ${colors.text};
@@ -881,26 +1185,63 @@ const SetButtons = styled.div`
   gap: ${space.sm};
 `;
 
-const WarmupTag = styled.span`
-  display: inline-block;
-  padding: 0 ${space.xs};
-  border-radius: ${radii.small};
-  background-color: ${colors.surfaceMuted};
-  color: ${colors.textMuted};
-  font-size: ${fontSizes.caption};
-  font-weight: ${fontWeights.bold};
-  white-space: nowrap;
-`;
-
 const SideLabel = styled.span`
   font-weight: ${fontWeights.bold};
 `;
 
-const Suggestion = styled.p`
-  margin-top: ${space.xs};
-  padding: ${space.xs} ${space.sm};
-  border-radius: ${radii.small};
-  background-color: ${colors.highlight};
-  font-size: ${fontSizes.caption};
-  font-weight: ${fontWeights.medium};
+const Head = styled.div`
+  display: grid;
+  gap: ${space.xs};
 `;
+
+const HeadActions = styled.div`
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: ${space.sm};
+`;
+
+const FinishButton = styled.button`
+  min-height: ${sizes.touchTarget};
+  padding: 0 ${space.lg};
+  border: 1px solid ${colors.line};
+  border-radius: ${radii.pill};
+  background-color: ${colors.glass};
+  color: ${colors.text};
+  font-weight: ${fontWeights.bold};
+  &:hover {
+    border-color: ${colors.link};
+  }
+`;
+
+const TopBar = styled.div`
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: ${space.sm};
+  min-width: 0;
+`;
+
+const BackLink = styled(Link)`
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: ${sizes.touchTarget};
+  height: ${sizes.touchTarget};
+  border: 1px solid ${colors.line};
+  border-radius: ${radii.small};
+  background-color: ${colors.glass};
+  color: ${colors.text};
+`;
+
+const Subtitle = styled.p`
+  margin-top: ${space.xs};
+  color: ${colors.textMuted};
+  font-size: 0.8125rem;
+`;
+
+const TitleBlock = styled.div`
+  min-width: 0;
+  overflow-wrap: anywhere;
+`;
+

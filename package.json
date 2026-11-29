@@ -13,7 +13,10 @@
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
+    "test:browser": "node scripts/browsertests.mjs",
     "lint": "eslint .",
+    "size": "node scripts/bundlesize.mjs",
+    "test:security": "node scripts/securitytest.mjs",
     "storybook": "storybook dev -p 6006",
     "build-storybook": "storybook build"
   },

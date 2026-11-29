@@ -1,6 +1,7 @@
 import styled from 'styled-components';
 import { EQUIPMENT } from '../../data/equipment';
 import { colors, fontSizes, fontWeights, radii, sizes, space } from '../../styles/tokens';
+import { selectedChip } from './v5Styles';
 import { useTranslation } from '../../i18n/LanguageContext';
 import { setPlanPlace, togglePlanEquipment } from '../../utils/planEditing';
 import { ALWAYS_AVAILABLE_EQUIPMENT, PLACES } from '../../utils/workoutPlan';
@@ -22,9 +23,26 @@ const KINDS = [
 // equipment is there. The exercise selection of the plan shows only exercises
 // that fit (see ExercisePicker, availableEquipment).
 export default function PlanSetupFields({ plan, edit }) {
+  const { t } = useTranslation();
+  return (
+    <SetupFields
+      name="planPlace"
+      legend={t('planEditor.setup.place')}
+      places={PLACES}
+      placeLabel={value => t(`planEditor.setup.places.${value}`)}
+      place={plan.setup?.place ?? null}
+      equipment={plan.setup?.equipment ?? []}
+      listFor={value => value !== 'gym'}
+      onPlace={value => edit(current => setPlanPlace(current, value))}
+      onToggle={item => edit(current => togglePlanEquipment(current, item))}
+    />
+  );
+}
+
+// The fields themselves, also used for the equipment in the settings (E93):
+// one radio per place and, for places in `listFor`, the equipment checklist.
+export function SetupFields({ name: groupName, legend, places, placeLabel, place, equipment, listFor, onPlace, onToggle, hintId = `${groupName}Hint` }) {
   const { t, language } = useTranslation();
-  const place = plan.setup?.place ?? null;
-  const equipment = plan.setup?.equipment ?? [];
   const name = item => EQUIPMENT[item][language] ?? EQUIPMENT[item].en;
   const groups = KINDS.map(kind => ({
     kind,
@@ -34,26 +52,20 @@ export default function PlanSetupFields({ plan, edit }) {
   })).filter(group => group.items.length > 0);
 
   return (
-    <Fieldset aria-describedby="planSetupHint">
-      <Legend>{t('planEditor.setup.place')}</Legend>
-      <Segments>
-        {PLACES.map(value => (
+    <Fieldset aria-describedby={place ? hintId : undefined}>
+      <Legend>{legend}</Legend>
+      <Segments $count={places.length}>
+        {places.map(value => (
           <Segment key={value}>
-            <input
-              type="radio"
-              name="planPlace"
-              value={value}
-              checked={place === value}
-              onChange={() => edit(current => setPlanPlace(current, value))}
-            />
-            <span>{t(`planEditor.setup.places.${value}`)}</span>
+            <input type="radio" name={groupName} value={value} checked={place === value} onChange={() => onPlace(value)} />
+            <span>{placeLabel(value)}</span>
           </Segment>
         ))}
       </Segments>
-      {place === 'gym' && <Muted id="planSetupHint">{t('planEditor.setup.gymHint')}</Muted>}
-      {(place === 'home' || place === 'mixed') && (
+      {place === 'gym' && <Muted id={hintId}>{t('planEditor.setup.gymHint')}</Muted>}
+      {place && listFor(place) && (
         <>
-          <Muted id="planSetupHint">{t('planEditor.setup.equipmentHint')}</Muted>
+          <Muted id={hintId}>{t('planEditor.setup.equipmentHint')}</Muted>
           <Details>
             <Summary>{t('planEditor.setup.equipmentCount', { count: equipment.length })}</Summary>
             {groups.map(group => (
@@ -62,11 +74,7 @@ export default function PlanSetupFields({ plan, edit }) {
                 <Items>
                   {group.items.map(item => (
                     <Check key={item}>
-                      <input
-                        type="checkbox"
-                        checked={equipment.includes(item)}
-                        onChange={() => edit(current => togglePlanEquipment(current, item))}
-                      />
+                      <input type="checkbox" checked={equipment.includes(item)} onChange={() => onToggle(item)} />
                       <span>{name(item)}</span>
                     </Check>
                   ))}
@@ -96,7 +104,7 @@ const Legend = styled.legend`
 // Three choices side by side; the real radio buttons stay for keyboard and screen readers.
 const Segments = styled.div`
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(${props => props.$count}, minmax(0, 1fr));
   border: 1px solid ${colors.border};
   border-radius: ${radii.small};
   overflow: hidden;
@@ -109,7 +117,7 @@ const Segment = styled.label`
   align-items: center;
   min-height: ${sizes.touchTarget};
   padding: ${space.xs} ${space.sm};
-  background-color: ${colors.surface};
+  background-color: ${colors.glass};
   text-align: center;
   overflow-wrap: anywhere;
   cursor: pointer;
@@ -123,9 +131,7 @@ const Segment = styled.label`
     cursor: pointer;
   }
   &:has(input:checked) {
-    background-color: ${colors.primary};
-    color: ${colors.onPrimary};
-    font-weight: ${fontWeights.medium};
+    ${selectedChip}
   }
   &:has(input:focus-visible) {
     outline: 3px solid ${colors.focus};

@@ -28,10 +28,10 @@ describe('AuthGate', () => {
 
   it('starts with signing in and lets you continue without an account', async () => {
     renderGate(fakeClient());
-    expect(await screen.findByRole('heading', { name: 'Welcome to GetFit!' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Account' })).toBeInTheDocument();
     expect(screen.queryByText('The app')).not.toBeInTheDocument();
 
-    await userEvent.click(screen.getByRole('button', { name: 'Continue without an account' }));
+    await userEvent.click(screen.getByRole('button', { name: /Continue without an account/ }));
     expect(screen.getByText('The app')).toBeInTheDocument();
     expect(localStorage.getItem('continueWithoutAccount')).toBe('true');
   });

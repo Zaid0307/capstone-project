@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import App from './App';
 import { renderWithProviders } from './test-utils';
@@ -208,7 +208,7 @@ describe('App', () => {
 
       await userEvent.click(screen.getByRole('button', { name: `Show ${plan.nameOfWorkout}` }));
       const day = plan.days.find(item => item.entries.some(entry => entry.muscle === 'other'));
-      const dayName = day.weekday[0].toUpperCase() + day.weekday.slice(1);
+      const dayName = day.weekdays[0][0].toUpperCase() + day.weekdays[0].slice(1);
       await userEvent.click(screen.getByRole('button', { name: `Show ${dayName}` }));
 
       const entry = day.entries.find(item => item.muscle === 'other');
@@ -318,18 +318,18 @@ describe('App', () => {
       // The selection for day A is open right away.
       await userEvent.type(screen.getByLabelText('Search'), 'barbell back squat');
       await userEvent.click(screen.getByRole('button', { name: 'Select Barbell back squat' }));
-      await userEvent.click(screen.getByRole('button', { name: 'Add (1)' }));
+      await userEvent.click(screen.getByRole('button', { name: '1 selected · Add' }));
       await userEvent.clear(screen.getByLabelText('Name of the plan'));
       await userEvent.type(screen.getByLabelText('Name of the plan'), 'Legs');
       await userEvent.click(screen.getByRole('button', { name: 'Create workout plan' }));
 
       // A finished plan goes straight into the training diary.
-      expect(await screen.findByRole('heading', { name: 'Training diary' }, pageLoad)).toBeInTheDocument();
+      expect(await screen.findByRole('heading', { level: 1, name: 'Diary' }, pageLoad)).toBeInTheDocument();
       expect(screen.getByLabelText('Plan')).toHaveDisplayValue('Legs');
       const [plan] = readPlans();
       expect(plan.schedule).toMatchObject({ type: 'rotation', daysPerWeek: 3 });
       expect(plan.days).toHaveLength(1);
-      expect(plan.days[0]).toMatchObject({ name: 'Day A', weekday: null });
+      expect(plan.days[0]).toMatchObject({ name: 'Day A', weekdays: [] });
       expect(plan.days[0].entries[0]).toMatchObject({ exerciseId: 'barbell_squat', muscle: 'legs' });
       expect(plan.days[0].entries[0].sets).toHaveLength(3);
     });
@@ -358,7 +358,7 @@ describe('App', () => {
 
       const [plan] = readPlans();
       expect(plan.template.id).toBe('hypertrophy_fullbody_3');
-      expect(plan.days.map(day => day.weekday)).toEqual(['monday', 'wednesday', 'friday']);
+      expect(plan.days.map(day => day.weekdays)).toEqual([['monday'], ['wednesday'], ['friday']]);
     });
 
     it('starts an empty plan with a name, day A and the exercise selection', async () => {
@@ -420,11 +420,12 @@ describe('App', () => {
       await renderApp('/plans');
 
       await userEvent.click(screen.getByRole('button', { name: 'Train with Push' }));
-      expect(screen.getByLabelText('Plan')).toHaveDisplayValue('Push');
+      expect(await screen.findByLabelText('Plan', {}, pageLoad)).toHaveDisplayValue('Push');
       fireEvent.change(screen.getByLabelText('Date'), { target: { value: '2026-11-16' } });
       await userEvent.click(screen.getByRole('button', { name: 'Start training' }));
 
-      expect(await screen.findByRole('heading', { name: 'Push · Monday' }, pageLoad)).toBeInTheDocument();
+      expect(await screen.findByRole('heading', { level: 1, name: 'Training' }, pageLoad)).toBeInTheDocument();
+      expect(screen.getByText(/^Push · Monday · Exercise 1 of \d+$/)).toBeInTheDocument();
       await userEvent.clear(screen.getByLabelText('Set 1: kg'));
       await userEvent.type(screen.getByLabelText('Set 1: kg'), '62.5');
       // A set counts as done as soon as its repetitions are entered; no extra button.
@@ -439,11 +440,11 @@ describe('App', () => {
       );
 
       // The summary after finishing.
-      expect(await screen.findByRole('heading', { level: 1, name: 'Training saved' }, pageLoad)).toBeInTheDocument();
-      expect(screen.getByText('1 of 4')).toBeInTheDocument();
+      expect(await screen.findByRole('heading', { level: 1, name: 'Well done' }, pageLoad)).toBeInTheDocument();
+      expect(screen.getByText(/^Sets 1 of 4 ·/)).toBeInTheDocument();
       expect(screen.getByText('Bench Press: 3 sets fewer')).toBeInTheDocument();
       expect(readWorkouts()[0].finishedAt).toEqual(expect.any(String));
-      await userEvent.click(screen.getByRole('button', { name: 'Done' }));
+      await userEvent.click(screen.getByRole('button', { name: 'Save training' }));
       expect(screen.getByRole('heading', { level: 1, name: 'Today' })).toBeInTheDocument();
       await userEvent.click(screen.getByRole('link', { name: 'All diary entries' }));
 
@@ -456,6 +457,28 @@ describe('App', () => {
       // Entries stay editable.
       await userEvent.click(screen.getByRole('link', { name: 'Push · Monday' }));
       expect(screen.getByLabelText('Set 1: Reps')).toHaveValue(8);
+      // A long flow through five pages: more time when the whole suite runs in parallel.
+    }, 30000);
+
+    it('brings a running training back unchanged after reloading the page', async () => {
+      savePlans(savedPlans);
+      await renderApp('/diary?plan=plan1');
+      fireEvent.change(screen.getByLabelText('Date'), { target: { value: '2026-11-16' } });
+      await userEvent.click(screen.getByRole('button', { name: 'Start training' }));
+      expect(await screen.findByText('0 of 4 sets', {}, pageLoad)).toBeInTheDocument();
+      await userEvent.type(screen.getByLabelText('Set 1: kg'), '60');
+      await userEvent.type(screen.getByLabelText('Set 1: Reps'), '8');
+      const [workout] = readWorkouts();
+
+      // Reload (or close the tab and open it again): everything comes from the storage.
+      cleanup();
+      await renderApp(`/diary/${workout.id}`);
+      expect(await screen.findByText('1 of 4 sets', {}, pageLoad)).toBeInTheDocument();
+      expect(screen.getByText('Set 1 · 8 reps')).toBeInTheDocument();
+      expect(screen.getByText('Confirmed · 60 kg')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /^Confirm set/ })).toBeInTheDocument();
+      expect(readWorkouts()).toHaveLength(1);
+      expect(readWorkouts()[0].finishedAt).toBeNull();
     });
 
     it('always starts with choosing the plan', async () => {
@@ -481,10 +504,17 @@ describe('App', () => {
 
       const row = plan.days[0].entries.find(entry => entry.exerciseId === 'one_arm_dumbbell_row');
       expect(row).toBeDefined();
-      const card = within(screen.getByText('One-arm dumbbell row').closest('li'));
+      const card = within((await screen.findByRole('heading', { name: 'One-arm dumbbell row' }, pageLoad)).closest('li'));
+      // Sets of an exercise that is not the current one open when tapped.
+      await userEvent.click(card.getByRole('button', { name: /^Set 1 ·/ }));
       await userEvent.type(card.getByLabelText('Set 1 left: Reps'), '12');
       await userEvent.type(card.getByLabelText('Set 1 right: Reps'), '10');
-      await userEvent.click(card.getByRole('button', { name: 'Remove set 3' }));
+      // Typing does not start the rest; "Confirm set" does (it confirms set 1 first).
+      await userEvent.click(screen.getByRole('button', { name: /^Confirm set/ }));
+      await userEvent.click(screen.getByRole('button', { name: 'Keep training' }));
+      const sets = within(screen.getByRole('heading', { name: 'One-arm dumbbell row' }).closest('li'));
+      await userEvent.click(sets.getByRole('button', { name: /^Set 3 ·/ }));
+      await userEvent.click(sets.getByRole('button', { name: 'Remove set 3' }));
 
       const logged = JSON.parse(localStorage.getItem('workoutLog'))[0].exercises.find(
         exercise => exercise.exerciseId === 'one_arm_dumbbell_row'
@@ -537,7 +567,7 @@ describe('App', () => {
       await userEvent.click(screen.getByRole('button', { name: 'Add exercise' }));
       await userEvent.type(screen.getByLabelText('Search'), 'push-up');
       await userEvent.click(screen.getByRole('button', { name: 'Select Push-up' }));
-      await userEvent.click(screen.getByRole('button', { name: 'Add (1)' }));
+      await userEvent.click(screen.getByRole('button', { name: '1 selected · Add' }));
 
       const [workout] = readWorkouts();
       expect(workout.exercises.map(exercise => [exercise.exercise || exercise.exerciseId, exercise.skipped])).toEqual([
@@ -563,22 +593,23 @@ describe('App', () => {
       savePlans(savedPlans);
       await renderApp('/diary?plan=plan1');
       await userEvent.click(screen.getByRole('button', { name: 'Start training' }));
-      const title = screen.getByRole('heading', { level: 1 }).textContent;
-      expect(screen.getByText('0 of 4 sets')).toBeInTheDocument();
-      const goToday = () =>
-        userEvent.click(within(screen.getByRole('navigation', { name: 'Main navigation' })).getByRole('link', { name: 'Today' }));
+      expect(await screen.findByText('0 of 4 sets', {}, pageLoad)).toBeInTheDocument();
+      const title = 'Push · Monday';
+      expect(screen.getByText(new RegExp(`^${title} · Exercise 1 of \\d+$`))).toBeInTheDocument();
+      // The navigation is hidden while training; "Back" leads to the today page.
+      const goToday = () => userEvent.click(screen.getByRole('link', { name: 'Back' }));
       await goToday();
 
       const banner = within(screen.getByRole('region', { name: 'Training in progress' }));
       expect(banner.getByText(new RegExp(`^${title} · for \\d+ min$`))).toBeInTheDocument();
       // An empty training does not count as a training of this week.
-      expect(within(screen.getByRole('region', { name: 'This week' })).getAllByRole('definition')[0]).toHaveTextContent('0');
+      expect(screen.getByText('Trainings this week').previousSibling).toHaveTextContent(/^0 \/ \d+$/);
 
       // Starting another plan opens the running training instead.
       await userEvent.click(screen.getByRole('link', { name: 'All diary entries' }));
       await userEvent.selectOptions(screen.getByLabelText('Plan'), 'plan2');
       await userEvent.click(screen.getByRole('button', { name: 'Start training' }));
-      expect(screen.getByRole('heading', { level: 1, name: title })).toBeInTheDocument();
+      expect(await screen.findByText(new RegExp(`^${title} · Exercise 1 of \\d+$`), {}, pageLoad)).toBeInTheDocument();
       expect(readWorkouts()).toHaveLength(1);
 
       await goToday();
@@ -606,24 +637,15 @@ describe('App', () => {
       await renderApp('/exercises');
 
       await userEvent.click(screen.getByRole('link', { name: 'Chest' }));
-      expect(
-        screen.getByRole('heading', { name: 'Barbell bench press' })
-      ).toBeInTheDocument();
-      // The descriptions are loaded on demand.
-      expect(
-        await screen.findByText(/Back on the bench, feet planted/)
-      ).toBeInTheDocument();
-      expect(
-        screen.getAllByRole('img', { name: /no image available/i }).length
-      ).toBeGreaterThan(0);
+      // One card per muscle, each exercise a row that opens the exercise.
+      expect(screen.getByRole('link', { name: 'Barbell bench press' })).toHaveAttribute(
+        'href',
+        '/exercises/detail/barbell_bench_press'
+      );
 
       await userEvent.click(screen.getByRole('link', { name: 'Legs' }));
-      expect(
-        screen.getByRole('heading', { name: 'Barbell back squat' })
-      ).toBeInTheDocument();
-      expect(
-        screen.queryByRole('heading', { name: 'Barbell bench press' })
-      ).not.toBeInTheDocument();
+      expect(screen.getByRole('link', { name: 'Barbell back squat' })).toBeInTheDocument();
+      expect(screen.queryByRole('link', { name: 'Barbell bench press' })).not.toBeInTheDocument();
 
       await userEvent.click(
         screen.getByRole('link', { name: /back to muscle groups/i })
@@ -634,11 +656,14 @@ describe('App', () => {
     it('sorts the exercises of a group by name', async () => {
       await renderApp('/exercises/arms');
 
-      const names = screen
-        .getAllByRole('heading', { level: 2 })
-        .map(heading => heading.textContent);
-      expect(names).toEqual([...names].sort((a, b) => a.localeCompare(b, 'en')));
-      expect(names).toContain('Hammer curl');
+      // Within each muscle card the exercises are sorted by name.
+      const lists = screen.getAllByRole('list', { name: /^Exercises for / });
+      expect(lists.length).toBeGreaterThan(1);
+      for (const list of lists) {
+        const names = within(list).getAllByRole('link').map(link => link.getAttribute('aria-label'));
+        expect(names).toEqual([...names].sort((a, b) => a.localeCompare(b, 'en')));
+      }
+      expect(screen.getByRole('link', { name: 'Hammer curl' })).toBeInTheDocument();
     });
   });
 
@@ -689,7 +714,7 @@ describe('App', () => {
 
       await userEvent.click(screen.getByRole('button', { name: 'Start training' }));
       expect(JSON.parse(localStorage.getItem('workoutLog'))).toHaveLength(1);
-      expect(screen.getByRole('heading', { name: /^Muscle building full body/ })).toBeInTheDocument();
+      expect(await screen.findByText(/^Muscle building full body/, {}, pageLoad)).toBeInTheDocument();
     });
 
     it('chooses the figure in the settings', async () => {
@@ -722,9 +747,9 @@ describe('App', () => {
 
       await userEvent.click(screen.getByRole('link', { name: 'Übungen' }));
       await userEvent.click(screen.getByRole('link', { name: 'Brust' }));
-      expect(
-        screen.getByRole('heading', { name: 'Langhantel-Bankdrücken' })
-      ).toBeInTheDocument();
+      await userEvent.click(screen.getByRole('link', { name: 'Langhantel-Bankdrücken' }));
+      // The exercise page loads the German execution on demand.
+      expect(await screen.findByRole('heading', { level: 1, name: 'Langhantel-Bankdrücken' }, pageLoad)).toBeInTheDocument();
       expect(
         await screen.findByText(/Rücken auf der Bank, Füße fest am Boden/)
       ).toBeInTheDocument();
@@ -752,14 +777,13 @@ describe('App', () => {
       ['/Create_Plan', 'button', /empty plan/i],
     ])('redirects %s to the new page', async (path, role, name) => {
       await renderApp(path);
-      expect(screen.getByRole(role, { name })).toBeInTheDocument();
+      // A redirect loads the target page afterwards, so wait for it.
+      expect(await screen.findByRole(role, { name }, pageLoad)).toBeInTheDocument();
     });
 
     it('opens a muscle group directly by its address', async () => {
       await renderApp('/exercises/chest');
-      expect(
-        screen.getByRole('heading', { name: 'Barbell bench press' })
-      ).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: 'Barbell bench press' })).toBeInTheDocument();
     });
 
     it('sends unknown addresses to a sensible page', async () => {

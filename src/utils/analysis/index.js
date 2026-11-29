@@ -8,6 +8,8 @@ export * from './strength';
 export * from './records';
 export * from './adherence';
 export * from './consistency';
+export * from './weekGoal';
+export * from './activity';
 export * from './calendar';
 export * from './series';
 export * from './exercise';

@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import styled from 'styled-components';
-import { MdCheck, MdClose, MdInfoOutline } from 'react-icons/md';
+import { MdAdd, MdCheck, MdClose, MdInfoOutline } from 'react-icons/md';
 import ExercisePreview from './ExercisePreview';
 import { Field, Input, Label, Select } from './formStyles';
 import Button from '../ui/Button';
@@ -16,7 +16,10 @@ import {
   space,
 } from '../../styles/tokens';
 import { useTranslation } from '../../i18n/LanguageContext';
-import { ALL, TRAINING_TYPES, filterExercises, filterOptions } from '../../utils/exerciseSearch';
+import ExerciseFilterBar from '../exercises/ExerciseFilterBar';
+import useTrainingEquipment, { availableFromSetting } from '../exercises/useTrainingEquipment';
+import { MUSCLE_GROUP_NAMES } from '../../data/muscleGroups';
+import { NO_FILTERS, applyExerciseFilters, filterCounts, hasActiveFilters } from '../../utils/exerciseFilters';
 import { PLAN_MUSCLES, createEntry, exerciseFitsEquipment } from '../../utils/workoutPlan';
 
 // A checkbox with its text; the whole row is the touch target.
@@ -34,11 +37,33 @@ const EquipmentSwitch = styled.label`
 `;
 
 const groupOf = exercise => exerciseGroups(exercise)[0] ?? 'other';
+
+// Exercises added lately in this browser, newest first ("Recently used").
+const RECENT_KEY = 'recentExercises';
+const MAX_RECENT = 6;
+export function readRecentExercises() {
+  try {
+    const ids = JSON.parse(localStorage.getItem(RECENT_KEY) ?? '[]');
+    return Array.isArray(ids) ? ids : [];
+  } catch {
+    return [];
+  }
+}
+function rememberExercises(exerciseIds) {
+  try {
+    const ids = [...new Set([...exerciseIds, ...readRecentExercises()])].slice(0, MAX_RECENT);
+    localStorage.setItem(RECENT_KEY, JSON.stringify(ids));
+  } catch {
+    // Without storage there is simply no "recently used".
+  }
+}
 const nameIn = (exercise, language) => exercise.name[language] ?? exercise.name.en;
 
-// Full-screen choice of exercises from the library. Muscle group, equipment and
-// kind only offer what fits the other filters. Tapping exercises selects them and
-// one button adds them all; ⓘ opens a preview with variants. With `replaceFor`
+// Full-screen choice of exercises from the library (user feedback 27.11., mockup
+// V7 #picker): search, chips for muscle group, equipment (bodyweight, bands …)
+// and kind (yoga, Pilates …) that combine, "Recently used" on top. Each row:
+// name with equipment and main muscle; tapping it selects it (several at once,
+// "3 selected · Add"), "+" adds it right away, ⓘ opens a preview with variants. With `replaceFor`
 // exactly one exercise is chosen to replace an entry. Own exercises can be added too.
 // `availableEquipment` (the plan's equipment, null for all) shows only exercises
 // that can be done with it; a switch shows all again.
@@ -55,38 +80,44 @@ export default function ExercisePicker({
   const titleRef = useRef(null);
   const isReplacing = Boolean(replaceFor);
   const [selected, setSelected] = useState([]);
-  const [query, setQuery] = useState('');
-  const [muscle, setMuscle] = useState(() =>
-    replaceFor && PLAN_MUSCLES.includes(replaceFor.muscle) ? replaceFor.muscle : ALL
-  );
-  const [equipment, setEquipment] = useState(ALL);
-  const [types, setTypes] = useState([]);
+  const [filters, setFilters] = useState(() => ({
+    ...NO_FILTERS,
+    muscle: replaceFor && MUSCLE_GROUP_NAMES.includes(replaceFor.muscle) ? replaceFor.muscle : NO_FILTERS.muscle,
+  }));
+  const [recent] = useState(readRecentExercises);
   const [preview, setPreview] = useState(null);
   const [ownName, setOwnName] = useState('');
   const [ownMuscle, setOwnMuscle] = useState('');
   const [lastAdded, setLastAdded] = useState('');
-  const [onlyAvailable, setOnlyAvailable] = useState(Boolean(availableEquipment));
+  const [onlyAvailable, setOnlyAvailable] = useState(true);
+  // How many results are shown; starts again with the first page whenever the
+  // filters change (E141: all 431 rows with three buttons each made typing and
+  // opening slow on phones and pushed the editor tests over their time limit).
+  const [shown, setShown] = useState({ key: '', count: RESULT_PAGE });
+  const [setting] = useTrainingEquipment();
+  // The plan's equipment wins; without one the user's own equipment (E93) is used.
+  const ownEquipment = availableEquipment ? null : availableFromSetting(setting);
+  const usableEquipment = availableEquipment ?? ownEquipment;
 
-  const filters = { query, muscle, equipment, types };
   const library =
-    availableEquipment && onlyAvailable
-      ? EXERCISES.filter(exercise => exerciseFitsEquipment(exercise, availableEquipment))
+    usableEquipment && onlyAvailable
+      ? EXERCISES.filter(exercise => exerciseFitsEquipment(exercise, usableEquipment))
       : EXERCISES;
   // The library is small (a few hundred exercises), so filtering on every render is cheap.
-  const results = filterExercises(filters, language, library);
-  const { muscleCounts, equipmentCounts, typeCounts } = filterOptions(filters, PLAN_MUSCLES, library);
-  // Counted once per exercise; summing the groups would count exercises with two groups twice.
-  const allCount = filterExercises({ ...filters, muscle: ALL }, language, library).length;
-  const typeChoices = TRAINING_TYPES.filter(type => typeCounts[type] > 0 || types.includes(type));
-  const toggleType = type =>
-    setTypes(types.includes(type) ? types.filter(other => other !== type) : [...types, type]);
-
-  const equipmentName = item => EQUIPMENT[item]?.[language] ?? item;
-  const equipmentChoices = Object.keys(equipmentCounts)
-    .concat(equipment !== ALL && !equipmentCounts[equipment] ? [equipment] : [])
-    .sort((a, b) => equipmentName(a).localeCompare(equipmentName(b), language));
-  // Only groups with matching exercises, plus the chosen one so it can be undone.
-  const muscleChoices = PLAN_MUSCLES.filter(name => muscleCounts[name] > 0 || name === muscle);
+  const results = applyExerciseFilters(filters, language, library);
+  const filterKey = JSON.stringify([filters, onlyAvailable]);
+  const shownCount = shown.key === filterKey ? shown.count : RESULT_PAGE;
+  const visibleResults = results.slice(0, shownCount);
+  const counts = filterCounts(filters, MUSCLE_GROUP_NAMES, language, library);
+  const recentExercises = hasActiveFilters(filters)
+    ? []
+    : recent.map(exerciseId => library.find(exercise => exercise.id === exerciseId)).filter(Boolean);
+  const equipmentName = item => EQUIPMENT[item]?.[language] ?? EQUIPMENT[item]?.en ?? item;
+  const subline = exercise =>
+    [
+      exercise.equipment.length ? equipmentName(exercise.equipment[0]) : t('exercisesPage.bodyweight'),
+      t(`muscle.${groupOf(exercise)}`),
+    ].join(' · ');
 
   // The latest close handler, so the effect below runs only once.
   const closeRef = useRef(onClose);
@@ -122,7 +153,21 @@ export default function ExercisePicker({
     } else {
       onAdd(selected.map(exerciseId => createEntry({ exerciseId })));
     }
+    rememberExercises(selected);
     onClose();
+  }
+
+  // "+" on a row: add (or, when replacing, take) this one exercise right away.
+  function addNow(exercise) {
+    rememberExercises([exercise.id]);
+    if (isReplacing) {
+      onReplace(exercise.id);
+      onClose();
+      return;
+    }
+    onAdd([createEntry({ exerciseId: exercise.id })]);
+    setSelected(current => current.filter(other => other !== exercise.id));
+    setLastAdded(t('planEditor.picker.added', { name: nameIn(exercise, language) }));
   }
 
   function handleOwnSubmit(event) {
@@ -132,6 +177,44 @@ export default function ExercisePicker({
     onAdd([createEntry({ exercise: name, muscle: ownMuscle })]);
     setLastAdded(t('planEditor.picker.added', { name }));
     setOwnName('');
+  }
+
+  function renderRow(exercise) {
+    const name = nameIn(exercise, language);
+    const isSelected = selected.includes(exercise.id);
+    return (
+      <Result key={exercise.id} $isSelected={isSelected}>
+        <ResultName
+          type="button"
+          aria-label={t('planEditor.picker.select', { name })}
+          aria-pressed={isSelected}
+          onClick={() => toggle(exercise)}
+        >
+          <Check aria-hidden="true" $isSelected={isSelected}>
+            <MdCheck />
+          </Check>
+          <RowText>
+            <span>{name}</span>
+            <Muted as="span">{subline(exercise)}</Muted>
+          </RowText>
+        </ResultName>
+        <IconButton
+          aria-label={t('planEditor.preview.show', { name })}
+          title={t('planEditor.preview.show', { name })}
+          aria-pressed={preview?.id === exercise.id}
+          onClick={() => setPreview(exercise)}
+        >
+          <MdInfoOutline />
+        </IconButton>
+        <AddButton
+          aria-label={t(isReplacing ? 'planEditor.picker.takeNow' : 'planEditor.picker.addNow', { name })}
+          title={t(isReplacing ? 'planEditor.picker.takeNow' : 'planEditor.picker.addNow', { name })}
+          onClick={() => addNow(exercise)}
+        >
+          <MdAdd />
+        </AddButton>
+      </Result>
+    );
   }
 
   const title = isReplacing
@@ -156,66 +239,28 @@ export default function ExercisePicker({
         <Input
           id={`${id}-search`}
           type="search"
-          value={query}
-          placeholder={t('planEditor.picker.searchPlaceholder')}
-          onChange={event => setQuery(event.target.value)}
+          value={filters.query}
+          placeholder={t('exercisesPage.searchPlaceholder')}
+          onChange={event => setFilters({ ...filters, query: event.target.value })}
         />
       </Field>
 
-      <Filters>
-        <Field>
-          <Label htmlFor={`${id}-muscle`}>{t('planEditor.picker.muscleFilter')}</Label>
-          <Select id={`${id}-muscle`} value={muscle} onChange={event => setMuscle(event.target.value)}>
-            <option value={ALL}>
-              {t('planEditor.picker.all')} ({allCount})
-            </option>
-            {muscleChoices.map(name => (
-              <option key={name} value={name}>
-                {t(`muscle.${name}`)} ({muscleCounts[name]})
-              </option>
-            ))}
-          </Select>
-        </Field>
-        <Field>
-          <Label htmlFor={`${id}-equipment`}>{t('planEditor.picker.equipment')}</Label>
-          <Select
-            id={`${id}-equipment`}
-            value={equipment}
-            onChange={event => setEquipment(event.target.value)}
-          >
-            <option value={ALL}>{t('planEditor.picker.anyEquipment')}</option>
-            {equipmentChoices.map(item => (
-              <option key={item} value={item}>
-                {equipmentName(item)} ({equipmentCounts[item] ?? 0})
-              </option>
-            ))}
-          </Select>
-        </Field>
-      </Filters>
-
-      {availableEquipment && (
+      {usableEquipment && (
         <EquipmentSwitch>
           <input
             type="checkbox"
             checked={onlyAvailable}
             onChange={event => setOnlyAvailable(event.target.checked)}
           />
-          <span>{t('planEditor.setup.onlyAvailable', { count: availableEquipment.length })}</span>
+          <span>
+            {availableEquipment
+              ? t('planEditor.setup.onlyAvailable', { count: availableEquipment.length })
+              : t('trainingEquipment.onlyMine', { count: ownEquipment.length })}
+          </span>
         </EquipmentSwitch>
       )}
 
-      <div>
-        <Label as="p" id={`${id}-types`}>
-          {t('planEditor.picker.types')}
-        </Label>
-        <ChipGroup role="group" aria-labelledby={`${id}-types`}>
-          {typeChoices.map(type => (
-            <Chip key={type} type="button" aria-pressed={types.includes(type)} onClick={() => toggleType(type)}>
-              {t(`planEditor.picker.typeNames.${type}`)} <Count>{typeCounts[type]}</Count>
-            </Chip>
-          ))}
-        </ChipGroup>
-      </div>
+      <ExerciseFilterBar filters={filters} counts={counts} resultCount={results.length} onChange={setFilters} />
 
       <Status role="status">{lastAdded}</Status>
 
@@ -230,41 +275,29 @@ export default function ExercisePicker({
         />
       )}
 
+      {recentExercises.length > 0 && (
+        <section aria-labelledby={`${id}-recent`}>
+          <Subtitle id={`${id}-recent`}>{t('planEditor.picker.recent')}</Subtitle>
+          <ResultList aria-label={t('planEditor.picker.recent')}>{recentExercises.map(renderRow)}</ResultList>
+        </section>
+      )}
+
       {results.length === 0 ? (
         <Muted>{t('planEditor.picker.noResults')}</Muted>
       ) : (
         <>
-          <Muted>{t('planEditor.picker.count', { count: results.length })}</Muted>
-          <ResultList aria-label={t('planEditor.picker.results')}>
-            {results.map(exercise => {
-              const name = nameIn(exercise, language);
-              const isSelected = selected.includes(exercise.id);
-              return (
-                <Result key={exercise.id} $isSelected={isSelected}>
-                  <ResultName
-                    type="button"
-                    aria-label={t('planEditor.picker.select', { name })}
-                    aria-pressed={isSelected}
-                    onClick={() => toggle(exercise)}
-                  >
-                    <Check aria-hidden="true" $isSelected={isSelected}>
-                      <MdCheck />
-                    </Check>
-                    <span>{name}</span>
-                    <Muted as="span">{t(`muscle.${groupOf(exercise)}`)}</Muted>
-                  </ResultName>
-                  <IconButton
-                    aria-label={t('planEditor.preview.show', { name })}
-                    title={t('planEditor.preview.show', { name })}
-                    aria-pressed={preview?.id === exercise.id}
-                    onClick={() => setPreview(exercise)}
-                  >
-                    <MdInfoOutline />
-                  </IconButton>
-                </Result>
-              );
-            })}
-          </ResultList>
+          <ResultList aria-label={t('planEditor.picker.results')}>{visibleResults.map(renderRow)}</ResultList>
+          {results.length > visibleResults.length && (
+            <MoreButton
+              type="button"
+              onClick={() => setShown({ key: filterKey, count: shownCount + RESULT_PAGE })}
+            >
+              {t('planEditor.picker.showMore', {
+                count: Math.min(RESULT_PAGE, results.length - visibleResults.length),
+                total: results.length,
+              })}
+            </MoreButton>
+          )}
         </>
       )}
 
@@ -314,7 +347,9 @@ export default function ExercisePicker({
         <Button disabled={selected.length === 0} onClick={handleConfirm}>
           {isReplacing
             ? t('planEditor.picker.replace')
-            : t('planEditor.picker.addSelected', { count: selected.length })}
+            : selected.length === 0
+              ? t('planEditor.picker.addNone')
+              : t('planEditor.picker.addCount', { count: selected.length })}
         </Button>
       </Footer>
     </Panel>
@@ -383,40 +418,8 @@ const Filters = styled.div`
   gap: ${space.sm};
 `;
 
-// One row that scrolls sideways on phones; the padding keeps focus rings visible.
-const ChipGroup = styled.div`
-  display: flex;
-  gap: ${space.sm};
-  margin: calc(-1 * ${space.sm});
-  padding: ${space.sm};
-  overflow-x: auto;
-  & > * {
-    flex-shrink: 0;
-  }
-`;
 
-const Chip = styled.button`
-  display: inline-flex;
-  align-items: center;
-  gap: ${space.xs};
-  min-height: ${sizes.touchTarget};
-  padding: 0 ${space.md};
-  border: 1px solid ${colors.border};
-  border-radius: ${radii.pill};
-  background-color: ${colors.surface};
-  &[aria-pressed='true'] {
-    border-color: ${colors.primary};
-    background-color: ${colors.primary};
-    color: ${colors.onPrimary};
-    font-weight: ${fontWeights.medium};
-  }
-`;
 
-const Count = styled.span`
-  font-size: ${fontSizes.caption};
-  font-variant-numeric: tabular-nums;
-  opacity: 0.85;
-`;
 
 const Status = styled.p`
   min-height: 1.5em;
@@ -428,6 +431,19 @@ const Muted = styled.p`
   font-size: ${fontSizes.caption};
 `;
 
+const RESULT_PAGE = 40;
+
+const MoreButton = styled.button`
+  align-self: center;
+  min-height: 44px;
+  padding: 0 ${space.lg};
+  border: 1px solid ${colors.line};
+  border-radius: 999px;
+  background-color: ${colors.surface};
+  color: ${colors.link};
+  font-weight: 700;
+`;
+
 const ResultList = styled.ul`
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -435,31 +451,47 @@ const ResultList = styled.ul`
   list-style: none;
 `;
 
+// A V7 list row: glass, radius 22; a selected row gets the accent edge and area.
 const Result = styled.li`
   display: flex;
   align-items: center;
-  border: 1px solid ${props => (props.$isSelected ? colors.primary : colors.surfaceMuted)};
-  border-radius: ${radii.small};
-  background-color: ${colors.surface};
+  padding-right: ${space.xs};
+  border: 1px solid ${props => (props.$isSelected ? colors.link : colors.line)};
+  border-radius: 22px;
+  background-color: ${props => (props.$isSelected ? colors.highlight : colors.glass)};
 `;
 
 const ResultName = styled.button`
   display: flex;
   flex: 1 1 auto;
-  flex-wrap: wrap;
   justify-content: flex-start;
   align-items: center;
-  gap: ${space.sm};
+  gap: ${space.md};
   min-width: 0;
-  min-height: ${sizes.touchTarget};
+  min-height: 64px;
   padding: ${space.sm} ${space.md};
   border: none;
-  border-radius: ${radii.small};
+  border-radius: 22px;
+  color: ${colors.text};
   background: none;
   text-align: left;
   &:hover {
     background-color: ${colors.highlight};
   }
+`;
+
+const RowText = styled.span`
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  span:first-child {
+    font-weight: ${fontWeights.bold};
+  }
+`;
+
+const AddButton = styled(IconButton)`
+  color: ${colors.link};
 `;
 
 const OwnForm = styled.form`

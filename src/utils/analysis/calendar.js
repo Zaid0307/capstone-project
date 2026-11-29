@@ -151,6 +151,19 @@ export function calendarMonth(plans, workouts, monthKey, today) {
   });
 }
 
+// Planned trainings of the running week that are past and neither trained nor
+// recorded as missed (E108): they can still be caught up (moved to today) or
+// marked as skipped. Oldest first: [{ planId, dayId, date, weekKey, state: 'open' }].
+// Once the week is over they count as missed by themselves.
+export function openSessionsOfWeek(plans, workouts, today) {
+  const todayKey = asDateKey(today);
+  const monday = mondayOf(todayKey);
+  return calendarMonth(plans, workouts, todayKey.slice(0, 7), todayKey)
+    .flatMap(week => week.days)
+    .filter(day => day.date >= monday && day.date < todayKey)
+    .flatMap(day => day.planned.filter(session => session.state === 'open'));
+}
+
 // Plan versus actual of one logged set (4.6, 3.6):
 // 'met' | 'more' (met and more than planned) | 'repsBelow' | 'secondsBelow' |
 // 'weightBelow' | 'notDone' | 'extra' (added set without target).

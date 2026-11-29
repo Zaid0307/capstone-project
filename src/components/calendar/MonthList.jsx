@@ -108,7 +108,7 @@ const Entry = styled.li`
 const Symbol = styled.span`
   display: inline-flex;
   flex-shrink: 0;
-  color: ${colors.primary};
+  color: ${colors.link};
   font-size: 1.5rem;
 `;
 

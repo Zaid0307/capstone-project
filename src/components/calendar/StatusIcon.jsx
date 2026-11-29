@@ -57,7 +57,7 @@ const Labelled = styled.span`
   gap: ${space.xs};
   svg {
     flex-shrink: 0;
-    color: ${colors.primary};
+    color: ${colors.link};
     font-size: 1.25rem;
   }
 `;

@@ -481,7 +481,7 @@ const Item = styled.li`
     const bottom = position === size - 1 ? radii.small : '0';
     return `${top} ${top} ${bottom} ${bottom}`;
   }};
-  background-color: ${colors.surface};
+  background-color: ${colors.glass};
   margin-top: ${props => (props.$superset && props.$superset.position > 0 ? `calc(-1 * ${space.sm} + 2px)` : '0')};
 `;
 
@@ -603,7 +603,7 @@ const StepButton = styled.button`
   height: ${sizes.touchTarget};
   border: none;
   background: none;
-  color: ${colors.primary};
+  color: ${colors.link};
   font-size: 1.25rem;
   &:disabled {
     color: ${colors.textMuted};

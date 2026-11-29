@@ -1,32 +1,56 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import styled from 'styled-components';
 import PageLayout from '../components/layout/PageLayout';
-import { FormCard } from '../components/planEditor/formStyles';
+import GlassCard from '../components/ui/GlassCard';
 import Button from '../components/ui/Button';
-import PageTitle from '../components/ui/PageTitle';
+import PrimaryAction from '../components/ui/PrimaryAction';
+import PageTitle, { PageSubtitle } from '../components/ui/PageTitle';
 import { clearTrainingData } from '../utils/dataExport';
 import ExportDataButton from '../storage/ExportDataButton';
-import { Link } from 'react-router-dom';
+import AppearanceSettings from '../styles/AppearanceSettings';
+import AvatarSettings from '../storage/AvatarSettings';
+import { Link, useLocation } from 'react-router-dom';
 import { routes } from '../routes';
 import { useAuth } from '../auth/AuthContext';
 import useFigure, { FIGURES } from '../hooks/useFigure';
 import { colors, fontSizes, fontWeights, radii, sizes, space } from '../styles/tokens';
+import ListRow from '../components/ui/ListRow';
+import TrainingEquipmentSettings from '../components/exercises/TrainingEquipmentSettings';
+import TrainingAlertSettings from '../components/workout/TrainingAlertSettings';
+import { BottomActions, selectedChip } from '../components/planEditor/v5Styles';
 import { LANGUAGES } from '../i18n/translations';
 import { useTranslation } from '../i18n/LanguageContext';
 
-// Language, figure (male/female), the user's data and, later, the dark mode.
+// Settings in the look of Figma V7 (18-486): appearance, training figure,
+// language, training data and profile as glass cards; at the bottom "Open
+// account" and rows to privacy and help. Language, figure (male/female), the
+// user's data and the appearance (theme and accent).
 // onDataCleared runs after the training data was deleted (the app reloads it).
 export default function SettingsPage({ onDataCleared = () => window.location.assign('/') }) {
   const { t, language, setLanguage } = useTranslation();
   const [figure, setFigure] = useFigure();
   const [isConfirming, setIsConfirming] = useState(false);
   const { user } = useAuth();
+  const { hash } = useLocation();
+
+  // The profile menu links to a section, e.g. /settings#appearance.
+  useEffect(() => {
+    if (hash) document.getElementById(hash.slice(1))?.scrollIntoView?.({ block: 'start' });
+  }, [hash]);
 
   return (
     <PageLayout>
       <PageTitle>{t('settings.title')}</PageTitle>
+      <PageSubtitle>{t('settingsPage.subtitle')}</PageSubtitle>
 
-      <FormCard>
+      <GlassCard id="appearance" aria-labelledby="appearanceTitle">
+        <Legend as="h2" id="appearanceTitle">
+          {t('appearance.title')}
+        </Legend>
+        <AppearanceSettings />
+      </GlassCard>
+
+      <GlassCard>
         <Fieldset>
           <Legend>{t('settings.language')}</Legend>
           <Choices>
@@ -44,9 +68,9 @@ export default function SettingsPage({ onDataCleared = () => window.location.ass
             ))}
           </Choices>
         </Fieldset>
-      </FormCard>
+      </GlassCard>
 
-      <FormCard>
+      <GlassCard>
         <Fieldset aria-describedby="figureHint">
           <Legend>{t('settings.figure')}</Legend>
           <Choices>
@@ -65,19 +89,17 @@ export default function SettingsPage({ onDataCleared = () => window.location.ass
           </Choices>
           <Muted id="figureHint">{t('settings.figureHint')}</Muted>
         </Fieldset>
-      </FormCard>
+      </GlassCard>
 
-      <FormCard aria-labelledby="accountTitle">
-        <Legend as="h2" id="accountTitle">
-          {t('account.title')}
+      <GlassCard id="training" aria-labelledby="trainingTitle">
+        <Legend as="h2" id="trainingTitle">
+          {t('trainingEquipment.title')}
         </Legend>
-        {user && <Muted>{t('account.signedInAs', { email: user.email })}</Muted>}
-        <Link to={routes.account}>{t('account.settingsLink')}</Link>
-        <Link to={routes.privacy}>{t('privacy.title')}</Link>
-        <Link to={routes.help}>{t('help.title')}</Link>
-      </FormCard>
+        <TrainingEquipmentSettings />
+        <TrainingAlertSettings />
+      </GlassCard>
 
-      <FormCard aria-labelledby="dataTitle">
+      <GlassCard id="data" aria-labelledby="dataTitle">
         <Legend as="h2" id="dataTitle">
           {t('settings.data.title')}
         </Legend>
@@ -111,12 +133,22 @@ export default function SettingsPage({ onDataCleared = () => window.location.ass
             </Actions>
           </Confirm>
         )}
-      </FormCard>
+      </GlassCard>
 
-      <FormCard>
-        <Legend as="h2">{t('settings.darkMode')}</Legend>
-        <Muted>{t('settings.darkModeLater')}</Muted>
-      </FormCard>
+      <GlassCard id="profile" aria-labelledby="avatarTitle">
+        <Legend as="h2" id="avatarTitle">
+          {t('avatar.title')}
+        </Legend>
+        <AvatarSettings />
+      </GlassCard>
+
+      <BottomActions>
+        <PrimaryAction as={Link} to={routes.account}>
+          {t('settingsPage.openAccount')}
+        </PrimaryAction>
+        <ListRow to={routes.privacy} title={t('privacy.title')} description={t('settingsPage.privacyText')} />
+        <ListRow to={routes.help} title={t('help.title')} description={t('settingsPage.helpText')} />
+      </BottomActions>
     </PageLayout>
   );
 }
@@ -147,9 +179,9 @@ const Choice = styled.label`
   gap: ${space.sm};
   min-height: ${sizes.touchTarget};
   padding: 0 ${space.md};
-  border: 1px solid ${colors.border};
+  border: 1px solid ${colors.line};
   border-radius: ${radii.small};
-  background-color: ${colors.surface};
+  background-color: ${colors.glass};
   cursor: pointer;
   input {
     width: 1.25rem;
@@ -157,11 +189,10 @@ const Choice = styled.label`
     accent-color: ${colors.primary};
   }
   &:has(input:checked) {
-    border-color: ${colors.primary};
-    background-color: ${colors.highlight};
-    font-weight: ${fontWeights.medium};
+    ${selectedChip}
   }
 `;
+
 
 const Muted = styled.p`
   color: ${colors.textMuted};

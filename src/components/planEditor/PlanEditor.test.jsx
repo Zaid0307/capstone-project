@@ -173,12 +173,12 @@ describe('PlanEditor', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Add exercise' }));
     expect(screen.getByRole('dialog', { name: /^Exercises for / })).toBeInTheDocument();
-    await userEvent.selectOptions(screen.getByLabelText('Muscle group'), 'arms');
+    await userEvent.click(within(screen.getByRole('group', { name: 'Muscle group' })).getByRole('button', { name: /^Arms \d+$/ }));
     const results = within(screen.getByRole('list', { name: 'Exercises' }));
     expect(results.queryByRole('button', { name: 'Select Barbell squat' })).not.toBeInTheDocument();
     await userEvent.click(results.getByRole('button', { name: 'Select Hammer curl' }));
     await userEvent.click(results.getByRole('button', { name: 'Select Dumbbell curl' }));
-    expect(screen.getByRole('button', { name: 'Add (2)' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: '2 selected · Add' })).toBeEnabled();
 
     await userEvent.type(screen.getByLabelText('Search'), 'no such exercise');
     expect(screen.getByText(/No exercises found/)).toBeInTheDocument();
@@ -187,7 +187,7 @@ describe('PlanEditor', () => {
     await userEvent.selectOptions(screen.getByLabelText('Muscle group of your exercise'), 'arms');
     await userEvent.click(screen.getByRole('button', { name: 'Add own exercise' }));
     expect(screen.getByText('Added: Wrist roller')).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'Add (2)' }));
+    await userEvent.click(screen.getByRole('button', { name: '2 selected · Add' }));
 
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(exerciseNames('Monday')).toEqual([
@@ -203,7 +203,8 @@ describe('PlanEditor', () => {
       exercise: 'Wrist roller',
       muscle: 'arms',
     });
-  });
+    // Searches the full exercise selection several times, which is slow in jsdom.
+  }, 30000);
 
   it('replaces an exercise and keeps its sets', async () => {
     const { onSave } = renderEditor();
@@ -222,40 +223,55 @@ describe('PlanEditor', () => {
     expect(replaced.sets.map(set => set.weight)).toEqual([70, 70, 70]);
   });
 
-  it('offers only equipment that fits the chosen muscle group, and the other way round', async () => {
+  it('filters by muscle group, equipment and kind together and resets them', async () => {
     renderEditor();
 
     await userEvent.click(screen.getByRole('button', { name: 'Add exercise' }));
-    const equipment = screen.getByLabelText('Equipment');
-    expect(within(equipment).getByRole('option', { name: /^Leg press machine/ })).toBeInTheDocument();
-
-    await userEvent.selectOptions(screen.getByLabelText('Muscle group'), 'arms');
-    expect(within(equipment).queryByRole('option', { name: /^Leg press machine/ })).not.toBeInTheDocument();
-    expect(within(equipment).getByRole('option', { name: /^Dumbbells \(\d+\)$/ })).toBeInTheDocument();
-
-    await userEvent.selectOptions(screen.getByLabelText('Muscle group'), 'all');
-    await userEvent.selectOptions(equipment, within(equipment).getByRole('option', { name: /^Leg press machine/ }));
-    const muscles = within(screen.getByLabelText('Muscle group'));
-    expect(muscles.getByRole('option', { name: /^All/ })).toHaveTextContent(`(${within(screen.getByRole('list', { name: 'Exercises' })).getAllByRole('listitem').length})`);
-    expect(muscles.getByRole('option', { name: /^Legs \(\d+\)$/ })).toBeInTheDocument();
-    expect(muscles.queryByRole('option', { name: /^Chest/ })).not.toBeInTheDocument();
-  });
-
-  it('filters by kind of training, several at once', async () => {
-    renderEditor();
-
-    await userEvent.click(screen.getByRole('button', { name: 'Add exercise' }));
-    const kinds = within(screen.getByRole('group', { name: 'Kind' }));
-    await userEvent.click(kinds.getByRole('button', { name: /^Bands \d+$/ }));
+    const group = name => within(screen.getByRole('group', { name }));
     const results = () => within(screen.getByRole('list', { name: 'Exercises' }));
+    await userEvent.click(group('Muscle group').getByRole('button', { name: /^Arms \d+$/ }));
+    await userEvent.click(group('Equipment').getByRole('button', { name: /^Bands \d+$/ }));
     expect(results().getByRole('button', { name: 'Select Band biceps curl' })).toBeInTheDocument();
     expect(results().queryByRole('button', { name: 'Select Hammer curl' })).not.toBeInTheDocument();
 
-    await userEvent.click(kinds.getByRole('button', { name: /^Dumbbells \d+$/ }));
+    // Several chips of one filter: any of them.
+    await userEvent.click(group('Equipment').getByRole('button', { name: /^Dumbbells \d+$/ }));
     expect(results().getByRole('button', { name: 'Select Hammer curl' })).toBeInTheDocument();
-    expect(results().queryByRole('button', { name: 'Select Barbell squat' })).not.toBeInTheDocument();
-    expect(kinds.getByRole('button', { name: /^Bands \d+$/ })).toHaveAttribute('aria-pressed', 'true');
+    expect(group('Equipment').getByRole('button', { name: /^Bands \d+$/ })).toHaveAttribute('aria-pressed', 'true');
+
+    // Kind of training on top, e.g. only yoga: no arm exercise with bands or dumbbells.
+    await userEvent.click(group('Kind').getByRole('button', { name: /^Yoga \d+$/ }));
+    expect(screen.getByText(/No exercises found/)).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Reset filters' }));
+    expect(group('Muscle group').getByRole('button', { name: /^All \d+$/ })).toHaveAttribute('aria-pressed', 'true');
+    expect(results().getByRole('button', { name: 'Select Barbell back squat' })).toBeInTheDocument();
+  }, 30000);
+
+  it('adds basic exercises from the quick choice next to the plan to the chosen day', async () => {
+    renderEditor();
+    const quick = within(screen.getByRole('region', { name: 'Choose exercises' }));
+    expect(quick.getByText('Add matching exercises to Monday.')).toBeInTheDocument();
+    await userEvent.click(quick.getByRole('button', { name: 'Add Glute bridge now' }));
+    expect(quick.getByRole('status')).toHaveTextContent('Glute bridge added to Monday.');
+    expect(exerciseNames('Monday')).toContain('Glute bridge');
   });
+
+  it('adds an exercise with + right away and shows it under recently used next time', async () => {
+    renderEditor();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Add exercise' }));
+    await userEvent.type(screen.getByLabelText('Search'), 'hammer curl');
+    await userEvent.click(screen.getByRole('button', { name: 'Add Hammer curl now' }));
+    expect(screen.getByText('Added: Hammer curl')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Select exercises' })).toBeDisabled();
+    await userEvent.click(screen.getByRole('button', { name: 'Close exercise selection' }));
+    expect(exerciseNames('Monday')).toContain('Hammer curl');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Add exercise' }));
+    const recent = within(screen.getByRole('list', { name: 'Recently used' }));
+    expect(recent.getByRole('button', { name: 'Select Hammer curl' })).toBeInTheDocument();
+  }, 30000);
 
   it('edits all sets of an exercise in its quick row', async () => {
     const { onSave } = renderEditor();
@@ -292,7 +308,7 @@ describe('PlanEditor', () => {
     const variant = within(screen.getByRole('region', { name: 'Dumbbell bench press' }));
     await userEvent.click(variant.getByRole('button', { name: 'Select' }));
     expect(variant.getByRole('button', { name: 'Selected' })).toHaveAttribute('aria-pressed', 'true');
-    await userEvent.click(screen.getByRole('button', { name: 'Add (1)' }));
+    await userEvent.click(screen.getByRole('button', { name: '1 selected · Add' }));
 
     await save();
     expect(onSave.mock.calls[0][0].days[0].entries.map(entry => entry.exerciseId)).toContain('dumbbell_bench_press');
@@ -339,8 +355,10 @@ describe('PlanEditor', () => {
     const { onSave } = renderEditor();
 
     await userEvent.click(screen.getByRole('button', { name: 'Add exercise' }));
+    // The picker shows the first 40 results; a search finds the rest.
+    await userEvent.type(screen.getByLabelText('Search'), 'hammer curl');
     await userEvent.click(screen.getByRole('button', { name: 'Select Hammer curl' }));
-    await userEvent.click(screen.getByRole('button', { name: 'Add (1)' }));
+    await userEvent.click(screen.getByRole('button', { name: '1 selected · Add' }));
 
     await userEvent.click(screen.getByRole('button', { name: 'Sort' }));
     const order = () =>
@@ -390,7 +408,8 @@ describe('PlanEditor', () => {
     await userEvent.click(weekdays().getByRole('button', { name: 'Wednesday' }));
     await save();
     const push = onSave.mock.calls[0][0].days.find(day => day.name === 'Push');
-    expect(push).toMatchObject({ weekdays: ['monday', 'wednesday'], weekday: 'monday' });
+    expect(push.weekdays).toEqual(['monday', 'wednesday']);
+    expect(push).not.toHaveProperty('weekday');
   });
 
   it('analyses all active plans together on request', async () => {

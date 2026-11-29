@@ -138,7 +138,7 @@ const Row = styled.li`
   padding: ${space.xs};
   border: 1px solid ${props => (props.$isDragging ? colors.primary : colors.surfaceMuted)};
   border-radius: ${radii.small};
-  background-color: ${colors.surface};
+  background-color: ${props => (props.$isDragging ? colors.glassStrong : colors.glass)};
   box-shadow: ${props => (props.$isDragging ? shadows.card : 'none')};
   button:disabled {
     opacity: 0.4;

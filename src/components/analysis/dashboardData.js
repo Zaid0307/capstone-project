@@ -9,9 +9,9 @@ import {
   filterWorkouts,
   isCountable,
   isPlanActive,
-  longestWeekStreak,
   mondayOf,
   mostSkipped,
+  pairEffectiveSets,
   personalRecords,
   planSchedule,
   plannedGroupSets,
@@ -20,18 +20,17 @@ import {
   rangeOf,
   recordsInRange,
   scheduleAdherence,
-  streakWorkouts,
   timeBuckets,
   toSetRows,
   volume,
   volumePerBucket,
-  weekStreak,
-  weeklyTargetOf,
+  weekGoal,
   weeksIn,
   workoutCounts,
   workoutsPerBucket,
   adherencePerBucket,
 } from '../../utils/analysis';
+import { MUSCLE_REGIONS } from '../figure/muscleRegions';
 
 // Averages and comparisons need at least three finished weeks (spec 3.12).
 export const MIN_WEEKS = 3;
@@ -82,10 +81,10 @@ export function dashboardData({ plans, workouts, filters, today, allRows }) {
   ];
 
   const chosenPlans = selectedPlans(plans, filters);
-  const weeklyTarget = weeklyTargetOf(chosenPlans);
-  // Without a plan filter, workouts of active plans and free workouts count for the
-  // streak; with one, the workouts of the chosen plans do.
-  const streakBase = filters.plans.length ? planWorkouts : streakWorkouts(planWorkouts, plans);
+  // Weekly goal and streak from the one source (E134), as on the today page.
+  // Without a plan filter, workouts of active plans and free workouts count; with
+  // one, the workouts of the chosen plans do.
+  const goal = weekGoal(planWorkouts, chosenPlans, today, { allWorkouts: filters.plans.length > 0 });
   const schedule = scheduleAdherence(chosenPlans, planWorkouts, range, today);
   const startFromFirstWorkout = chosenPlans.some(plan => isPlanActive(plan) && !planSchedule(plan).startDate);
 
@@ -93,6 +92,8 @@ export function dashboardData({ plans, workouts, filters, today, allRows }) {
   const activeFrom = firstDate && mondayOf(firstDate) > range.from ? mondayOf(firstDate) : range.from;
   const weeks = weeksIn({ from: activeFrom > range.to ? range.to : activeFrom, to: range.to });
   const groupTotals = effectiveSets(rows, { level: 'group' });
+  // Each region of the muscle map by its own muscles (per set the highest share).
+  const regionTotals = pairEffectiveSets(rows, MUSCLE_REGIONS.map(region => region.muscles));
 
   const records = groupRecords(
     recordsInRange(personalRecords(filterRows(rowsOfAll, filters, null)), range).reverse()
@@ -118,15 +119,16 @@ export function dashboardData({ plans, workouts, filters, today, allRows }) {
     workoutCount: current.filter(countsAsTraining).length,
     kpis,
     streak: {
-      weeklyTarget,
-      current: weekStreak(streakBase, weeklyTarget, today),
-      longest: longestWeekStreak(streakBase, weeklyTarget, today),
+      weeklyTarget: goal.target,
+      current: goal.streak,
+      longest: goal.longest,
     },
     schedule: { ...schedule, startFromFirstWorkout },
     workoutsSeries: workoutsPerBucket(current, buckets),
     volumeSeries: volumePerBucket(rows, buckets, warmups),
     adherenceSeries: adherencePerBucket(current, buckets),
     groupSets: Object.fromEntries(Object.entries(groupTotals).map(([group, sets]) => [group, sets / weeks])),
+    regionSets: Object.fromEntries(MUSCLE_REGIONS.map((region, index) => [region.id, regionTotals[index] / weeks])),
     plannedGroupSets: plannedGroupSets(chosenPlans),
     customSets: customExerciseSets(rows),
     records,

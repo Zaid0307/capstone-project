@@ -3,9 +3,11 @@ import styled from 'styled-components';
 import ItemHeader from '../ui/ItemHeader';
 import ToggleButton from '../ui/ToggleButton';
 import { colors, fontSizes, fontWeights, radii, space } from '../../styles/tokens';
+import { cardHeading } from '../planEditor/v5Styles';
 import { useTranslation } from '../../i18n/LanguageContext';
 import {
   dayTitle,
+  dayWeekdays,
   entryName,
   muscleLabel,
   summarizeSets,
@@ -18,16 +20,28 @@ export default function PlanDay({ day, schedule, defaultExpanded = false }) {
   const { t, language } = useTranslation();
   const [isExpanded, setIsExpanded] = useState(defaultExpanded);
   const title = dayTitle(day, schedule, t);
-  const subtitle = schedule.type !== 'rotation' && day.weekday ? day.name : '';
+  const subtitle = schedule.type !== 'rotation' && dayWeekdays(day).length ? day.name : '';
   const supersets = supersetLabels(day.entries);
+  const workingSets = day.entries.reduce(
+    (sum, entry) => sum + entry.sets.filter(set => set.type === 'working').length,
+    0
+  );
 
   return (
     <Card>
       <ItemHeader
         title={
           <>
-            <Title>{title}</Title>
-            {subtitle && <Muted>{subtitle}</Muted>}
+            <Title>
+              {title}
+              {subtitle && (
+                <>
+                  {' · '}
+                  <span>{subtitle}</span>
+                </>
+              )}
+            </Title>
+            <Muted>{t('planDay.summary', { exercises: day.entries.length, sets: workingSets })}</Muted>
           </>
         }
         actions={
@@ -88,13 +102,15 @@ const Card = styled.li`
   display: flex;
   flex-direction: column;
   gap: ${space.md};
-  padding: ${space.md};
-  border-radius: ${radii.small};
-  background-color: ${colors.surfaceMuted};
+  padding: ${space.md} ${space.lg};
+  border: 1px solid ${colors.line};
+  border-radius: 22px;
+  background-color: ${colors.glass};
 `;
 
 const Title = styled.h3`
   font-size: ${fontSizes.lead};
+  ${cardHeading}
 `;
 
 const Muted = styled.p`
@@ -115,7 +131,7 @@ const Entry = styled.li`
   padding: ${space.sm} ${space.md};
   border-left: ${props => (props.$superset ? `4px solid ${colors.primary}` : 'none')};
   border-radius: ${radii.small};
-  background-color: ${colors.surface};
+  background-color: ${colors.glass};
 `;
 
 const SupersetTag = styled.span`

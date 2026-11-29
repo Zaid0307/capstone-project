@@ -59,7 +59,7 @@ const current = workout(
   { note: 'Felt strong' }
 );
 
-function renderSummary(workouts, { onDeleteWorkout = vi.fn(), onAddWorkout = vi.fn(), onUpdateWorkout } = {}) {
+function renderSummary(workouts, { onDeleteWorkout = vi.fn(), onAddWorkout = vi.fn(), onUpdateWorkout, plans } = {}) {
   renderWithProviders(
     <UndoProvider>
       <Routes>
@@ -67,6 +67,7 @@ function renderSummary(workouts, { onDeleteWorkout = vi.fn(), onAddWorkout = vi.
           path="/diary/:workoutId/summary"
           element={
             <WorkoutSummaryPage
+              plans={plans}
               workouts={workouts}
               onAddWorkout={onAddWorkout}
               onUpdateWorkout={onUpdateWorkout}
@@ -86,17 +87,35 @@ describe('WorkoutSummaryPage', () => {
   it('shows duration, sets, volume, adherence, records and deviations', () => {
     renderSummary([earlier, current]);
 
-    expect(screen.getByRole('heading', { level: 1, name: 'Training saved' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Well done' })).toBeInTheDocument();
+    expect(screen.getByText('Strong training.')).toBeInTheDocument();
+    // Metrics: duration and confirmed sets.
     expect(screen.getByText('1 h 05 min')).toBeInTheDocument();
-    expect(screen.getByText('1 of 3')).toBeInTheDocument();
-    expect(screen.getByText('520 kg')).toBeInTheDocument();
-    expect(screen.getByText('33 %')).toBeInTheDocument();
-    expect(screen.getByText('With deviations')).toBeInTheDocument();
+    expect(screen.getByText('Confirmed sets').previousSibling).toHaveTextContent('1');
+    expect(
+      screen.getByText('Sets 1 of 3 · Volume 520 kg · Plan followed 33 % (With deviations)')
+    ).toBeInTheDocument();
     expect(screen.getByText('Bench: Weight 65 kg (before 60 kg)')).toBeInTheDocument();
-    expect(screen.getByText('Bench: e1RM 82.5 kg (before 80 kg)')).toBeInTheDocument();
+    expect(screen.getByText('Bench: Estimated 1RM 82.5 kg (before 80 kg)')).toBeInTheDocument();
+    expect(screen.getByText('2 new personal bests!')).toHaveAttribute('role', 'status');
     expect(screen.getByText('Bench: 1 set fewer')).toBeInTheDocument();
     expect(screen.getByText('Rows: skipped')).toBeInTheDocument();
     expect(screen.getByText('Felt strong')).toBeInTheDocument();
+  });
+
+  it('notices more reps at a weight lifted before (E107)', () => {
+    const next = workout('w2', '2026-11-23', [exercise('a2', 'Bench', [set('s4', { weight: 60, reps: 11 })])]);
+    renderSummary([earlier, next]);
+    expect(screen.getByText('Bench: Reps at the same weight 11 reps at 60 kg (before 10 reps at 60 kg)')).toBeInTheDocument();
+    expect(screen.getByText('Bench: Estimated 1RM 82 kg (before 80 kg)')).toBeInTheDocument();
+    expect(screen.getByText('2 new personal bests!')).toHaveAttribute('role', 'status');
+  });
+
+  it('shows no notice without a new personal best', () => {
+    const same = workout('w2', '2026-11-23', [exercise('a2', 'Bench', [set('s4', { weight: 60, reps: 10 })])]);
+    renderSummary([earlier, same]);
+    expect(screen.getByText('No new personal record this time.')).toBeInTheDocument();
+    expect(screen.queryByText(/new personal best/)).not.toBeInTheDocument();
   });
 
   it('asks "How was it?" from 1 to 5 and saves the choice with the training', async () => {
@@ -109,9 +128,54 @@ describe('WorkoutSummaryPage', () => {
     expect(onUpdateWorkout).toHaveBeenLastCalledWith(expect.objectContaining({ id: 'w1', feeling: 4 }));
   });
 
-  it('goes to the today page with Done and back into the training with Edit', async () => {
+  it('shows the weekly goal of the active plans', () => {
+    const plan = {
+      id: 'p1',
+      schemaVersion: 4,
+      nameOfWorkout: 'Push',
+      description: '',
+      schedule: { type: 'weekdays' },
+      days: ['monday', 'thursday'].map(weekday => ({ id: weekday, name: '', weekday, weekdays: [weekday], entries: [] })),
+    };
+    renderSummary([earlier, current], { plans: [plan] });
+    // Only the training of this week (16.11.) counts; the one of 9.11. was the week before.
+    expect(screen.getByText('1 of 2 trainings completed')).toBeInTheDocument();
+  });
+
+  it('saves a free training as a plan and opens it in the editor (E105)', async () => {
+    const onAddPlan = vi.fn();
+    const free = workout('w9', '2026-11-16', [exercise('a9', 'Bench', [set('s9', { weight: 50, reps: 10 })], { plannedEntryId: null })], {
+      plan: null,
+    });
+    renderWithProviders(
+      <UndoProvider>
+        <Routes>
+          <Route
+            path="/diary/:workoutId/summary"
+            element={<WorkoutSummaryPage workouts={[free]} onAddWorkout={vi.fn()} onAddPlan={onAddPlan} onDeleteWorkout={vi.fn()} />}
+          />
+          <Route path="/plans/:planId/edit" element={<h1>Plan editor</h1>} />
+        </Routes>
+      </UndoProvider>,
+      { route: '/diary/w9/summary' }
+    );
+    await userEvent.click(screen.getByRole('button', { name: /^Save as plan/ }));
+    expect(onAddPlan).toHaveBeenCalledTimes(1);
+    const plan = onAddPlan.mock.calls[0][0];
+    expect(plan.nameOfWorkout).toMatch(/^Free training /);
+    expect(plan.days[0].entries[0]).toMatchObject({ exercise: 'Bench' });
+    expect(plan.days[0].entries[0].sets[0]).toMatchObject({ dose: { unit: 'repetitions', min: 10, max: 10 }, weight: 50 });
+    expect(screen.getByRole('heading', { name: 'Plan editor' })).toBeInTheDocument();
+  });
+
+  it('offers no "Save as plan" for a training of a plan', () => {
     renderSummary([earlier, current]);
-    await userEvent.click(screen.getByRole('button', { name: 'Edit' }));
+    expect(screen.queryByRole('button', { name: /^Save as plan/ })).not.toBeInTheDocument();
+  });
+
+  it('goes back into the training with Edit', async () => {
+    renderSummary([earlier, current]);
+    await userEvent.click(screen.getByRole('button', { name: /^Edit/ }));
     expect(screen.getByRole('heading', { name: 'Training page' })).toBeInTheDocument();
   });
 
@@ -121,7 +185,7 @@ describe('WorkoutSummaryPage', () => {
     renderSummary([empty], { onDeleteWorkout });
 
     expect(screen.getByText(/does not count as a training/)).toBeInTheDocument();
-    expect(screen.queryByRole('heading', { name: 'New personal records' })).not.toBeInTheDocument();
+    expect(screen.queryByText('New personal records')).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Discard training' }));
     expect(onDeleteWorkout).toHaveBeenCalledWith('w2');
     expect(screen.getByRole('heading', { name: 'Today page' })).toBeInTheDocument();
@@ -131,7 +195,7 @@ describe('WorkoutSummaryPage', () => {
     renderSummary([workout('w3', '2026-11-16', [exercise('a3', 'Bench', [set('s6', { weight: 50, reps: 10 })])], { startedAt: null })]);
     expect(screen.getByText('not recorded')).toBeInTheDocument();
     expect(screen.getByText('No new personal record this time.')).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'Done' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Save training' }));
     expect(screen.getByRole('heading', { name: 'Today page' })).toBeInTheDocument();
   });
 });

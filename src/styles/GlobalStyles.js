@@ -2,6 +2,8 @@ import { createGlobalStyle } from 'styled-components';
 import {
   colors,
   cssVariableDeclarations,
+  desktopQuery,
+  navigationOffsetMobile,
   fonts,
   fontSizes,
   fontWeights,
@@ -11,6 +13,12 @@ import {
 export default createGlobalStyle`
   :root {
     ${cssVariableDeclarations()}
+    --navigation-offset: ${navigationOffsetMobile};
+  }
+  @media ${desktopQuery} {
+    :root {
+      --navigation-offset: 0px;
+    }
   }
 
   * {
@@ -18,8 +26,15 @@ export default createGlobalStyle`
     margin: 0;
     padding: 0;
   }
-  body {
+  html {
     background-color: ${colors.background};
+  }
+  body {
+    min-height: 100vh;
+    background-color: ${colors.background};
+    /* A soft blue light at the top right, as in the Figma design V7. */
+    background-image: radial-gradient(70% 45% at 90% 0%, ${colors.backgroundRaised} 0%, ${colors.background} 75%);
+    background-attachment: fixed;
     color: ${colors.text};
     font-family: ${fonts.body};
     font-size: ${fontSizes.body};
@@ -30,6 +45,7 @@ export default createGlobalStyle`
     color: inherit;
   }
   h1, h2, h3, h4, h5 {
+    font-family: ${fonts.heading};
     font-weight: ${fontWeights.bold};
     line-height: ${lineHeights.heading};
     overflow-wrap: anywhere;

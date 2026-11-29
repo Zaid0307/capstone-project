@@ -1,3 +1,5 @@
+Aktualisiert durch die spätere [Nutzerpräzisierung D57](d57-nutzerentscheidung-figurenreferenz.md). Die Körperform im Trainings-Platzhalter ist ausdrücklich gewünscht.
+
 # D51 · Nutzerfeedback zu V5 · Figuren überarbeiten
 
 Der Nutzer lehnt die linke Bilddarstellung in „2 · Training (interaktiv)“ und die Figur in „4 · Muskelkarte (Auswertung, interaktiv)“ als noch unzureichend ab. Die E07-Abnahme von Ablauf und Berechnungen ersetzt diese ausstehende visuelle Figurenabnahme nicht.

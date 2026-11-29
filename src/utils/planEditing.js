@@ -99,14 +99,8 @@ export function duplicateDay(plan, dayId, name) {
   const index = plan.days.findIndex(day => day.id === dayId);
   if (index < 0) return { plan, day: null };
   const original = plan.days[index];
-  const day = {
-    ...original,
-    id: nanoid(),
-    name,
-    weekday: null,
-    weekdays: [],
-    entries: original.entries.map(copyEntry),
-  };
+  // The copy has no weekday yet: the user picks one (or several) for it.
+  const day = withWeekdays({ ...original, id: nanoid(), name, entries: original.entries.map(copyEntry) }, []);
   const days = [...plan.days];
   days.splice(index + 1, 0, day);
   return { plan: { ...plan, days }, day };

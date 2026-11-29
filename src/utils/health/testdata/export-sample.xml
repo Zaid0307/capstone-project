@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE HealthData [
+<!ELEMENT HealthData (ExportDate,Me,(Record|Correlation|Workout|ActivitySummary)*)>
+]>
+<HealthData locale="de_DE">
+ <ExportDate value="2026-11-28 20:00:00 +0100"/>
+ <Me HKCharacteristicTypeIdentifierBiologicalSex="HKBiologicalSexMale"/>
+ <Record type="HKQuantityTypeIdentifierStepCount" sourceName="iPhone" unit="count" creationDate="2026-11-20 08:00:00 +0100" startDate="2026-11-20 07:00:00 +0100" endDate="2026-11-20 08:00:00 +0100" value="1200"/>
+ <Record type="HKQuantityTypeIdentifierBodyMass" sourceName="Waage &amp; Co" unit="kg" creationDate="2026-11-20 07:05:00 +0100" startDate="2026-11-20 07:05:00 +0100" endDate="2026-11-20 07:05:00 +0100" value="82.4"/>
+ <Record type="HKQuantityTypeIdentifierBodyMass" sourceName="Waage &amp; Co" unit="kg" creationDate="2026-11-20 21:00:00 +0100" startDate="2026-11-20 21:00:00 +0100" endDate="2026-11-20 21:00:00 +0100" value="83.1"/>
+ <Record type="HKQuantityTypeIdentifierBodyMass" sourceName="Health" unit="lb" creationDate="2026-11-22 07:00:00 +0100" startDate="2026-11-22 07:00:00 +0100" endDate="2026-11-22 07:00:00 +0100" value="181"/>
+ <Record type="HKQuantityTypeIdentifierWaistCircumference" sourceName="Health" unit="cm" creationDate="2026-11-22 07:01:00 +0100" startDate="2026-11-22 07:01:00 +0100" endDate="2026-11-22 07:01:00 +0100" value="86"/>
+ <Record type="HKQuantityTypeIdentifierBodyMass" sourceName="Health" unit="kg" creationDate="2026-11-23 07:00:00 +0100" startDate="2026-11-23 07:00:00 +0100" endDate="2026-11-23 07:00:00 +0100" value="2"/>
+ <Record type="HKQuantityTypeIdentifierHeartRate" sourceName="Watch" unit="count/min" creationDate="2026-11-21 18:00:00 +0100" startDate="2026-11-21 18:00:00 +0100" endDate="2026-11-21 18:00:00 +0100" value="120">
+  <MetadataEntry key="HKMetadataKeyHeartRateMotionContext" value="2"/>
+ </Record>
+ <Workout workoutActivityType="HKWorkoutActivityTypeRunning" duration="31.5" durationUnit="min" sourceName="Apple Watch" creationDate="2026-11-21 18:40:00 +0100" startDate="2026-11-21 18:05:00 +0100" endDate="2026-11-21 18:37:00 +0100">
+  <MetadataEntry key="HKIndoorWorkout" value="0"/>
+  <WorkoutStatistics type="HKQuantityTypeIdentifierActiveEnergyBurned" startDate="2026-11-21 18:05:00 +0100" endDate="2026-11-21 18:37:00 +0100" sum="310" unit="kcal"/>
+ </Workout>
+ <Workout workoutActivityType="HKWorkoutActivityTypeTraditionalStrengthTraining" duration="3000" durationUnit="s" sourceName="Apple Watch" creationDate="2026-11-24 19:00:00 +0100" startDate="2026-11-24 18:05:00 +0100" endDate="2026-11-24 18:55:00 +0100"/>
+</HealthData>

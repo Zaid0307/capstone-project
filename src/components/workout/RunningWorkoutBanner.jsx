@@ -55,7 +55,7 @@ const Banner = styled.section`
 const Icon = styled.span`
   display: inline-flex;
   flex-shrink: 0;
-  color: ${colors.primary};
+  color: ${colors.link};
   font-size: 1.75rem;
 `;
 

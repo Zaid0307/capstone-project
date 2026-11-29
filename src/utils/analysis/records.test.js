@@ -1,4 +1,4 @@
-import { personalRecords, recordsInRange, repRecords } from './records';
+import { personalRecords, recordsInRange, repRecords, repsAtWeightRecords } from './records';
 import { toSetRows } from './setRows';
 import { loggedExercise, makeWorkout, set, sideSet } from './testing';
 
@@ -89,5 +89,30 @@ describe('repRecords', () => {
       { reps: 5, side: null, weight: 100, date: '2026-11-02', workoutId: 'w1' },
       { reps: 8, side: null, weight: 95, date: '2026-11-09', workoutId: 'w2' },
     ]);
+  });
+});
+
+describe('repsAtWeightRecords (E107)', () => {
+  it('reports more reps at a weight lifted before, never ties or new weights', () => {
+    const workouts = [
+      session('w1', '2026-11-02', 'barbell_squat', [set({ weight: 100, reps: 5 }), set({ weight: 90, reps: 8 })]),
+      session('w2', '2026-11-05', 'barbell_squat', [set({ weight: 100, reps: 5 }), set({ weight: 110, reps: 2 })]),
+      session('w3', '2026-11-09', 'barbell_squat', [set({ weight: 90, reps: 10 }), set({ weight: 100, reps: 6 })]),
+    ];
+    expect(repsAtWeightRecords(toSetRows(workouts))).toEqual([
+      { exerciseKey: 'barbell_squat', side: null, type: 'repsAtWeight', value: 6, previous: 5, weight: 100, date: '2026-11-09', workoutId: 'w3' },
+    ]);
+  });
+
+  it('ignores warm-up sets and keeps sides apart', () => {
+    const workouts = [
+      session('w1', '2026-11-02', 'one_arm_dumbbell_row', [sideSet({ weight: 30, reps: 10 }, { weight: 30, reps: 12 })]),
+      session('w2', '2026-11-09', 'one_arm_dumbbell_row', [
+        set({ type: 'warmup', weight: 30, reps: 20 }),
+        sideSet({ weight: 30, reps: 11 }, { weight: 30, reps: 12 }),
+      ]),
+    ];
+    const records = repsAtWeightRecords(toSetRows(workouts));
+    expect(records.map(record => [record.side, record.value, record.previous])).toEqual([['left', 11, 10]]);
   });
 });

@@ -1,10 +1,13 @@
-import { useMemo } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useEffect, useMemo, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import styled from 'styled-components';
 import { MdChevronLeft, MdChevronRight } from 'react-icons/md';
 import PageLayout from '../components/layout/PageLayout';
 import Button from '../components/ui/Button';
-import PageTitle from '../components/ui/PageTitle';
+import ListRow from '../components/ui/ListRow';
+import Message from '../components/ui/Message';
+import PrimaryAction from '../components/ui/PrimaryAction';
+import PageTitle, { PageSubtitle } from '../components/ui/PageTitle';
 import { useTranslation } from '../i18n/LanguageContext';
 import { colors, fontWeights, radii, sizes, space } from '../styles/tokens';
 import {
@@ -20,8 +23,11 @@ import {
   shiftMonth,
   weekKeyOf,
 } from '../utils/analysis';
-import { countsAsTraining, toDateKey } from '../utils/workoutLog';
+import { countsAsTraining, createWorkoutFromPlan, runningWorkout, toDateKey } from '../utils/workoutLog';
+import useStartWorkout from '../components/workout/useStartWorkout';
+import { routes } from '../routes';
 import { migratePlan } from '../utils/workoutPlan';
+import memoizeLast from '../utils/memoizeLast';
 import { tCount, useFormat, workoutTitle } from '../components/analysis/format';
 import PlanChips, { planChoices } from '../components/analysis/PlanChips';
 import { Card, CardTitle, Muted } from '../components/analysis/styles';
@@ -32,6 +38,16 @@ import WeekView from '../components/calendar/WeekView';
 
 const VIEWS = ['month', 'week', 'list'];
 import { CalendarLegend } from '../components/calendar/StatusIcon';
+
+// From this many trainings on, the first visit works out the month in a task of its own.
+const LARGE_DIARY = 200;
+const migratePlans = memoizeLast(plans => plans.map(migratePlan));
+// Weeks of one month for the shown plans (planKey: the plan ids joined by ",").
+const monthOf = memoizeLast((allPlans, workouts, planKey, month, today) => {
+  const planIds = planKey ? planKey.split(',') : [];
+  const shownPlans = planIds.length ? allPlans.filter(plan => planIds.includes(plan.id)) : allPlans;
+  return calendarMonth(shownPlans, filterWorkouts(workouts, { ...defaultFilters(), plans: planIds }), month, today);
+});
 
 // Calendar (spec 4.6): month with a status per day, details of the chosen day with
 // plan versus actual, and the entries of the month as a list. View, month, day
@@ -53,13 +69,37 @@ export default function CalendarPage({ plans = [], workouts = [], today: todayPr
   const viewParam = searchParams.get('view');
   const view = VIEWS.includes(viewParam) ? viewParam : 'month';
 
-  const allPlans = useMemo(() => plans.map(migratePlan), [plans]);
+  const allPlans = migratePlans(plans);
   const plansById = useMemo(() => new Map(allPlans.map(plan => [plan.id, plan])), [allPlans]);
-  // One month of plans and entries; cheap enough to compute on every render (the
-  // React compiler memoizes it where it can).
+  // E108: a missed planned training of this week can be caught up today.
+  const start = useStartWorkout({ running: runningWorkout(workouts), onAddWorkout });
+  const catchUp = (plan, day) => start(() => createWorkoutFromPlan(plan, day, today, workouts));
+  // One month of plans and entries, cached across renders and visits (E140: the
+  // month took up to 0.2 s per visit on a phone-like CPU with 600 trainings).
   const planIds = filters.plans;
-  const shownPlans = planIds.length ? allPlans.filter(plan => planIds.includes(plan.id)) : allPlans;
-  const weeks = calendarMonth(shownPlans, filterWorkouts(workouts, { ...defaultFilters(), plans: planIds }), month, today);
+  // With a large diary the month is worked out in a task of its own on the first
+  // visit, so the page answers at once (E144); then it comes from the cache.
+  const monthReady =
+    workouts.length <= LARGE_DIARY || monthOf.isCached(allPlans, workouts, planIds.join(','), month, today);
+  const [, setComputed] = useState(0);
+  useEffect(() => {
+    if (monthReady) return undefined;
+    const timer = setTimeout(() => {
+      monthOf(allPlans, workouts, planIds.join(','), month, today);
+      setComputed(count => count + 1);
+    }, 0);
+    return () => clearTimeout(timer);
+  });
+  if (!monthReady) {
+    return (
+      <PageLayout>
+        <PageTitle>{t('calendar.title')}</PageTitle>
+        <PageSubtitle>{format.month(month)}</PageSubtitle>
+        <p role="status">{t('account.loading')}</p>
+      </PageLayout>
+    );
+  }
+  const weeks = monthOf(allPlans, workouts, planIds.join(','), month, today);
 
   const days = weeks.flatMap(week => week.days);
   const selectedDay = days.find(day => day.date === selectedDate) ?? null;
@@ -98,6 +138,23 @@ export default function CalendarPage({ plans = [], workouts = [], today: todayPr
     return parts.join(', ');
   }
 
+  // Row "Today · Full body A": what is planned for today and whether it is done.
+  const todayRow = (() => {
+    // The shown month already holds today when it is the current one (and no plan
+    // filter hides a plan); only otherwise is the current month worked out again.
+    const source =
+      month === monthKeyOf(today) && filters.plans.length === 0
+        ? weeks
+        : monthOf(allPlans, workouts, '', monthKeyOf(today), today);
+    const day = source.flatMap(week => week.days).find(item => item.isToday);
+    const session = day?.planned[0] ?? null;
+    if (!session) return { title: t('calendar.v7.todayRest'), description: t('calendar.v7.restText') };
+    return {
+      title: t('calendar.v7.today', { name: sessionTitle(session, plansById, t) }),
+      description: t(session.state === 'done' ? 'calendar.v7.done' : 'calendar.v7.planned'),
+    };
+  })();
+
   const previous = shiftMonth(month, -1);
   const next = shiftMonth(month, 1);
 
@@ -116,6 +173,7 @@ export default function CalendarPage({ plans = [], workouts = [], today: todayPr
       plansById={plansById}
       onAddWorkout={onAddWorkout}
       onDeleteWorkout={onDeleteWorkout}
+      onCatchUp={onAddWorkout ? catchUp : undefined}
     />
   ) : (
     <Muted>{t('calendar.chooseDay')}</Muted>
@@ -148,6 +206,17 @@ export default function CalendarPage({ plans = [], workouts = [], today: todayPr
   return (
     <PageLayout>
       <PageTitle>{t('calendar.title')}</PageTitle>
+      <PageSubtitle>{format.month(month)}</PageSubtitle>
+
+      {/* Nothing yet (E102): say what the calendar will show and what to do first. */}
+      {allPlans.length === 0 && workouts.length === 0 && (
+        <Message>
+          <p>{t('calendar.v7.empty')}</p>
+          <PrimaryAction as={Link} to={routes.newPlan}>
+            {t('calendar.v7.emptyAction')}
+          </PrimaryAction>
+        </Message>
+      )}
 
       {choices.length > 1 && (
         <PlanChips choices={choices} selected={filters.plans} onChange={planIds => update({ plans: planIds })} />
@@ -178,6 +247,11 @@ export default function CalendarPage({ plans = [], workouts = [], today: todayPr
             <CalendarLegend />
           </Card>
           {details}
+          {/* Figma V7 18-295: today's training and the way to the diary as rows. */}
+          <Rows>
+            <ListRow title={todayRow.title} description={todayRow.description} />
+            <ListRow to={routes.diary} title={t('calendar.v7.diary')} description={t('calendar.v7.diaryText')} />
+          </Rows>
         </>
       )}
 
@@ -232,6 +306,11 @@ export default function CalendarPage({ plans = [], workouts = [], today: todayPr
 }
 
 // Three views as toggle buttons in one row, each at least 44 px high.
+const Rows = styled.div`
+  display: grid;
+  gap: ${space.md};
+`;
+
 const ViewSwitch = styled.div`
   display: grid;
   grid-template-columns: repeat(3, 1fr);

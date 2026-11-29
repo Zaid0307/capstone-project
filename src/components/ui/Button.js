@@ -16,7 +16,7 @@ const variants = {
     }
   `,
   secondary: css`
-    border-color: ${colors.border};
+    border-color: ${colors.line};
     background-color: ${colors.surface};
     color: ${colors.text};
     &:hover:not(:disabled) {
@@ -35,12 +35,12 @@ const Button = styled.button.attrs(props => ({
   justify-content: center;
   align-items: center;
   gap: ${space.sm};
-  min-height: ${sizes.touchTarget};
+  min-height: ${sizes.inputHeight};
   max-width: 100%;
   padding: ${space.sm} ${space.lg};
   border: 1px solid;
   border-radius: ${radii.small};
-  font-weight: ${fontWeights.medium};
+  font-weight: ${fontWeights.bold};
   text-align: center;
   transition: background-color ${motion.fast}, border-color ${motion.fast};
   ${props => variants[props.$variant ?? 'primary']}

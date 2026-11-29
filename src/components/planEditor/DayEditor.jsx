@@ -11,7 +11,8 @@ import { shortWeekday } from '../workoutPlans/planSummary';
 import Button from '../ui/Button';
 import ScreenReaderOnly from '../ui/ScreenReaderOnly';
 import { useUndo } from '../ui/UndoProvider';
-import { colors, fontSizes, fontWeights, radii, sizes, space } from '../../styles/tokens';
+import { colors, fontSizes, radii, sizes, space } from '../../styles/tokens';
+import { chip } from './v5Styles';
 import { useTranslation } from '../../i18n/LanguageContext';
 import {
   addEntry,
@@ -305,19 +306,12 @@ const WeekdayChips = styled.div`
 
 // A weekday another day already uses stays choosable but is marked with a dashed border.
 const WeekdayChip = styled.button`
+  ${chip}
   min-width: ${sizes.touchTarget};
-  min-height: ${sizes.touchTarget};
   padding: 0 ${space.sm};
   border: 1px ${props => (props.$isUsed ? 'dashed' : 'solid')} ${colors.border};
-  border-radius: ${radii.pill};
-  background-color: ${colors.surface};
-  color: ${colors.text};
   &[aria-pressed='true'] {
     border-style: solid;
-    border-color: ${colors.primary};
-    background-color: ${colors.primary};
-    color: ${colors.onPrimary};
-    font-weight: ${fontWeights.medium};
   }
 `;
 

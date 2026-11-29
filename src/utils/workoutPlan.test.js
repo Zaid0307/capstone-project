@@ -87,7 +87,7 @@ describe('migratePlan', () => {
 
     expect(plan.schemaVersion).toBe(PLAN_SCHEMA_VERSION);
     expect(plan.schedule).toEqual({ type: 'weekdays' });
-    expect(plan.days.map(day => [day.id, day.weekday, day.name])).toEqual([
+    expect(plan.days.map(day => [day.id, day.weekdays[0] ?? null, day.name])).toEqual([
       ['d-fri', 'friday', ''],
       ['d-mon', 'monday', ''],
     ]);
@@ -105,7 +105,7 @@ describe('migratePlan', () => {
     const plan = migratePlan(version2Plan);
 
     expect(plan.template).toEqual({ id: 'x', version: 1 });
-    expect(plan.days[0]).toMatchObject({ id: 'd1', weekday: 'monday', name: 'Leg day', note: 'Warm up well' });
+    expect(plan.days[0]).toMatchObject({ id: 'd1', weekdays: ['monday'], name: 'Leg day', note: 'Warm up well' });
     expect(plan.days[0].entries[0]).toEqual({
       id: 'e1',
       exerciseId: 'barbell_squat',
@@ -119,7 +119,7 @@ describe('migratePlan', () => {
     });
   });
 
-  it('turns the one weekday of a version 3 day into a list and keeps it mirrored', () => {
+  it('turns the one weekday of a version 3 day into a list', () => {
     const version3 = {
       id: 'v3',
       schemaVersion: 3,
@@ -133,10 +133,8 @@ describe('migratePlan', () => {
     };
     const plan = migratePlan(version3);
     expect(plan.schemaVersion).toBe(PLAN_SCHEMA_VERSION);
-    expect(plan.days.map(day => [day.weekdays, day.weekday])).toEqual([
-      [['monday'], 'monday'],
-      [[], null],
-    ]);
+    expect(plan.days.map(day => day.weekdays)).toEqual([['monday'], []]);
+    expect(plan.days.some(day => 'weekday' in day)).toBe(false);
     expect(migratePlan(version1Plan).days[0].weekdays).toEqual(['friday']);
   });
 
@@ -222,7 +220,8 @@ describe('days', () => {
 
   it('trains one day on several weekdays', () => {
     const fullBody = withWeekdays({ id: 'f', name: 'Full body', entries: [] }, ['thursday', 'monday']);
-    expect(fullBody).toMatchObject({ weekdays: ['monday', 'thursday'], weekday: 'monday' });
+    expect(fullBody.weekdays).toEqual(['monday', 'thursday']);
+    expect(fullBody).not.toHaveProperty('weekday');
     expect(dayWeekdays({ weekday: 'friday' })).toEqual(['friday']);
     expect(dayTitle(fullBody, { type: 'weekdays' }, t)).toBe('Montag, Donnerstag');
     const plan2 = { schedule: { type: 'weekdays' }, days: [plan.days[0], { ...fullBody }] };

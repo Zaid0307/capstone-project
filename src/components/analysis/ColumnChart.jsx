@@ -1,10 +1,10 @@
 import styled from 'styled-components';
-import { colors, fontSizes, space } from '../../styles/tokens';
+import { colors, fontSizes, fontWeights, space } from '../../styles/tokens';
 
 // Columns over time, drawn with HTML from the data: one series, one color, the
 // value as text above each column, an optional labelled reference line (goal,
-// 80 %). A running week or month is drawn as an outline with a pattern and gets
-// a text label. With many columns only some axis labels are shown; the table
+// 80 %). As in the Figma analysis, the running week or month is the bright
+// column (it also gets a text label on the axis), finished ones are dark blue. With many columns only some axis labels are shown; the table
 // alternative of the card has every value.
 //
 // data: [{ key, label, value, valueLabel, inProgress }]
@@ -55,7 +55,7 @@ const Plot = styled.div`
   align-items: flex-end;
   gap: 2px;
   height: 10rem;
-  border-bottom: 1px solid ${colors.border};
+  border-bottom: 1px solid ${colors.line};
 `;
 
 const Column = styled.div`
@@ -68,11 +68,17 @@ const Column = styled.div`
   height: 100%;
 `;
 
+// Column colors of the Figma V7 analysis (design-handoff/figma-heute/v7, 18-369).
+// Column colors come from the theme (E143).
+const CURRENT_COLUMN = colors.chartCurrent;
+const PAST_COLUMN = colors.chartPast;
+
 const Value = styled.span`
   max-width: 100%;
   overflow: hidden;
   color: ${colors.text};
   font-size: ${fontSizes.caption};
+  font-weight: ${fontWeights.bold};
   font-variant-numeric: tabular-nums;
   line-height: 1.5rem;
   white-space: nowrap;
@@ -81,13 +87,8 @@ const Value = styled.span`
 const Bar = styled.div`
   width: 100%;
   max-width: 2.5rem;
-  border-radius: 4px 4px 0 0;
-  background: ${props =>
-    props.$inProgress
-      ? `repeating-linear-gradient(45deg, ${colors.primary} 0 2px, transparent 2px 6px)`
-      : colors.primary};
-  border: ${props => (props.$inProgress ? `2px dashed ${colors.primary}` : 'none')};
-  border-bottom: none;
+  border-radius: 12px;
+  background-color: ${props => (props.$inProgress ? CURRENT_COLUMN : PAST_COLUMN)};
 `;
 
 const Reference = styled.div`

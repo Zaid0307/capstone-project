@@ -1,4 +1,4 @@
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
 import { Navigate, Route, Routes, useNavigate } from 'react-router-dom';
 import TodayPage from './pages/TodayPage';
 import useWorkoutPlans from './hooks/useWorkoutPlans';
@@ -8,7 +8,7 @@ import { UndoProvider } from './components/ui/UndoProvider';
 import { legacyRedirects, routes } from './routes';
 import { useTranslation } from './i18n/LanguageContext';
 import { useIsGuest } from './auth/useAccess';
-import { lazyWithExerciseLibrary } from './data/exerciseLibraryLoader';
+import { lazyWithExerciseLibrary, loadExerciseLibrary } from './data/exerciseLibraryLoader';
 
 // "Today" loads with the app; every other page is loaded
 // when it is first opened, so the first visit downloads less.
@@ -23,11 +23,41 @@ const SettingsPage = lazy(() => import('./pages/SettingsPage'));
 const CalendarPage = lazyWithExerciseLibrary(() => import('./pages/CalendarPage'));
 const AnalysisPage = lazyWithExerciseLibrary(() => import('./pages/AnalysisPage'));
 const ExerciseAnalysisPage = lazyWithExerciseLibrary(() => import('./pages/ExerciseAnalysisPage'));
+const MuscleMapPage = lazyWithExerciseLibrary(() => import('./pages/MuscleMapPage'));
+const ProgressPage = lazyWithExerciseLibrary(() => import('./pages/ProgressPage'));
+const ExerciseDetailPage = lazyWithExerciseLibrary(() => import('./pages/ExerciseDetailPage'));
 const AccountPage = lazy(() => import('./pages/AccountPage'));
 const PrivacyPage = lazy(() => import('./pages/PrivacyPage'));
 const HelpPage = lazy(() => import('./pages/HelpPage'));
+const ProfilePage = lazy(() => import('./pages/ProfilePage'));
 const PlanViewPage = lazyWithExerciseLibrary(() => import('./pages/PlanViewPage'));
 const ImportSharedPlanPage = lazyWithExerciseLibrary(() => import('./pages/ImportSharedPlanPage'));
+
+// The pages of the navigation, loaded in the background once the app is idle,
+// so switching areas later does not wait for a download (user: "navigation hangs").
+const NAVIGATION_PAGES = [
+  () => import('./pages/WorkoutPlansPage'),
+  () => import('./pages/ExercisesPage'),
+  () => import('./pages/CalendarPage'),
+  () => import('./pages/AnalysisPage'),
+  () => import('./pages/DiaryPage'),
+  () => import('./pages/WorkoutPage'),
+  () => import('./pages/SettingsPage'),
+  loadExerciseLibrary,
+];
+
+function usePreloadNavigationPages() {
+  useEffect(() => {
+    if (import.meta.env.MODE === 'test') return undefined;
+    const preload = () => NAVIGATION_PAGES.forEach(load => load().catch(() => {}));
+    if ('requestIdleCallback' in window) {
+      const handle = window.requestIdleCallback(preload, { timeout: 4000 });
+      return () => window.cancelIdleCallback(handle);
+    }
+    const timer = window.setTimeout(preload, 2000);
+    return () => window.clearTimeout(timer);
+  }, []);
+}
 
 function PageLoading() {
   const { t } = useTranslation();
@@ -35,6 +65,7 @@ function PageLoading() {
 }
 
 export default function App() {
+  usePreloadNavigationPages();
   const { plans, error: planError, retry: retryPlans, addPlan, updatePlan, deletePlan } = useWorkoutPlans();
   const {
     workouts,
@@ -88,6 +119,7 @@ export default function App() {
         path={routes.muscleGroup(':muscle')}
         element={<ExercisesPage />}
       />
+      <Route path={routes.exerciseDetail(':exerciseId')} element={<ExerciseDetailPage />} />
       <Route
         path={routes.plans}
         element={
@@ -116,13 +148,20 @@ export default function App() {
       <Route
         path={routes.today}
         element={forAccounts(
-          <TodayPage plans={plans} workouts={workouts} onAddWorkout={addWorkout} onDeleteWorkout={deleteWorkout} />
+          <TodayPage
+            plans={plans}
+            workouts={workouts}
+            onAddWorkout={addWorkout}
+            onAddPlan={addPlan}
+            onDeleteWorkout={deleteWorkout}
+          />
         )}
       />
       <Route path={routes.settings} element={<SettingsPage />} />
       <Route path={routes.account} element={<AccountPage />} />
       <Route path={routes.privacy} element={<PrivacyPage />} />
       <Route path={routes.help} element={<HelpPage />} />
+      <Route path={routes.profile} element={<ProfilePage />} />
       <Route
         path={routes.calendar}
         element={forAccounts(
@@ -136,6 +175,11 @@ export default function App() {
         )}
       />
       <Route path={routes.analysis} element={forAccounts(<AnalysisPage plans={plans} workouts={workouts} />)} />
+      <Route path={routes.muscleMap} element={forAccounts(<MuscleMapPage plans={plans} workouts={workouts} />)} />
+      <Route
+        path={routes.progress}
+        element={forAccounts(<ProgressPage plans={plans} workouts={workouts} onAddWorkout={addWorkout} />)}
+      />
       <Route
         path="/analysis/exercise/:exerciseKey"
         element={forAccounts(<ExerciseAnalysisPage plans={plans} workouts={workouts} />)}
@@ -158,7 +202,14 @@ export default function App() {
       <Route
         path={routes.workoutSummary(':workoutId')}
         element={forAccounts(
-          <WorkoutSummaryPage workouts={workouts} onAddWorkout={addWorkout} onDeleteWorkout={deleteWorkout} />
+          <WorkoutSummaryPage
+            plans={plans}
+            workouts={workouts}
+            onAddWorkout={addWorkout}
+            onAddPlan={addPlan}
+            onUpdateWorkout={updateWorkout}
+            onDeleteWorkout={deleteWorkout}
+          />
         )}
       />
       {Object.entries(legacyRedirects).map(([from, to]) => (
