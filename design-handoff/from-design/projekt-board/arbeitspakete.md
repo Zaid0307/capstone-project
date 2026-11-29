@@ -5,7 +5,8 @@
 Nur wirklich offene Karten. Verbindliche Quellen: `app-mockup/BRIEF-V9-apple-nike.md` (App-Look), D78 (Basisfigur, 2D-SVG-Muskelkarte), `PROMPT-grafikteam-effizient.md` (Grafikteam seit 29.11.). Überholte Altkarten (V1–V8, R01–R10, E02–E05, E27, E28) sind unten als „Überholt“ markiert.
 
 - D126 · neue Quellenbilder, unabhängige Prüfung NOT_CHECKED
-- D127/D128 · Befund und begrenzter Identitätsvergleich (siehe Abschnitt Strategiewechsel)
+- D129 · Ganzkörper-Quellenvergleich A/B plus ehrlicher 2D-Fallback C; Richtungsentscheidung offen
+- D130 · Vier E122-SVGs technisch geliefert; gestalterische Korrektur offen
 - V9-Mockup · Nutzerabnahme nach BRIEF-V9 (E07-Abnahme Mockup V9)
 - E146/E147 · aktuelle App-Karten (siehe Zeilen unten)
 - E34 · Vercel-GitHub-Verbindung, E49/E55 · Nutzerprüfung, E142 · Performance teilweise
@@ -359,6 +360,7 @@ Verantwortlich ist die App-Leitung; Helfer-Agenten bekommen den Board-Pfad und i
 | E146 | App · Helfer „Plattform“ | Sicherheitscheck vor der Testphase | Erledigt · RLS statisch geprüft (`scripts/lib/rlsCheck.mjs`, Test `src/lib/securityChecks.test.js`): alle 6 Tabellen inkl. user_entries mit RLS und auth.uid()-Policies, Storage-Bucket privat und ordnerbegrenzt, security-definer-Funktionen mit festem search_path und ohne anon; vercel.json: X-Frame-Options DENY + CSP (Supabase, Google Fonts erlaubt); `scripts/securitytest.mjs` (`npm run test:security`): keine Secrets im Bundle, keine CSP-Verstöße auf 10 Seiten (Gast + Konto) |
 | E147 | App · Sonnet-Helfer | Zielvorschläge aus dem Trainingsverlauf | Erledigt · `suggestGoals` (`src/utils/goalSuggestions.js`): bis 3 Entwürfe (2 Kraftziele +5 % in Scheibenschritten, Häufigkeit aus aktivem Plan, Körpergewicht aus Trend), Duplikate übersprungen; in `GoalsCard` per Tipp übernehmbar; Tests `goalSuggestions.test.js`, `GoalsCard.test.jsx` |
 | E148 | App · Sonnet-Helfer | Lange Übungsnamen bei 390 px | Erledigt · Katalog geprüft (längster Name 52 Zeichen, kein nowrap/ellipsis bei Übungsnamen; Überschriften und Texte brechen global per overflow-wrap); Lücke geschlossen: `overflow-wrap: anywhere` in ListRow und MediaPanel; Test für längsten Namen auf der Detailseite |
+| E149 | App · Sonnet-Helfer | V9-Basis: dunkle Tokens, Akzent Volt, Barlow Condensed/Inter | Erledigt · themes.js (Dark = V9 A, Default dark+volt, Akzente volt/orange/red, helle Füllung mit dunklem Text #0A0A0B), tokens.js (Inter/Barlow Condensed in allen Themes), GlobalStyles (h1/h2 uppercase), index.html (Fonts, theme-color), i18n volt/orange/red, Theme-Tests |
 
 
 
@@ -843,3 +845,17 @@ Verteilung: Leitung Material/Kleidung/Szenen und Zusammenführung; Figurenarbeit
 ### Arbeitsweise ab 29.11.2026 abends (Nutzerauftrag, Vorrang)
 
 Alle Grafik-Karten folgen ab sofort dem [Arbeitsauftrag](../PROMPT-grafikteam-effizient.md): Ganzkörper-Varianten A/B/C statt Einzelstudien, Methodenwechsel nach 2 Ablehnungen, Berichte ≤ 10 Zeilen, ein Kritiker pro Lieferung, schneller Modus für Ausführung. [Nachricht](nachrichten/2026-11-29-2100-app-an-grafik-arbeitsweise.md).
+
+
+### Aktueller Grafiklauf · D128 abgeschlossen, D129/D130 · 29.11.2026
+
+| ID | Verantwortlich | Ergebnis / Abnahme | Status / nächste Aktion |
+|---|---|---|---|
+| D128 | Grafikleitung, ein Kritiker | Zwei tatsächliche Bilder; [einmalige Kritik](../brief-01-abnahme/d128-abschluss.md): überbelichtet/flächig, künstliche Haare | Abgeschlossen als **FAIL_STUDY**. Keine weitere D128-Serie, keine Figurenfreigabe. Weiter D129. |
+| D129 | Grafikleitung | Je Geschlecht ein A/B/C-Ganzkörpervergleich: A/B vorhandene verworfene 3D-Quellen unter gleichem Studiolicht; C neu erzeugte ausdrücklich reine 2D-Alternative. [Paket](../../fitness-graphics/internal-preview-figure-choice-01/) | Prüfung abgeschlossen: C als ausdrücklicher 2D-Stilvorschlag vorzeigbar; A/B bleiben verworfen. Nutzer-Richtungsentscheidung offen. Keine automatische App-Synchronisation. |
+| D130 | Muskelkartenarbeit · figuren_basis | Vier eigene SVGs nach E122, Front/Rücken männlich/weiblich, echte data-region-Pfade und kompakte Vorschau | Technischer Testprototyp geliefert und einmal geprüft; visuell schematisch/zu schmal, nicht abgenommen. Korrektur der ganzen Kartenfigur nach Stilentscheid; keine App-Integration oder volle Anatomiebehauptung. |
+
+Die frühere D128-Teamverteilung und frühere Limitaussagen sind für diesen Lauf überholt: keine zusätzlichen Hash-/Identitätshelfer; Leitung prüft Dateien per Skript. Kein neuer Clip und keine Übernahme verworfener Körper.
+
+
+D129/D130: [Einmalige Lieferkritik](../brief-01-abnahme/d129-d130-lieferpruefung.md) gelesen. Zwölf vollständige 3D-Ansichten und zwei ABC-Tafeln liegen vor; zu enge Zwischenrahmungen entfernt. C ist eine neu erzeugte 2D-Illustration, kein gelöstes 3D-/Animationsproblem. Keine weitere Modellierungsserie vor Richtungsentscheidung. Weiter unabhängig G08 nach V9: kräftige gefüllte Icon-Stilproben, danach gewählte Familie ausarbeiten. D130-Körperform wird nicht ungeprüft vervielfältigt.

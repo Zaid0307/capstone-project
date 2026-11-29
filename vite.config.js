@@ -15,6 +15,9 @@ export default defineConfig({
     globals: true,
     setupFiles: './src/setupTests.js',
     css: false,
+    // Only app tests: design-handoff holds mockup scripts and browser profiles
+    // whose bundled files would otherwise be collected as tests.
+    include: ['src/**/*.test.{js,jsx}'],
     // Click-through tests take a few seconds; under parallel load they need more room.
     testTimeout: 15000,
     // Half of the cores: the click-through files (App, plan editor) are CPU-bound
