@@ -1,9 +1,10 @@
 import { Link } from 'react-router-dom';
 import styled from 'styled-components';
 import GlassCard from '../ui/GlassCard';
+import ExerciseRowMeta from './ExerciseRowMeta';
+import ExerciseThumb from './ExerciseThumb';
 import ListRow from '../ui/ListRow';
 import PrimaryAction from '../ui/PrimaryAction';
-import { EQUIPMENT } from '../../data/equipment';
 import { MUSCLES, resolveMuscleId } from '../../data/muscles';
 import { colors, fontWeights, space } from '../../styles/tokens';
 import { useTranslation } from '../../i18n/LanguageContext';
@@ -37,7 +38,6 @@ export function cardsByMuscle(exercises, group, language) {
 export default function MuscleExerciseCards({ exercises, group }) {
   const { t, language } = useTranslation();
   const cards = cardsByMuscle(exercises, group, language);
-  const equipmentName = item => EQUIPMENT[item]?.[language] ?? EQUIPMENT[item]?.en ?? item;
   const first = cards[0]?.exercises[0] ?? null;
 
   return (
@@ -53,11 +53,8 @@ export default function MuscleExerciseCards({ exercises, group }) {
                     to={routes.exerciseDetail(exercise.id)}
                     aria-label={exercise.name}
                     title={exercise.name}
-                    description={
-                      exercise.equipment?.length
-                        ? exercise.equipment.map(equipmentName).join(' · ')
-                        : t('exercisesPage.bodyweight')
-                    }
+                    leading={<ExerciseThumb exercise={exercise} />}
+                    description={<ExerciseRowMeta exercise={exercise} />}
                   />
                 </li>
               ))}
