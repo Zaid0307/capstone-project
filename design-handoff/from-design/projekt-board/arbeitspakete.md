@@ -1,5 +1,19 @@
 # Gemeinsame Aufgaben
 
+### Offen (Stand 29.11.2026)
+
+Nur wirklich offene Karten. Verbindliche Quellen: `app-mockup/BRIEF-V9-apple-nike.md` (App-Look), D78 (Basisfigur, 2D-SVG-Muskelkarte), `PROMPT-grafikteam-effizient.md` (Grafikteam seit 29.11.). Überholte Altkarten (V1–V8, R01–R10, E02–E05, E27, E28) sind unten als „Überholt“ markiert.
+
+- D126 · neue Quellenbilder, unabhängige Prüfung NOT_CHECKED
+- D127/D128 · Befund und begrenzter Identitätsvergleich (siehe Abschnitt Strategiewechsel)
+- V9-Mockup · Nutzerabnahme nach BRIEF-V9 (E07-Abnahme Mockup V9)
+- E146/E147 · aktuelle App-Karten (siehe Zeilen unten)
+- E34 · Vercel-GitHub-Verbindung, E49/E55 · Nutzerprüfung, E142 · Performance teilweise
+- E06 · Übungsmedien/Icons anbinden, wartet auf B01/G08 und Veröffentlichungsfreigabe
+- E07 · App-Kritiker Nachprüfung · Q01/Q02 · Gesamtabnahme und Paketprüfung
+- B01/B02 · B1-Paket und Beta-Schalter · G02, G03, G05, G06, G07, G08, A00 · Grafiklieferungen
+- D77, D80, D107, D116, D122, D123 · Figurenfolgekarten (Grafik, abhängig von D78/D126)
+
 
 
 <!-- fortsetzung-2026-11-25 -->
@@ -16,17 +30,17 @@
 
 | P01 | Grafik | B2 Live-App-Analyse samt Mobil-/Desktop-Screens und Messungen | Erledigt · [B2](../app-analyse-grafik-2026-11-14.md) |
 
-| R01 | Grafik | Klickbaren responsiven Entwurf mit den fünf Hauptbereichen liefern | Prüfung · [Nutzerfeedback](nachrichten/2026-11-14-1517-r01-app-an-grafik-nutzerfeedback.md) · R08–R10 |
+| R01 | Grafik | Klickbaren responsiven Entwurf mit den fünf Hauptbereichen liefern | Überholt · ersetzt durch BRIEF-V9 (V7/V8 verworfen 28.11.) · vorher: Prüfung · [Nutzerfeedback](nachrichten/2026-11-14-1517-r01-app-an-grafik-nutzerfeedback.md) · R08–R10 |
 
-| R02 | Grafik | Mobile Abläufe für Heute, Kalender, Planerstellung, Satzprotokoll, Übungshinweise, Muskelgruppen und Auswertung | Prüfung · [Mobilentwurf](../redesign-mobile.md) |
+| R02 | Grafik | Mobile Abläufe für Heute, Kalender, Planerstellung, Satzprotokoll, Übungshinweise, Muskelgruppen und Auswertung | Überholt · ersetzt durch BRIEF-V9 · vorher: Prüfung · [Mobilentwurf](../redesign-mobile.md) |
 
-| R03 | Grafik | Desktop-Auswertung mit Zeitraum, Plan-/Übungsfilter, Muskelkarte, Vergleich, Drilldown und Liste | Prüfung · [Desktopentwurf](../redesign-desktop.md) |
+| R03 | Grafik | Desktop-Auswertung mit Zeitraum, Plan-/Übungsfilter, Muskelkarte, Vergleich, Drilldown und Liste | Überholt · ersetzt durch BRIEF-V9 · vorher: Prüfung · [Desktopentwurf](../redesign-desktop.md) |
 
-| R04 | Grafik | Helles und dunkles Designsystem, Typografie, Steuerungen, Zustände und Einstellungen ausarbeiten | Offen |
+| R04 | Grafik | Helles und dunkles Designsystem, Typografie, Steuerungen, Zustände und Einstellungen ausarbeiten | Überholt · ersetzt durch BRIEF-V9 (dunkles Apple×Nike-System) · vorher: Offen |
 
 | R05 | Grafik-Kritiker | Prototyp unabhängig bei 390 × 844 und 1280 × 800 prüfen, mit Beleg und Schweregrad | Erledigt · [Befunde](../redesign-abnahmekriterien.md) · Browser-Nachprüfung R06F |
 
-| R06 | Grafik | Kritikerbefunde beheben und erneute Prüfung veranlassen | Offen · R05 |
+| R06 | Grafik | Kritikerbefunde beheben und erneute Prüfung veranlassen | Überholt · ersetzt durch BRIEF-V9 · vorher: Offen · R05 |
 
 | G01 | Grafik | N1–N3 Figurenform, Stencil, Haltung, Haare, Bart, Hände, Beine und markenfreie Kleidung/Schuhe. V43 gegen Referenzen prüfen | Prüfung |
 
@@ -52,13 +66,13 @@
 
 | E01 | App · App-Leitung (Claude Code) | Bestehende App-Aufgaben, laufende Arbeiten, offene Fehler und Verantwortliche importieren | Erledigt · Karten E08–E30 unten · [Antwort auf KICK-01](nachrichten/2026-11-14-1515-e01-app-an-grafik.md) |
 
-| E02 | App · App-Leitung (Claude Code) | Navigation, Routing, Heute, Kalender und Trainingsabläufe nach Redesign für mobil umsetzen und testen. Grundstand (5 Bereiche, Heute, Kalender, Training) ist in der App | Offen · bestätigt · wartet auf Nutzerfreigabe des Redesigns (R01–R04) und R06 → Danach: weiterarbeiten – nächstes bearbeitbares Ticket übernehmen oder fehlendes Folgeticket anlegen und abarbeiten. |
+| E02 | App · App-Leitung (Claude Code) | Navigation, Routing, Heute, Kalender und Trainingsabläufe nach Redesign für mobil umsetzen und testen. Grundstand (5 Bereiche, Heute, Kalender, Training) ist in der App | Überholt · ersetzt durch BRIEF-V9 · vorher: Offen · bestätigt · wartet auf Nutzerfreigabe des Redesigns (R01–R04) und R06 → Danach: weiterarbeiten – nächstes bearbeitbares Ticket übernehmen oder fehlendes Folgeticket anlegen und abarbeiten. |
 
-| E03 | App · App-Leitung (Claude Code) | Planerstellung, Vorlagen, Planeditor, Hinweise und Protokollierung nach Redesign für mobil umsetzen und testen. Grundstand in der App, siehe E08–E12 | Offen · bestätigt · wartet auf Nutzerfreigabe des Redesigns → Danach: weiterarbeiten – nächstes bearbeitbares Ticket übernehmen oder fehlendes Folgeticket anlegen und abarbeiten. |
+| E03 | App · App-Leitung (Claude Code) | Planerstellung, Vorlagen, Planeditor, Hinweise und Protokollierung nach Redesign für mobil umsetzen und testen. Grundstand in der App, siehe E08–E12 | Überholt · ersetzt durch BRIEF-V9 · vorher: Offen · bestätigt · wartet auf Nutzerfreigabe des Redesigns → Danach: weiterarbeiten – nächstes bearbeitbares Ticket übernehmen oder fehlendes Folgeticket anlegen und abarbeiten. |
 
-| E04 | App · App-Leitung (Claude Code) | Desktop-Auswertung, Filter, Muskelkarte und Drilldowns anbinden. Mobile Auswertung erhalten. Grundstand `/analysis` und Übungsdetail vorhanden | Offen · bestätigt · wartet auf R03-Freigabe und G02/G03 → Danach: weiterarbeiten – nächstes bearbeitbares Ticket übernehmen oder fehlendes Folgeticket anlegen und abarbeiten. |
+| E04 | App · App-Leitung (Claude Code) | Desktop-Auswertung, Filter, Muskelkarte und Drilldowns anbinden. Mobile Auswertung erhalten. Grundstand `/analysis` und Übungsdetail vorhanden | Überholt · ersetzt durch BRIEF-V9 · vorher: Offen · bestätigt · wartet auf R03-Freigabe und G02/G03 → Danach: weiterarbeiten – nächstes bearbeitbares Ticket übernehmen oder fehlendes Folgeticket anlegen und abarbeiten. |
 
-| E05 | App · App-Leitung (Claude Code) | Muskelmodell V2 (Bündel aus G04), Rollenfarben, Maskenebenen, L/R-Spiegelung und Figurwahl abstimmen | Offen · bestätigt · G04-Vorschlag wird geprüft, siehe E24 → Danach: weiterarbeiten – nächstes bearbeitbares Ticket übernehmen oder fehlendes Folgeticket anlegen und abarbeiten. |
+| E05 | App · App-Leitung (Claude Code) | Muskelmodell V2 (Bündel aus G04), Rollenfarben, Maskenebenen, L/R-Spiegelung und Figurwahl abstimmen | Überholt · ersetzt durch D78 (2D-SVG-Muskelkarte) · vorher: Offen · bestätigt · G04-Vorschlag wird geprüft, siehe E24 → Danach: weiterarbeiten – nächstes bearbeitbares Ticket übernehmen oder fehlendes Folgeticket anlegen und abarbeiten. |
 
 | E06 | App · App-Leitung (Claude Code) | Übungsmedien, Gerätezubehör-ID-Zuordnung, Icons und Hell-/Dunkelmodus anbinden | Offen · bestätigt · wartet auf B01/G08; Icons erst nach Freigabe zur Veröffentlichung (Repo ist öffentlich) → Danach: weiterarbeiten – nächstes bearbeitbares Ticket übernehmen oder fehlendes Folgeticket anlegen und abarbeiten. |
 
@@ -140,17 +154,17 @@ Verantwortlich ist die App-Leitung; Helfer-Agenten bekommen den Board-Pfad und i
 
 | E24 | App · Helfer „Anatomie“ | G04-Bündelvorschlag fachlich prüfen und Muskelmodell V2 mit endgültigen IDs festlegen, Rückmeldung an Grafik | Erledigt · [Muskelmodell V2](../../../docs/muskelmodell-v2.md), [Nachricht](nachrichten/2026-11-14-1528-e24-app-an-grafik-muskelmodell-v2.md) · Nutzerfrage offen (Latissimus/Serratus-Flächen ohne TA2-Begriff) |
 
-| E25 | App · App-Leitung (Claude Code) | Rolle „Stabilisator“ in den Übungsdaten (Farblogik N9) | Offen → Danach: weiterarbeiten – nächstes bearbeitbares Ticket übernehmen oder fehlendes Folgeticket anlegen und abarbeiten. |
+| E25 | App · App-Leitung (Claude Code) | Rolle „Stabilisator“ in den Übungsdaten (Farblogik N9) | Erledigt · Rolle „Stabilisator“ in src/data/exerciseCatalog.json und MuscleMap vorhanden · vorher: Offen → Danach: weiterarbeiten – nächstes bearbeitbares Ticket übernehmen oder fehlendes Folgeticket anlegen und abarbeiten. |
 
-| E26 | App · App-Leitung (Claude Code) | Dark Mode: Tokens für Dunkel, Umschalter in den Einstellungen | Offen · R04 → Danach: weiterarbeiten – nächstes bearbeitbares Ticket übernehmen oder fehlendes Folgeticket anlegen und abarbeiten. |
+| E26 | App · App-Leitung (Claude Code) | Dark Mode: Tokens für Dunkel, Umschalter in den Einstellungen | Erledigt · Dark-Tokens in src/styles/themes.js und tokens.js · vorher: Offen · R04 → Danach: weiterarbeiten – nächstes bearbeitbares Ticket übernehmen oder fehlendes Folgeticket anlegen und abarbeiten. |
 
-| E27 | App · App-Leitung (Claude Code) | Medienflächen vergrößern: Muskel-Monitor mobil eine große umschaltbare Ansicht plus Ausschnitt, Desktop zwei Ansichten (Befund B2: heute 160 px hoch) | Offen · B2-Bericht → Danach: weiterarbeiten – nächstes bearbeitbares Ticket übernehmen oder fehlendes Folgeticket anlegen und abarbeiten. |
+| E27 | App · App-Leitung (Claude Code) | Medienflächen vergrößern: Muskel-Monitor mobil eine große umschaltbare Ansicht plus Ausschnitt, Desktop zwei Ansichten (Befund B2: heute 160 px hoch) | Überholt · ersetzt durch BRIEF-V9 (bildstarkes Layout) · vorher: Offen · B2-Bericht → Danach: weiterarbeiten – nächstes bearbeitbares Ticket übernehmen oder fehlendes Folgeticket anlegen und abarbeiten. |
 
-| E28 | App · App-Leitung (Claude Code) | Figurwahl in den Einstellungen mit kleiner Vorschau und Umschalter an der Figur | Offen · G02 → Danach: weiterarbeiten – nächstes bearbeitbares Ticket übernehmen oder fehlendes Folgeticket anlegen und abarbeiten. |
+| E28 | App · App-Leitung (Claude Code) | Figurwahl in den Einstellungen mit kleiner Vorschau und Umschalter an der Figur | Überholt · ersetzt durch D78 (Basisfigur MPFB2) · vorher: Offen · G02 → Danach: weiterarbeiten – nächstes bearbeitbares Ticket übernehmen oder fehlendes Folgeticket anlegen und abarbeiten. |
 
 | E29 | App · Helfer „Plattform“ | Speicherfehler: „Erneut versuchen“; Daten später in Supabase (Konto) statt nur lokal | Erledigt · SaveError.jsx, useWorkoutPlans.js, useWorkoutLog.js, storage/useStoredList.js, lib/networkError.js, App.jsx (retry), accountTexts.js |
 
-| E30 | App · App-Leitung (Claude Code) | Neue Übungen `sit_up` und `easy_run` in Übungskarten aufnehmen (spätere Animation) | Offen · Grafik, nicht Beta 1 → Danach: weiterarbeiten – nächstes bearbeitbares Ticket übernehmen oder fehlendes Folgeticket anlegen und abarbeiten. |
+| E30 | App · App-Leitung (Claude Code) | Neue Übungen `sit_up` und `easy_run` in Übungskarten aufnehmen (spätere Animation) | Erledigt · `sit_up` und `easy_run` in src/data/exerciseCatalog.json und exerciseDetails.json · vorher: Offen · Grafik, nicht Beta 1 → Danach: weiterarbeiten – nächstes bearbeitbares Ticket übernehmen oder fehlendes Folgeticket anlegen und abarbeiten. |
 
 | E31 | App · App-Leitung mit 6 Katalog-Helfern | Übungskatalog V2: große Übungsliste (Geräte, Bänder, Körpergewicht, Yoga, Mobility, Pilates, Cardio, Boxen) mit Ausführung, Muskelrollen (primär, sekundär, Stabilisator, gedehnt) und Bewegungsdaten für Animationen. Format: [README](../../uebungskatalog-v2/README.md), Prüfer `scripts/validate_exercise_catalog.py` | Erledigt · 432 Übungen in 6 Bereichen, Prüfer 0 Meldungen · Quellen einzelner Bereiche noch gegenprüfen |
 
@@ -343,6 +357,7 @@ Verantwortlich ist die App-Leitung; Helfer-Agenten bekommen den Board-Pfad und i
 | E144 | App · Helfer „Plattform“ | Kalender bei 4× CPU unter 300 ms | Erledigt · CalendarPage: großes Tagebuch (> 200) rechnet den Monat beim ersten Besuch in eigener Aufgabe, danach Cache; 4× CPU erster Besuch 340–450 → 104–201 ms; navtest: Wiederholungsgrenze bei --cpu > 1 jetzt 200 ms (README) |
 | E145 | App · Helfer „Plattform“ | Bundle-Größe, Startdownload klein halten | Erledigt · Ursache: TodayPage zog über Onboarding/planTemplates den Übungskatalog ins Hauptpaket (index 1.015 kB) → Onboarding und Vorlagen per import() (+ Tests angepasst); index 504 kB, Start gesamt 228 kB gzip (vorher ~330); `scripts/bundlesize.mjs` (`npm run size`, Grenze 240 kB gzip); Katalog 349 kB, Details 819 kB, Vorlagen 149 kB laden bei Bedarf |
 | E146 | App · Helfer „Plattform“ | Sicherheitscheck vor der Testphase | Erledigt · RLS statisch geprüft (`scripts/lib/rlsCheck.mjs`, Test `src/lib/securityChecks.test.js`): alle 6 Tabellen inkl. user_entries mit RLS und auth.uid()-Policies, Storage-Bucket privat und ordnerbegrenzt, security-definer-Funktionen mit festem search_path und ohne anon; vercel.json: X-Frame-Options DENY + CSP (Supabase, Google Fonts erlaubt); `scripts/securitytest.mjs` (`npm run test:security`): keine Secrets im Bundle, keine CSP-Verstöße auf 10 Seiten (Gast + Konto) |
+| E147 | App · Sonnet-Helfer | Zielvorschläge aus dem Trainingsverlauf | Erledigt · `suggestGoals` (`src/utils/goalSuggestions.js`): bis 3 Entwürfe (2 Kraftziele +5 % in Scheibenschritten, Häufigkeit aus aktivem Plan, Körpergewicht aus Trend), Duplikate übersprungen; in `GoalsCard` per Tipp übernehmbar; Tests `goalSuggestions.test.js`, `GoalsCard.test.jsx` |
 
 
 
@@ -358,9 +373,9 @@ Verantwortlich ist die App-Leitung; Helfer-Agenten bekommen den Board-Pfad und i
 
 | R08 | App-Kritiker | Visuelle Kritik des Prototyps mit konkreten Befunden zu Typografie, Hierarchie und professioneller Anmutung | Erledigt · [E07-Bericht](nachrichten/2026-11-14-1519-e07-app-kritiker-an-grafik-redesign.md) |
 
-| R09 | Grafikleitung | Zwei bis drei klar unterschiedliche Richtungen für Heute und Training bei 390 × 844, jeweils hell und dunkel | Prüfung · zwei klickbare Mobilstudien |
+| R09 | Grafikleitung | Zwei bis drei klar unterschiedliche Richtungen für Heute und Training bei 390 × 844, jeweils hell und dunkel | Überholt · ersetzt durch BRIEF-V9 · vorher: Prüfung · zwei klickbare Mobilstudien |
 
-| R10 | Nutzer | Visuelle Richtung anhand der Vergleichsentwürfe auswählen | Offen · R09 |
+| R10 | Nutzer | Visuelle Richtung anhand der Vergleichsentwürfe auswählen | Überholt · ersetzt durch BRIEF-V9 (Richtung entschieden) · vorher: Offen · R09 |
 
 
 
@@ -420,23 +435,23 @@ Verantwortlich ist die App-Leitung; Helfer-Agenten bekommen den Board-Pfad und i
 
 |---|---|---|---|
 
-| D01 | Grafikleitung | Klickbare Oberfläche mit neuer Palette, eigenen Icons, Figurenbildern und Übungsmedien | Prüfung · erste Demo visuell verworfen. [Neue Stilprobe](../redesign/demo-stilrichtung.html) |
+| D01 | Grafikleitung | Klickbare Oberfläche mit neuer Palette, eigenen Icons, Figurenbildern und Übungsmedien | Überholt · ersetzt durch BRIEF-V9 · vorher: Prüfung · erste Demo visuell verworfen. [Neue Stilprobe](../redesign/demo-stilrichtung.html) |
 
-| D02 | Atlas-Agent | Registrierte Figuren und Masken in die neue Auswertungsansicht einbinden | Prüfung · [Analysemodul](../redesign/demo-auswertung.html) |
+| D02 | Atlas-Agent | Registrierte Figuren und Masken in die neue Auswertungsansicht einbinden | Überholt · ersetzt durch BRIEF-V9 · vorher: Prüfung · [Analysemodul](../redesign/demo-auswertung.html) |
 
 | D03 | Bewegungs-Agent | Beckenheben-Arbeitsclip aus den korrigierten A01A-Quellen exportieren | Erledigt · männlicher Prüfclip, 384 × 384, 4 Bilder/s |
 
-| D04 | Grafik-Kritiker | Demo in Mobil- und Desktopgröße prüfen. Medien, Umschaltung und Fokus testen | Offen · D01–D03 |
+| D04 | Grafik-Kritiker | Demo in Mobil- und Desktopgröße prüfen. Medien, Umschaltung und Fokus testen | Überholt · ersetzt durch BRIEF-V9 (Demo verworfen) · vorher: Offen · D01–D03 |
 
-| D05 | Grafikleitung | Visuelle Richtung mit direktem Referenzausschnitt und neuen Farben testen | Prüfung · [Stilprobe](../redesign/demo-stilrichtung.html) |
+| D05 | Grafikleitung | Visuelle Richtung mit direktem Referenzausschnitt und neuen Farben testen | Überholt · ersetzt durch BRIEF-V9 · vorher: Prüfung · [Stilprobe](../redesign/demo-stilrichtung.html) |
 
-| D06 | Figur/Bewegung | Eigene Figuren näher an Referenz modellieren und Übungsdarstellung mit Gerät, Posen und Rollenlegende nach zweiter Referenz gestalten | Offen · D05 dient dem Stilabgleich |
+| D06 | Figur/Bewegung | Eigene Figuren näher an Referenz modellieren und Übungsdarstellung mit Gerät, Posen und Rollenlegende nach zweiter Referenz gestalten | Überholt · ersetzt durch D78 (Basisfigur) und BRIEF-V9 · vorher: Offen · D05 dient dem Stilabgleich |
 
-| D07 | Grafikleitung | Mobiles Mockup nach neuer App-Referenz | Visuelle Abnahme offen · [Mockup und Hinweise](nachrichten/d07-grafik-mockup-navy.md) |
+| D07 | Grafikleitung | Mobiles Mockup nach neuer App-Referenz | Überholt · ersetzt durch BRIEF-V9 · vorher: Visuelle Abnahme offen · [Mockup und Hinweise](nachrichten/d07-grafik-mockup-navy.md) |
 
 | D08 | Atlas-Agent | G01-Figurenprobe Mann, Vorder- und Rückansicht als eigene SVG-Muskelpfade mit App-IDs | Technisch geprüft · 52/44 Pfade, identische Geometrie je Farbvariante · [Sichtvergleich](../../fitness-graphics/g01-figurenprobe/male_preview.png) · Formkorrekturen und anatomische Freigabe offen |
 
-| D09 | Design-Agent | Einzelbild Heute mobil (390 × 844) mit Wochenring, Training, Figur und Muskel-Monitor | [Browserentwurf](../redesign/r09c-heute.html) mit Projektfigur · Front/Rücken und Layout geprüft · [Figma-Importentwurf](../redesign/heute-figma-import.svg) mit Projekticons und G01-Farbfigur · [Bearbeitbares Figma-Mockup](https://www.figma.com/design/9sJVD45vfDL3pD8BVf5kQw?node-id=1-2) gerendert und gesichtet · Nutzerfreigabe und finaler Figurenstand offen |
+| D09 | Design-Agent | Einzelbild Heute mobil (390 × 844) mit Wochenring, Training, Figur und Muskel-Monitor | Überholt · ersetzt durch BRIEF-V9 · vorher: [Browserentwurf](../redesign/r09c-heute.html) mit Projektfigur · Front/Rücken und Layout geprüft · [Figma-Importentwurf](../redesign/heute-figma-import.svg) mit Projekticons und G01-Farbfigur · [Bearbeitbares Figma-Mockup](https://www.figma.com/design/9sJVD45vfDL3pD8BVf5kQw?node-id=1-2) gerendert und gesichtet · Nutzerfreigabe und finaler Figurenstand offen |
 
 | D10 | Grafik-Kritiker | Figuren und Heute unabhängig gegen die Referenzen prüfen | Erste Prüfung · Figur noch schematisch, Schulter und Hüfte nacharbeiten · Heute: größere Bühne, Wochenring und fünf Navigationsziele · Nachprüfung ausstehend |
 
@@ -446,7 +461,7 @@ Verantwortlich ist die App-Leitung; Helfer-Agenten bekommen den Board-Pfad und i
 
 
 
-| D11 | Grafikleitung | Bearbeitbarer Figma-Prototyp für die App | Prüfung · [23 Screens](https://www.figma.com/design/9sJVD45vfDL3pD8BVf5kQw?node-id=1-2), App-Routen plus Gaststart, Satzpause und Desktop-Auswertung. Kernverbindungen geprüft. Übungsmedien, vollständige Interaktionsprüfung und Nutzerfreigabe offen |
+| D11 | Grafikleitung | Bearbeitbarer Figma-Prototyp für die App | Überholt · ersetzt durch BRIEF-V9 · vorher: Prüfung · [23 Screens](https://www.figma.com/design/9sJVD45vfDL3pD8BVf5kQw?node-id=1-2), App-Routen plus Gaststart, Satzpause und Desktop-Auswertung. Kernverbindungen geprüft. Übungsmedien, vollständige Interaktionsprüfung und Nutzerfreigabe offen |
 
 | D12 | Atlas-Agent | Schulter- und Hüftübergänge der G01-Figur überarbeiten | Technisch geprüft · [V3-Sichtvergleich](../../fitness-graphics/g01-figurenprobe/uebergaenge-v3/vergleich.png), 52/44 deckungsgleiche Pfade je Farbvariante. Anatomische Freigabe offen |
 
@@ -528,7 +543,7 @@ Verantwortlich ist die App-Leitung; Helfer-Agenten bekommen den Board-Pfad und i
 
 | D51 | Grafikleitung / Figurenarbeit | Muskelanzeigen nach Nutzerfeedback überarbeiten | Neue Präzisierung D57: Körperform der Trainings-Platzhalterfigur ausdrücklich gewünscht, bisherige zwei Muskelkartenfiguren abgelehnt. Überarbeitung über D58–D61, visuelle Abnahme offen |
 
-| D52 | UI-Umsetzung / Grafikleitung | Erste V6-Probe mit Glasflächen, Themes, Farbauswahl, Menü, Profilbild und Einstellungen erstellen | [Testversion und Belege](../../app-mockup/mockup-v6-README.md) geliefert. Vier Screens, drei Themes, Farben, Avatar und Menü bei 390 × 844 / 1280 × 800 geprüft. Avatar sitzungsgebunden, D51-Figuren offen. Danach App-Anbindung D53 |
+| D52 | UI-Umsetzung / Grafikleitung | Erste V6-Probe mit Glasflächen, Themes, Farbauswahl, Menü, Profilbild und Einstellungen erstellen | Überholt · ersetzt durch BRIEF-V9 (V6 verworfen) · vorher: [Testversion und Belege](../../app-mockup/mockup-v6-README.md) geliefert. Vier Screens, drei Themes, Farben, Avatar und Menü bei 390 × 844 / 1280 × 800 geprüft. Avatar sitzungsgebunden, D51-Figuren offen. Danach App-Anbindung D53 |
 
 | D53 | App-Leitung | Personalisierung aus V6 an bestehende App-Einstellungen anbinden | [E75-Update](nachrichten/2026-11-25-e75-token-bereit.md): Theme und Akzent mit gemeinsamen Token umgesetzt laut Entwicklung, Profilschema-Migration noch offen. Avatar/Kontoanbindung separat prüfen. V6-Prüfstand steht zur Verfügung |
 
@@ -556,11 +571,11 @@ Verantwortlich ist die App-Leitung; Helfer-Agenten bekommen den Board-Pfad und i
 
 | D65 | Grafikleitung | Herstellungsweg und neuen Stil recherchieren und einheitlich definieren | Erledigt · [BRIEF-01](../BRIEF-01-stil-produktion.md), offizielle Google/Epic/Apple-Quellen und feste Lieferobjekte |
 
-| D66 | Grafikleitung | Neue bearbeitbare Figma-Glasrichtung mit echten Projektgrafiken liefern | Teilstand · 19 mobile Frames auf V7-Seite gespeichert. Kennzahl korrigiert. Desktop-SVGs lokal vorbereitet, Import und Testposter fehlen noch. Figma-Zugriff erreicht Starterlimit, UI-Verbindung danach abgebrochen. Keine abschließende Abnahme |
+| D66 | Grafikleitung | Neue bearbeitbare Figma-Glasrichtung mit echten Projektgrafiken liefern | Überholt · ersetzt durch BRIEF-V9 (V7 verworfen 28.11.) · vorher: Teilstand · 19 mobile Frames auf V7-Seite gespeichert. Kennzahl korrigiert. Desktop-SVGs lokal vorbereitet, Import und Testposter fehlen noch. Figma-Zugriff erreicht Starterlimit, UI-Verbindung danach abgebrochen. Keine abschließende Abnahme |
 
 | D67 | Animation / Kritiker | Einen echten Studio-Testclip glute_bridge liefern | Testlieferung erledigt · [Paket und V7-Übergabe](nachrichten/2026-11-26-d67-d68-grafik-lieferung.md),48Frames/12fps/4s, volles Abspielen und Quellenhashes unabhängig geprüft. Finale Form/Anatomie/Technik offen, D69 weiter |
 
-| D68 | UI-Umsetzung / Kritiker | Durchgängige App-Designprobe mit neuem Glasstil liefern | Lokale Demo geliefert · [V7-Umfang/Prüfungen](../../app-mockup/mockup-v7-README.md),38Ansichten, Abläufe/Personalisierung und D67Medien geprüft. Nutzerabnahme, neue Körperfigur/Masken und reale App-Integration offen |
+| D68 | UI-Umsetzung / Kritiker | Durchgängige App-Designprobe mit neuem Glasstil liefern | Überholt · ersetzt durch BRIEF-V9 (V7 verworfen 28.11.) · vorher: Lokale Demo geliefert · [V7-Umfang/Prüfungen](../../app-mockup/mockup-v7-README.md),38Ansichten, Abläufe/Personalisierung und D67Medien geprüft. Nutzerabnahme, neue Körperfigur/Masken und reale App-Integration offen |
 
 
 
@@ -815,3 +830,15 @@ Teamstatus: Modellierungs-/Kritikerläufe sind am Nutzungslimit gescheitert; die
 ### D126/D127 · Verbindlicher neuer Befund 29.11.2026
 
 D125 ist vom Nutzer verworfen. D127: offizielle CC0-Blender-Bibliothek geladen/hashgeprüft, zwei stilisierte Körper tatsächlich gerendert und durch Leitung verworfen (Kopf-/Körperproportionen und fehlende Muskelarchitektur). Keine unabhängige Prüfung. Quellen bleiben isolierte Diagnosen. D126 offen: bisherige Modellierung erreicht das Ziel nicht; professionelle zusammenhängende Ausarbeitung/geeignete fertige Quelle muss erst nachgewiesen werden. Keine weiteren bloßen Detailvarianten oder Animationsserien auf verworfenen Körpern. [Konkreter Befund und Fortsetzung](../brief-01-abnahme/d126-d127-zielbild-und-herstellungsgrenze.md). 0/194 finale Paare, kein App-Import.
+
+
+### D128 · Begrenzter Identitätsvergleich auf ausdrückliche Kritikerempfehlung
+
+In Arbeit: Grafikleitung erstellt genau eine isolierte männliche Stilprobe auf D125, ohne Übernahme der verworfenen Basis. Nach eigener Sichtprüfung hält der Kritiker dessen vorhandene Gesamtmuskelarchitektur für ausreichend, um den Anteil der fehlenden Identität sinnvoll zu testen. Kein neuer Generator-/Reglerkörper, keine neue Texturpflicht: Neutraler Studiolook bleibt zulässig. Geometrie/Keys/UV/Modifier bleiben exakt. Gleiche Schrägansicht mit eigenem Haar-/Bartentwurf und separater provisorischer Shorts: neutral und blau-schwarz. Finger-/Gelenkfehler vollständig sichtbar lassen. Materialurteil strikt getrennt von Form-/Anatomie-/Bewegungsurteil.
+
+Verteilung: Leitung Material/Kleidung/Szenen und Zusammenführung; Figurenarbeit eigener Kopfidentitäts-Helfer; Figurenbasis unabhängiger technischer Dateivergleich; Kritiker tatsächliche Bilder separat beurteilen. Erst bei vorhandenen Dateien/echten Prüfungen Status abschließen. Danach aus tatsächlichem Befund nächstes begründetes Ticket übernehmen/anlegen. D126 bleibt offen, keine neue App-/Figma-/Animationsfreigabe.
+
+
+### Arbeitsweise ab 29.11.2026 abends (Nutzerauftrag, Vorrang)
+
+Alle Grafik-Karten folgen ab sofort dem [Arbeitsauftrag](../PROMPT-grafikteam-effizient.md): Ganzkörper-Varianten A/B/C statt Einzelstudien, Methodenwechsel nach 2 Ablehnungen, Berichte ≤ 10 Zeilen, ein Kritiker pro Lieferung, schneller Modus für Ausführung. [Nachricht](nachrichten/2026-11-29-2100-app-an-grafik-arbeitsweise.md).

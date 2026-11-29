@@ -90,3 +90,9 @@ Je Rückfrage, Entscheidung, Abnahme oder Übergabe eine neue Markdown-Datei mit
 - [29.11.2026 · D110–D120: Zielbildabgleich und organische Formarbeit](2026-11-29-d110-d114b-zielbildabgleich.md)
 
 - [29.11.2026 · D121/D120: aktuelle nicht freigegebene Arbeitsstände](2026-11-29-d121-d120-arbeitsstaende.md)
+
+- [29.11.2026 · D124/D125: Gesamtform und konkrete alternative Quellenprobe](2026-11-29-d124-d125-gesamtform-statt-teilvarianten.md)
+
+- [D126/D127 · Grafik → App-Team · Nutzerablehnung und offene Herstellungsfrage](2026-11-29-d126-d127-zielbild-nicht-erreicht.md)
+
+- [29.11.2026 · App-Leitung → Grafik · Neue Arbeitsweise: A/B/C-Ganzkörpervarianten, schneller Modus, kurze Berichte](2026-11-29-2100-app-an-grafik-arbeitsweise.md)
