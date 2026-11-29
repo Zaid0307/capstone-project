@@ -1,12 +1,14 @@
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import styled from 'styled-components';
-import { BiPlusCircle } from 'react-icons/bi';
+import { BiPlus, BiPlusCircle } from 'react-icons/bi';
 import PageLayout from '../components/layout/PageLayout';
 import WorkoutPlanCard from '../components/workoutPlans/WorkoutPlanCard';
-import Button from '../components/ui/Button';
+import PlanFileImport from '../components/workoutPlans/PlanFileImport';
+import PrimaryAction from '../components/ui/PrimaryAction';
 import Message from '../components/ui/Message';
-import PageTitle from '../components/ui/PageTitle';
-import { colors, fontWeights, sizes, space } from '../styles/tokens';
+import PageTitle, { PageSubtitle } from '../components/ui/PageTitle';
+import { colors, fontSizes, fontWeights, radii, shadows, sizes, space } from '../styles/tokens';
+import { BottomActions } from '../components/planEditor/v5Styles';
 import { useTranslation } from '../i18n/LanguageContext';
 import { routes } from '../routes';
 import { useExerciseLibrary } from '../data/exerciseLibraryLoader';
@@ -50,39 +52,41 @@ export default function WorkoutPlansPage({
     .map(item => item.plan);
   const archivedPlans = plans.filter(plan => !isPlanActive(plan));
 
-  const createButton = (
-    <Button onClick={() => navigate(routes.newPlan)}>
-      <BiPlusCircle aria-hidden="true" />
-      {t('plans.create')}
-    </Button>
+  const card = plan => (
+    <WorkoutPlanCard
+      plan={plan}
+      lastTrained={lastTrained.get(plan.id) ?? null}
+      onDuplicatePlan={onDuplicatePlan}
+      onDeletePlan={onDeletePlan}
+      onRestorePlan={onRestorePlan}
+      onUpdatePlan={onUpdatePlan}
+    />
   );
 
+  const createButton = (
+    <PrimaryAction onClick={() => navigate(routes.newPlan)}>
+      <BiPlusCircle aria-hidden="true" />
+      {t('plans.create')}
+    </PrimaryAction>
+  );
+
+  // Figma "Pläne": active plan, own plans and templates as cards, the two
+  // actions at the bottom (create, then view the active plan).
+  // Figma V7 "Deine Pläne" (18-110): one row per plan, the large card "+ Your next
+  // plan" and the main button. Plan actions stay in each row's ⋮ menu.
   return (
     <PageLayout>
-      <Header>
-        <PageTitle>{t('plans.title')}</PageTitle>
-        {/* The empty state has its own button, so there is only one clear action. */}
-        {!isEmpty && createButton}
-      </Header>
+      <PageTitle>{t('plans.title')}</PageTitle>
+      <PageSubtitle>{t('plansPage.subtitle')}</PageSubtitle>
       {isEmpty ? (
         <Message>
           <p>{t('plans.empty')}</p>
-          {createButton}
         </Message>
       ) : (
         <>
           <PlanList aria-label={t('plans.active')}>
             {activePlans.map(plan => (
-              <li key={plan.id}>
-                <WorkoutPlanCard
-                  plan={plan}
-                  lastTrained={lastTrained.get(plan.id) ?? null}
-                  onDuplicatePlan={onDuplicatePlan}
-                  onDeletePlan={onDeletePlan}
-                  onRestorePlan={onRestorePlan}
-                  onUpdatePlan={onUpdatePlan}
-                />
-              </li>
+              <li key={plan.id}>{card(plan)}</li>
             ))}
           </PlanList>
           {archivedPlans.length > 0 && (
@@ -90,33 +94,65 @@ export default function WorkoutPlansPage({
               <ArchiveSummary>{t('plans.archive', { count: archivedPlans.length })}</ArchiveSummary>
               <PlanList aria-label={t('plans.archived')}>
                 {archivedPlans.map(plan => (
-                  <li key={plan.id}>
-                    <WorkoutPlanCard
-                      plan={plan}
-                      lastTrained={lastTrained.get(plan.id) ?? null}
-                      onDuplicatePlan={onDuplicatePlan}
-                      onDeletePlan={onDeletePlan}
-                      onRestorePlan={onRestorePlan}
-                      onUpdatePlan={onUpdatePlan}
-                    />
-                  </li>
+                  <li key={plan.id}>{card(plan)}</li>
                 ))}
               </PlanList>
             </details>
           )}
         </>
       )}
+      <NextPlan to={routes.newPlan}>
+        <BiPlus aria-hidden="true" />
+        <NextTitle>{t('plansPage.nextTitle')}</NextTitle>
+        <Muted>{t('plansPage.nextText')}</Muted>
+      </NextPlan>
+      <BottomActions>
+        {createButton}
+        <PlanFileImport onImport={onDuplicatePlan} />
+      </BottomActions>
     </PageLayout>
   );
 }
 
-const Header = styled.div`
+
+
+
+
+
+// The large glass card "+ Your next plan" (Figma: 342 × 211, radius 32).
+const NextPlan = styled(Link)`
   display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: center;
-  gap: ${space.md};
+  flex-direction: column;
+  gap: ${space.sm};
+  min-height: 12rem;
+  padding: ${space.xl};
+  border: 1px solid ${colors.glassBorder};
+  border-radius: ${radii.xl};
+  background-color: ${colors.glass};
+  box-shadow: ${shadows.card};
+  color: ${colors.text};
+  text-decoration: none;
+  svg {
+    color: ${colors.textMuted};
+    font-size: 1.75rem;
+  }
+  &:hover {
+    border-color: ${colors.link};
+  }
 `;
+
+const NextTitle = styled.span`
+  margin-top: auto;
+  font-size: 1.5rem;
+  font-weight: ${fontWeights.bold};
+`;
+
+const Muted = styled.p`
+  color: ${colors.textMuted};
+  font-size: ${fontSizes.caption};
+  font-variant-numeric: tabular-nums;
+`;
+
 
 const PlanList = styled.ul`
   display: grid;

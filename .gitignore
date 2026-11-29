@@ -27,3 +27,6 @@ yarn-error.log*
 /storybook-static
 .vercel
 .env*
+
+# Graphics for internal testing only: deployed with the app, never committed (owner, 25.11.2026)
+/public/test-assets/

@@ -1,22 +1,22 @@
 import { useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import styled from 'styled-components';
-import {
-  MdCheckCircle,
-  MdEventBusy,
-  MdOutlineDeleteForever,
-  MdRedo,
-} from 'react-icons/md';
+import { MdEventBusy, MdOutlineDeleteForever } from 'react-icons/md';
 import SkipDialog from '../components/diary/SkipDialog';
 import PageLayout from '../components/layout/PageLayout';
 import { Field, FormCard, Input, Label, Select } from '../components/planEditor/formStyles';
 import Button from '../components/ui/Button';
 import IconButton from '../components/ui/IconButton';
 import Message from '../components/ui/Message';
-import PageTitle from '../components/ui/PageTitle';
+import PageTitle, { PageSubtitle } from '../components/ui/PageTitle';
 import { useUndo } from '../components/ui/UndoProvider';
 import RunningWorkoutBanner from '../components/workout/RunningWorkoutBanner';
-import { colors, fontSizes, fontWeights, radii, shadows, sizes, space } from '../styles/tokens';
+import useStartWorkout from '../components/workout/useStartWorkout';
+import ScreenReaderOnly from '../components/ui/ScreenReaderOnly';
+import ListRow from '../components/ui/ListRow';
+import { formatDuration } from '../components/workout/workoutText';
+import { recordCountsByWorkout } from '../components/workout/workoutRecords';
+import { colors, fontSizes, fontWeights, radii, sizes, space } from '../styles/tokens';
 import { useTranslation } from '../i18n/LanguageContext';
 import { routes } from '../routes';
 import {
@@ -31,9 +31,13 @@ import {
   filterWorkoutsByPlans,
   toDateKey,
   weekdayOf,
+  workoutDuration,
   workoutSummary,
 } from '../utils/workoutLog';
 import { dayTitle, dayWeekdays, isPlanActive, migratePlan, orderedDays } from '../utils/workoutPlan';
+
+// Entries shown at first and added per "Show more".
+const PAGE_SIZE = 20;
 
 // Monday of the week of a date, as date key.
 function weekStart(dateKey) {
@@ -46,7 +50,6 @@ function weekStart(dateKey) {
 // The training diary: start or record a training, and every entry so far.
 export default function DiaryPage({ plans, workouts, onAddWorkout, onDeleteWorkout }) {
   const { t, language } = useTranslation();
-  const navigate = useNavigate();
   const showUndo = useUndo();
   const [searchParams] = useSearchParams();
   // Only plans in use can be started; archived plans stay in the entries and filters.
@@ -60,6 +63,9 @@ export default function DiaryPage({ plans, workouts, onAddWorkout, onDeleteWorko
   const [date, setDate] = useState(() => toDateKey());
   const [chosenDayId, setChosenDayId] = useState(null);
   const [isSkipping, setIsSkipping] = useState(false);
+  // The latest entries first; more on request. Rendering hundreds of rows at
+  // once made opening the diary slow (300 trainings: about 0.7 s).
+  const [shownCount, setShownCount] = useState(PAGE_SIZE);
 
   const running = runningWorkout(workouts);
   const plan = allPlans.find(item => item.id === planId) ?? null;
@@ -78,15 +84,8 @@ export default function DiaryPage({ plans, workouts, onAddWorkout, onDeleteWorko
 
   // Only one training runs at a time: while one runs, starting opens it instead
   // (an empty one can be discarded in the banner).
-  function start(createWorkout) {
-    if (running) {
-      navigate(routes.workout(running.id));
-      return;
-    }
-    const workout = createWorkout();
-    onAddWorkout(workout);
-    navigate(routes.workout(workout.id));
-  }
+  // Only one training at a time; a double tap does not create a second one.
+  const start = useStartWorkout({ running, onAddWorkout });
 
   function discard(workout) {
     onDeleteWorkout(workout.id);
@@ -118,13 +117,137 @@ export default function DiaryPage({ plans, workouts, onAddWorkout, onDeleteWorko
   const weekDone = thisWeek.filter(countsAsTraining);
   const weekSummaries = weekDone.map(workoutSummary);
   const withAdherence = weekSummaries.filter(summary => summary.adherence !== null);
+  // New personal bests per entry (E107), over all trainings, not only the filtered ones.
+  const recordCounts = recordCountsByWorkout(workouts);
+
+  // "45 min" for a finished training with start and end, else nothing.
+  function durationText(workout) {
+    if (!workout.startedAt || !workout.finishedAt) return null;
+    return formatDuration(workoutDuration(workout), t);
+  }
 
   return (
     <PageLayout>
       <PageTitle>{t('diary.title')}</PageTitle>
+      <PageSubtitle>{t('diary.v7.subtitle')}</PageSubtitle>
 
       {running && <RunningWorkoutBanner workout={running} onDiscard={discard} />}
 
+
+
+
+      <section aria-labelledby="diaryEntriesTitle">
+        <ScreenReaderOnly as="h2" id="diaryEntriesTitle">
+          {t('diary.entriesTitle')}
+        </ScreenReaderOnly>
+        {filterChoices.length > 1 && (
+          <FilterRow role="group" aria-label={t('diary.filterPlans')}>
+            <FilterChip type="button" aria-pressed={filterPlanIds.length === 0} onClick={() => setFilterPlanIds([])}>
+              {t('diary.allPlans')}
+            </FilterChip>
+            {filterChoices.map(([id, name]) => (
+              <FilterChip key={id} type="button" aria-pressed={filterPlanIds.includes(id)} onClick={() => toggleFilter(id)}>
+                {name}
+              </FilterChip>
+            ))}
+          </FilterRow>
+        )}
+        {sorted.length === 0 ? (
+          <Message>
+            <p>{t('diary.empty')}</p>
+          </Message>
+        ) : (
+          <EntryList>
+            {sorted.slice(0, shownCount).map(workout => {
+              const summary = workoutSummary(workout);
+              const skipped = workout.status === 'skipped';
+              const moved = !skipped && isMoved(workout);
+              const title = workout.plan
+                ? `${workout.plan.planName} · ${workout.plan.dayName || t(`day.${workout.plan.weekday}`)}`
+                : t('diary.freeWorkout');
+              const minutes = durationText(workout);
+              const recordCount = recordCounts.get(workout.id) ?? 0;
+              return (
+                <Entry key={workout.id} $isSkipped={skipped}>
+                  {/* Figma V7 18-531: "25. November · Ganzkörper A", below it the numbers. */}
+                  <ListRow
+                    title={
+                      <>
+                        {formatDate(workout.date)} · <EntryLink to={routes.workout(workout.id)}>{title}</EntryLink>
+                      </>
+                    }
+                    description={
+                      skipped
+                        ? [t('diary.status.skipped'), workout.note].filter(Boolean).join(' · ')
+                        : [
+                            isWorkoutRunning(workout)
+                              ? t('diary.running.title')
+                              : moved
+                                ? t('diary.status.moved', { day: t(`day.${workout.plan.weekday}`) })
+                                : t('diary.status.done'),
+                            t('diary.setsDone', { done: summary.doneSets, planned: summary.plannedSets }),
+                            summary.volume ? `${format(summary.volume)} kg` : null,
+                            summary.adherence !== null ? t('diary.adherence', { percent: Math.round(summary.adherence * 100) }) : null,
+                            minutes,
+                            recordCount === 1
+                              ? t('diary.records.one')
+                              : recordCount > 1
+                                ? t('diary.records.many', { count: recordCount })
+                                : null,
+                          ]
+                            .filter(Boolean)
+                            .join(' · ')
+                    }
+                  />
+                  <IconButton
+                    aria-label={t('diary.delete', { date: formatDate(workout.date) })}
+                    title={t('diary.delete', { date: formatDate(workout.date) })}
+                    onClick={() => handleDelete(workout)}
+                  >
+                    <MdOutlineDeleteForever />
+                  </IconButton>
+                </Entry>
+              );
+            })}
+          </EntryList>
+        )}
+        {sorted.length > shownCount && (
+          <More>
+            <Button $variant="secondary" onClick={() => setShownCount(count => count + PAGE_SIZE)}>
+              {t('diary.v7.more', { count: Math.min(PAGE_SIZE, sorted.length - shownCount) })}
+            </Button>
+          </More>
+        )}
+      </section>
+      <FormCard aria-labelledby="diaryWeekTitle">
+        <SectionTitle id="diaryWeekTitle">{t('diary.weekTitle')}</SectionTitle>
+        <Stats>
+          <div>
+            <dt>{t('diary.stats.trainings')}</dt>
+            <dd>{weekDone.length}</dd>
+          </div>
+          <div>
+            <dt>{t('diary.stats.skipped')}</dt>
+            <dd>{thisWeek.filter(workout => workout.status === 'skipped').length}</dd>
+          </div>
+          <div>
+            <dt>{t('diary.stats.sets')}</dt>
+            <dd>{weekSummaries.reduce((total, summary) => total + summary.doneSets, 0)}</dd>
+          </div>
+          <div>
+            <dt>{t('diary.stats.volume')}</dt>
+            <dd>{format(weekSummaries.reduce((total, summary) => total + summary.volume, 0))} kg</dd>
+          </div>
+          <div>
+            <dt>{t('diary.stats.adherence')}</dt>
+            <dd>
+              {withAdherence.length
+                ? `${Math.round((withAdherence.reduce((total, summary) => total + summary.adherence, 0) / withAdherence.length) * 100)} %`
+                : '–'}
+            </dd>
+          </div>
+        </Stats>
+      </FormCard>
       <FormCard aria-labelledby="diaryStartTitle">
         <SectionTitle id="diaryStartTitle">{t('diary.startTitle')}</SectionTitle>
         {allPlans.length === 0 ? (
@@ -202,103 +325,6 @@ export default function DiaryPage({ plans, workouts, onAddWorkout, onDeleteWorko
           </Button>
         </div>
       </FormCard>
-
-      {filterChoices.length > 1 && (
-        <FilterRow role="group" aria-label={t('diary.filterPlans')}>
-          <FilterChip type="button" aria-pressed={filterPlanIds.length === 0} onClick={() => setFilterPlanIds([])}>
-            {t('diary.allPlans')}
-          </FilterChip>
-          {filterChoices.map(([id, name]) => (
-            <FilterChip key={id} type="button" aria-pressed={filterPlanIds.includes(id)} onClick={() => toggleFilter(id)}>
-              {name}
-            </FilterChip>
-          ))}
-        </FilterRow>
-      )}
-
-      <FormCard aria-labelledby="diaryWeekTitle">
-        <SectionTitle id="diaryWeekTitle">{t('diary.weekTitle')}</SectionTitle>
-        <Stats>
-          <div>
-            <dt>{t('diary.stats.trainings')}</dt>
-            <dd>{weekDone.length}</dd>
-          </div>
-          <div>
-            <dt>{t('diary.stats.skipped')}</dt>
-            <dd>{thisWeek.filter(workout => workout.status === 'skipped').length}</dd>
-          </div>
-          <div>
-            <dt>{t('diary.stats.sets')}</dt>
-            <dd>{weekSummaries.reduce((total, summary) => total + summary.doneSets, 0)}</dd>
-          </div>
-          <div>
-            <dt>{t('diary.stats.volume')}</dt>
-            <dd>{format(weekSummaries.reduce((total, summary) => total + summary.volume, 0))} kg</dd>
-          </div>
-          <div>
-            <dt>{t('diary.stats.adherence')}</dt>
-            <dd>
-              {withAdherence.length
-                ? `${Math.round((withAdherence.reduce((total, summary) => total + summary.adherence, 0) / withAdherence.length) * 100)} %`
-                : '–'}
-            </dd>
-          </div>
-        </Stats>
-      </FormCard>
-
-      <section aria-labelledby="diaryEntriesTitle">
-        <SectionTitle id="diaryEntriesTitle">{t('diary.entriesTitle')}</SectionTitle>
-        {sorted.length === 0 ? (
-          <Message>
-            <p>{t('diary.empty')}</p>
-          </Message>
-        ) : (
-          <EntryList>
-            {sorted.map(workout => {
-              const summary = workoutSummary(workout);
-              const skipped = workout.status === 'skipped';
-              const moved = !skipped && isMoved(workout);
-              const title = workout.plan
-                ? `${workout.plan.planName} · ${workout.plan.dayName || t(`day.${workout.plan.weekday}`)}`
-                : t('diary.freeWorkout');
-              return (
-                <Entry key={workout.id} $isSkipped={skipped}>
-                  <Status aria-hidden="true">
-                    {skipped ? <MdEventBusy /> : moved ? <MdRedo /> : <MdCheckCircle />}
-                  </Status>
-                  <EntryText>
-                    <Muted>{formatDate(workout.date)}</Muted>
-                    <EntryLink to={routes.workout(workout.id)}>{title}</EntryLink>
-                    <Muted>
-                      {skipped
-                        ? [t('diary.status.skipped'), workout.note].filter(Boolean).join(' · ')
-                        : [
-                            isWorkoutRunning(workout)
-                              ? t('diary.running.title')
-                              : moved
-                                ? t('diary.status.moved', { day: t(`day.${workout.plan.weekday}`) })
-                                : t('diary.status.done'),
-                            t('diary.setsDone', { done: summary.doneSets, planned: summary.plannedSets }),
-                            summary.volume ? `${format(summary.volume)} kg` : null,
-                            summary.adherence !== null ? t('diary.adherence', { percent: Math.round(summary.adherence * 100) }) : null,
-                          ]
-                            .filter(Boolean)
-                            .join(' · ')}
-                    </Muted>
-                  </EntryText>
-                  <IconButton
-                    aria-label={t('diary.delete', { date: formatDate(workout.date) })}
-                    title={t('diary.delete', { date: formatDate(workout.date) })}
-                    onClick={() => handleDelete(workout)}
-                  >
-                    <MdOutlineDeleteForever />
-                  </IconButton>
-                </Entry>
-              );
-            })}
-          </EntryList>
-        )}
-      </section>
     </PageLayout>
   );
 }
@@ -371,37 +397,37 @@ const Stats = styled.dl`
   }
 `;
 
+// Entries as List Rows, 12 px apart (Figma V7 18-531).
 const EntryList = styled.ul`
   display: grid;
-  gap: ${space.sm};
+  gap: ${space.md};
   margin-top: ${space.md};
   list-style: none;
 `;
 
+// The row and its delete button side by side; a missed training is quieter.
 const Entry = styled.li`
   display: flex;
   align-items: center;
-  gap: ${space.sm};
-  padding: ${space.sm} ${space.md};
-  border-radius: ${radii.large};
-  background-color: ${props => (props.$isSkipped ? colors.surfaceMuted : colors.surface)};
-  box-shadow: ${shadows.card};
+  gap: ${space.xs};
+  opacity: ${props => (props.$isSkipped ? 0.75 : 1)};
+  & > :first-child {
+    flex: 1 1 0;
+    min-width: 0;
+  }
 `;
 
-const Status = styled.span`
-  display: inline-flex;
-  flex-shrink: 0;
-  color: ${colors.primary};
-  font-size: 1.5rem;
-`;
-
-const EntryText = styled.div`
-  flex: 1 1 0;
-  min-width: 0;
+const More = styled.div`
+  display: grid;
+  justify-items: center;
+  margin-top: ${space.md};
 `;
 
 const EntryLink = styled(Link)`
-  display: block;
   color: ${colors.text};
-  font-weight: ${fontWeights.medium};
+  text-decoration: none;
+  &:hover {
+    color: ${colors.link};
+    text-decoration: underline;
+  }
 `;

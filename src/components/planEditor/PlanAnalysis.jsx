@@ -9,10 +9,10 @@ import {
   fontSizes,
   fontWeights,
   radii,
-  shadows,
   sizes,
   space,
 } from '../../styles/tokens';
+import { cardHeading, glassSurface, selectedChip } from './v5Styles';
 import { useTranslation } from '../../i18n/LanguageContext';
 import { GUIDELINE_SETS, analyzePlan } from '../../utils/planAnalysis';
 import { combinePlans, dayTitle, isPlanActive, migratePlan } from '../../utils/workoutPlan';
@@ -70,7 +70,7 @@ export default function PlanAnalysis({ plan, day, otherPlans = [] }) {
   return (
     <Wrapper>
       <ScopeHeader>
-        <Heading>{t('planEditor.analysis.title')}</Heading>
+        <Heading>{t('planEditor.analysis.monitor')}</Heading>
         {(day || others.length > 0) && (
           <Scope role="group" aria-label={t('planEditor.analysis.scope')}>
             {day && (
@@ -234,14 +234,13 @@ const ScopeButton = styled.button`
   min-height: ${sizes.touchTarget};
   padding: 0 ${space.md};
   border: none;
-  background-color: ${colors.surface};
+  background-color: ${colors.glass};
+  color: ${colors.text};
   & + & {
     border-left: 1px solid ${colors.border};
   }
   &[aria-pressed='true'] {
-    background-color: ${colors.primary};
-    color: ${colors.onPrimary};
-    font-weight: ${fontWeights.medium};
+    ${selectedChip}
   }
 `;
 
@@ -259,12 +258,12 @@ const Card = styled.section`
   min-width: 0;
   padding: ${space.lg};
   border-radius: ${radii.large};
-  background-color: ${colors.surface};
-  box-shadow: ${shadows.card};
+  ${glassSurface}
 `;
 
 const Title = styled.h3`
   font-size: ${fontSizes.lead};
+  ${cardHeading}
 `;
 
 const Muted = styled.p`

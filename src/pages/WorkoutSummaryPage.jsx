@@ -1,35 +1,44 @@
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import styled from 'styled-components';
-import { MdEmojiEvents } from 'react-icons/md';
+import { MdStar } from 'react-icons/md';
 import PageLayout from '../components/layout/PageLayout';
 import Button from '../components/ui/Button';
 import Message from '../components/ui/Message';
-import PageTitle from '../components/ui/PageTitle';
+import PageTitle, { PageSubtitle } from '../components/ui/PageTitle';
 import { useUndo } from '../components/ui/UndoProvider';
 import useNow from '../components/workout/useNow';
 import FeelingPicker from '../components/workout/FeelingPicker';
+import GlassCard from '../components/ui/GlassCard';
+import ListRow from '../components/ui/ListRow';
+import Metric, { MetricGrid } from '../components/ui/Metric';
+import PrimaryAction from '../components/ui/PrimaryAction';
 import { formatDuration, workoutTitle } from '../components/workout/workoutText';
-import { newRecordsOf } from '../components/workout/workoutRecords';
-import { colors, fontSizes, fontWeights, radii, shadows, sizes, space } from '../styles/tokens';
+import { newRecordsOf, recordText } from '../components/workout/workoutRecords';
+import { colors, fontWeights, radii, space } from '../styles/tokens';
 import { useTranslation } from '../i18n/LanguageContext';
 import { routes } from '../routes';
 import { ON_PLAN_THRESHOLD } from '../utils/analysis/adherence';
-import { roundToHalf } from '../utils/analysis/strength';
+import { weekGoal } from '../utils/analysis/weekGoal';
+import { isPlanActive, migratePlan } from '../utils/workoutPlan';
 import {
   hasDoneSets,
   isWorkoutRunning,
   loggedExerciseName,
+  planFromWorkout,
+  toDateKey,
   updateWorkout,
   workoutDeviations,
   workoutDuration,
   workoutSummary,
 } from '../utils/workoutLog';
 
-const KG_RECORDS = ['heaviestWeight', 'bestE1rm'];
 
-// Shown after "Finish training" (docs/ux/02-tagebuch.md, 3.3 and 4.6): duration,
-// sets, volume, plan adherence, new personal records and the deviations from the plan.
-export default function WorkoutSummaryPage({ workouts, onAddWorkout, onUpdateWorkout, onDeleteWorkout }) {
+// Shown after "Finish training", in the layout of the Figma page "V7 · Studio &
+// Glass" (18-85 "Geschafft"): duration and confirmed sets, the week, the next
+// step, key figures, new personal records and deviations from the plan, how
+// it was, and the actions "Save training" and "Open analysis".
+// onAddPlan is optional: with it, a free training can be saved as a plan (E105).
+export default function WorkoutSummaryPage({ plans = [], workouts, onAddWorkout, onAddPlan, onUpdateWorkout, onDeleteWorkout }) {
   const { t, language } = useTranslation();
   const navigate = useNavigate();
   const showUndo = useUndo();
@@ -56,28 +65,17 @@ export default function WorkoutSummaryPage({ workouts, onAddWorkout, onUpdateWor
   const deviations = workoutDeviations(workout);
   const nameOf = exercise => loggedExerciseName(exercise, language);
   const exerciseById = id => workout.exercises.find(item => item.id === id);
-  const dateLabel = new Date(`${workout.date}T12:00:00`).toLocaleDateString(language, {
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long',
-  });
+  const dateLabel =
+    workout.date === toDateKey()
+      ? t('summary.today')
+      : new Date(`${workout.date}T12:00:00`).toLocaleDateString(language, { weekday: 'long', day: 'numeric', month: 'long' });
+  const shortDate = new Date(`${workout.date}T12:00:00`).toLocaleDateString(language, { day: 'numeric', month: 'numeric' });
   const holdTime = `${Math.floor(summary.seconds / 60)}:${String(summary.seconds % 60).padStart(2, '0')}`;
-
-  function recordValue(record) {
-    if (record.type === 'longestHold') return `${format(record.value)} s`;
-    if (KG_RECORDS.includes(record.type)) return `${format(roundToHalf(record.value))} kg`;
-    return format(record.value);
-  }
-
-  function recordText(record) {
-    const side = record.side ? ` (${t(`workout.sides.${record.side}`)})` : '';
-    return t('summary.records.item', {
-      exercise: `${nameOf(record.exercise)}${side}`,
-      type: t(`analysis.record.${record.type}`),
-      value: recordValue(record),
-      previous: recordValue({ ...record, value: record.previous }),
-    });
-  }
+  // Weekly goal as on the today page: the most planned days of the active plans.
+  const activePlans = plans.map(migratePlan).filter(isPlanActive);
+  // Weekly goal from the one source (E134), up to the day of this training.
+  const goal = weekGoal(workouts, activePlans, workout.date);
+  const weekCount = goal.done;
 
   function deviationText(deviation) {
     const exercise = nameOf(exerciseById(deviation.exerciseId));
@@ -93,207 +91,191 @@ export default function WorkoutSummaryPage({ workouts, onAddWorkout, onUpdateWor
     navigate(routes.today);
   }
 
+  // Key figures as one line: "Sets 1 of 3 · Volume 520 kg · Plan followed 33 % (With deviations)".
+  const figures = [
+    summary.plannedSets
+      ? `${t('summary.sets')} ${t('summary.setsValue', { done: summary.doneSets, planned: summary.plannedSets })}`
+      : null,
+    `${t('summary.volume')} ${format(summary.volume)} kg`,
+    summary.bodyweightReps > 0 ? `${t('summary.bodyweightReps')} ${summary.bodyweightReps}` : null,
+    summary.seconds > 0 ? `${t('summary.holdTime')} ${holdTime} min` : null,
+    summary.adherence !== null
+      ? `${t('summary.adherence')} ${Math.round(summary.adherence * 100)} % (${t(
+          summary.adherence >= ON_PLAN_THRESHOLD ? 'summary.status.onPlan' : 'summary.status.deviated'
+        )})`
+      : null,
+  ].filter(Boolean);
+
   return (
     <PageLayout>
-      <div>
-        <PageTitle>{t('summary.title')}</PageTitle>
-        <Muted>
-          {workoutTitle(workout, t)} · {dateLabel}
-        </Muted>
-      </div>
+      <PageTitle>{t('summary.title')}</PageTitle>
+      <PageSubtitle>
+        {workoutTitle(workout, t)} · {dateLabel}
+      </PageSubtitle>
 
-      {isEmpty && (
+      {isEmpty ? (
         <Message role="status">
           <p>{t('summary.empty')}</p>
         </Message>
+      ) : (
+        <Headline>{t('summary.headline')}</Headline>
+      )}
+      {records.length > 0 && (
+        <RecordNotice role="status">
+          <MdStar aria-hidden="true" />
+          {records.length === 1 ? t('summary.records.notice') : t('summary.records.noticeMany', { count: records.length })}
+        </RecordNotice>
       )}
 
-      <Card aria-labelledby="summaryFiguresTitle">
-        <SectionTitle id="summaryFiguresTitle">{t('summary.keyFigures')}</SectionTitle>
-        <Figures>
-          <div>
-            <dt>{t('summary.duration')}</dt>
-            <dd>{duration ?? t('summary.durationUnknown')}</dd>
-          </div>
-          <div>
-            <dt>{t('summary.sets')}</dt>
-            <dd>
-              {summary.plannedSets
-                ? t('summary.setsValue', { done: summary.doneSets, planned: summary.plannedSets })
-                : summary.doneSets}
-            </dd>
-          </div>
-          <div>
-            <dt>{t('summary.volume')}</dt>
-            <dd>{format(summary.volume)} kg</dd>
-          </div>
-          {summary.bodyweightReps > 0 && (
-            <div>
-              <dt>{t('summary.bodyweightReps')}</dt>
-              <dd>{summary.bodyweightReps}</dd>
-            </div>
-          )}
-          {summary.seconds > 0 && (
-            <div>
-              <dt>{t('summary.holdTime')}</dt>
-              <dd>{holdTime} min</dd>
-            </div>
-          )}
-          {summary.adherence !== null && (
-            <div>
-              <dt>{t('summary.adherence')}</dt>
-              <dd>
-                {Math.round(summary.adherence * 100)} %
-                <Status>
-                  {t(summary.adherence >= ON_PLAN_THRESHOLD ? 'summary.status.onPlan' : 'summary.status.deviated')}
-                </Status>
-              </dd>
-            </div>
-          )}
-        </Figures>
-      </Card>
+      <MetricGrid>
+        <Metric value={duration ?? t('summary.durationUnknown')} unit={t('summary.metric.duration')} />
+        <Metric value={summary.doneSets} unit={t('summary.metric.sets')} />
+      </MetricGrid>
 
-      {!isEmpty && (
-        <Card aria-labelledby="summaryRecordsTitle">
-          <SectionTitle id="summaryRecordsTitle">{t('summary.records.title')}</SectionTitle>
-          {records.length === 0 ? (
-            <p>{t('summary.records.none')}</p>
-          ) : (
-            <List>
-              {records.map(record => (
-                <Record key={`${record.exercise.id}-${record.side}-${record.type}`}>
-                  <MdEmojiEvents aria-hidden="true" />
-                  <span>{recordText(record)}</span>
-                </Record>
-              ))}
-            </List>
-          )}
-        </Card>
-      )}
-
-      {workout.plan && (
-        <Card aria-labelledby="summaryDeviationsTitle">
-          <SectionTitle id="summaryDeviationsTitle">{t('summary.deviations.title')}</SectionTitle>
-          {deviations.length === 0 ? (
-            <p>{t('summary.deviations.none')}</p>
-          ) : (
-            <List>
-              {deviations.map(deviation => (
-                <li key={`${deviation.exerciseId}-${deviation.type}`}>{deviationText(deviation)}</li>
-              ))}
-            </List>
-          )}
-        </Card>
-      )}
+      <Rows>
+        {!isEmpty && (
+          <ListRow
+            title={t('summary.week.title')}
+            description={
+              activePlans.length
+                ? t('summary.week.goal', { done: weekCount, target: goal.target })
+                : weekCount === 1
+                  ? t('summary.week.textOne')
+                  : t('summary.week.text', { count: weekCount })
+            }
+          />
+        )}
+        {!isEmpty && <ListRow title={t('summary.next.title')} description={t('summary.next.text')} />}
+        <ListRow title={t('summary.keyFigures')} description={figures.join(' · ')} />
+        {!isEmpty && (
+          <ListCard aria-labelledby="summaryRecordsTitle">
+            <CardTitle id="summaryRecordsTitle">{t('summary.records.title')}</CardTitle>
+            {records.length === 0 ? (
+              <CardText>{t('summary.records.none')}</CardText>
+            ) : (
+              <List>
+                {records.map(record => (
+                  <li key={`${record.exercise.id}-${record.side}-${record.type}`}>
+                    {recordText(record, nameOf(record.exercise), { t, language })}
+                  </li>
+                ))}
+              </List>
+            )}
+          </ListCard>
+        )}
+        {workout.plan && (
+          <ListCard aria-labelledby="summaryDeviationsTitle">
+            <CardTitle id="summaryDeviationsTitle">{t('summary.deviations.title')}</CardTitle>
+            {deviations.length === 0 ? (
+              <CardText>{t('summary.deviations.none')}</CardText>
+            ) : (
+              <List>
+                {deviations.map(deviation => (
+                  <li key={`${deviation.exerciseId}-${deviation.type}`}>{deviationText(deviation)}</li>
+                ))}
+              </List>
+            )}
+          </ListCard>
+        )}
+        {workout.note && <ListRow title={t('summary.note')} description={workout.note} />}
+      </Rows>
 
       {/* Needs onUpdateWorkout; without it the rating is not offered. */}
       {onUpdateWorkout && !isEmpty && (
-        <Card as="div">
+        <FeelingCard>
           <FeelingPicker
             value={workout.feeling ?? null}
             onChange={feeling => onUpdateWorkout(updateWorkout(workout, { feeling }))}
           />
-        </Card>
+        </FeelingCard>
       )}
 
-      {workout.note && (
-        <Card aria-labelledby="summaryNoteTitle">
-          <SectionTitle id="summaryNoteTitle">{t('summary.note')}</SectionTitle>
-          <Note>{workout.note}</Note>
-        </Card>
-      )}
-
-      <Buttons>
-        <Button onClick={() => navigate(routes.today)}>{t('summary.done')}</Button>
-        <Button $variant="secondary" onClick={() => navigate(routes.workout(workout.id))}>
-          {t('summary.edit')}
-        </Button>
+      <Rows>
+        <PrimaryAction type="button" onClick={() => navigate(routes.today)}>
+          {t('summary.done')}
+        </PrimaryAction>
+        {/* A free training can become a plan: the exercises and sets as done (E105). */}
+        {onAddPlan && !workout.plan && !isEmpty && (
+          <ListRow
+            title={t('summary.savePlan.title')}
+            description={t('summary.savePlan.text')}
+            onClick={() => {
+              const plan = planFromWorkout(workout, {
+                name: t('summary.savePlan.name', { date: shortDate }),
+                dayName: t('summary.savePlan.day'),
+              });
+              onAddPlan(plan);
+              navigate(routes.editPlan(plan.id));
+            }}
+          />
+        )}
+        <ListRow to={routes.analysis} title={t('summary.analysis.title')} description={t('summary.analysis.text')} />
+        <ListRow
+          title={t('summary.edit')}
+          description={t('summary.editText')}
+          onClick={() => navigate(routes.workout(workout.id))}
+        />
         {isEmpty && (
           <Button $variant="secondary" onClick={handleDiscard}>
             {t('summary.discard')}
           </Button>
         )}
-      </Buttons>
+      </Rows>
     </PageLayout>
   );
 }
 
-const Muted = styled.p`
-  color: ${colors.textMuted};
-  font-size: ${fontSizes.caption};
+const Headline = styled.p`
+  font-size: 1.875rem;
+  font-weight: ${fontWeights.bold};
+  letter-spacing: -0.02em;
+  line-height: 1.2;
 `;
 
-const Card = styled.section`
+// E107: plain notice when this training set a personal best (look follows with V9).
+const RecordNotice = styled.p`
   display: flex;
-  flex-direction: column;
-  gap: ${space.sm};
-  padding: ${space.lg};
-  border-radius: ${radii.large};
-  background-color: ${colors.surface};
-  box-shadow: ${shadows.card};
+  align-items: center;
+  gap: ${space.xs};
+  font-weight: ${fontWeights.bold};
+  svg {
+    flex-shrink: 0;
+    color: ${colors.link};
+  }
 `;
 
-const SectionTitle = styled.h2`
-  font-size: ${fontSizes.section};
-`;
-
-const Figures = styled.dl`
+const Rows = styled.div`
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(8rem, 100%), 1fr));
-  gap: ${space.sm};
-  div {
-    padding: ${space.sm};
-    border-radius: ${radii.small};
-    background-color: ${colors.surfaceMuted};
-  }
-  dt {
-    color: ${colors.textMuted};
-    font-size: ${fontSizes.caption};
-  }
-  dd {
-    font-size: ${fontSizes.lead};
-    font-weight: ${fontWeights.bold};
-    font-variant-numeric: tabular-nums;
-  }
+  gap: ${space.md};
 `;
 
-const Status = styled.span`
-  display: block;
-  font-size: ${fontSizes.caption};
-  font-weight: ${fontWeights.medium};
+// Records and deviations: a glass card with a title and a list.
+const ListCard = styled(GlassCard)`
+  gap: ${space.sm};
+  padding: 14px 18px;
+`;
+
+const CardTitle = styled.h2`
+  font-size: 1rem;
+  font-weight: ${fontWeights.bold};
+`;
+
+const CardText = styled.p`
+  color: ${colors.textMuted};
+  font-size: 0.75rem;
 `;
 
 const List = styled.ul`
   display: grid;
   gap: ${space.xs};
   padding-left: ${space.lg};
+  color: ${colors.textMuted};
+  font-size: 0.8125rem;
 `;
 
-const Record = styled.li`
-  display: flex;
-  align-items: flex-start;
-  gap: ${space.sm};
-  margin-left: calc(-1 * ${space.lg});
-  list-style: none;
-  overflow-wrap: anywhere;
-  svg {
-    flex-shrink: 0;
-    margin-top: 2px;
-    color: ${colors.primary};
-    font-size: 1.25rem;
-  }
-`;
-
-const Note = styled.p`
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-`;
-
-const Buttons = styled.div`
-  display: flex;
-  flex-wrap: wrap;
-  gap: ${space.sm};
-  & > * {
-    min-height: ${sizes.touchTarget};
-  }
+const FeelingCard = styled.div`
+  padding: ${space.lg} 18px;
+  border: 1px solid ${colors.glassBorder};
+  border-radius: ${radii.large};
+  background-color: ${colors.glass};
 `;

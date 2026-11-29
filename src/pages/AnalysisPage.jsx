@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import styled from 'styled-components';
 import PageLayout from '../components/layout/PageLayout';
@@ -7,10 +7,15 @@ import Message from '../components/ui/Message';
 import PageTitle from '../components/ui/PageTitle';
 import { useTranslation } from '../i18n/LanguageContext';
 import { space } from '../styles/tokens';
+import { BottomActions } from '../components/planEditor/v5Styles';
+import ListRow from '../components/ui/ListRow';
+import RenderWhenVisible from '../components/ui/RenderWhenVisible';
 import { filtersToSearch, parseFilters, resetFilters, toSetRows } from '../utils/analysis';
 import { toDateKey } from '../utils/workoutLog';
 import { migratePlan } from '../utils/workoutPlan';
+import memoizeLast from '../utils/memoizeLast';
 import FilterBar from '../components/analysis/FilterBar';
+import MuscleTableCard from '../components/analysis/MuscleTableCard';
 import { planChoices } from '../components/analysis/PlanChips';
 import { paths, useFormat } from '../components/analysis/format';
 import { MIN_WEEKS, byDate, dashboardData } from '../components/analysis/dashboardData';
@@ -18,13 +23,21 @@ import {
   ExercisesCard,
   GroupSetsCard,
   KpiCard,
-  MuscleCard,
   RecordsCard,
   SeriesCard,
   SkippedList,
   StreakCard,
   percentReference,
 } from '../components/analysis/DashboardCards';
+
+// From this many trainings on, the first visit is computed in steps.
+const LARGE_DIARY = 200;
+const migratePlans = memoizeLast(plans => plans.map(migratePlan));
+const sortWorkouts = memoizeLast(workouts => [...workouts].sort(byDate));
+const setRowsOf = memoizeLast(toSetRows);
+const dashboardOf = memoizeLast((plans, workouts, search, today, allRows) =>
+  dashboardData({ plans, workouts, filters: parseFilters(search), today, allRows })
+);
 
 // Analysis home, the standard dashboard (spec 4.1): filters in the URL, key numbers
 // with comparison, streak and schedule adherence, workouts, volume and plan
@@ -38,13 +51,36 @@ export default function AnalysisPage({ plans = [], workouts = [], today: todayPr
   const search = searchParams.toString();
   const filters = useMemo(() => parseFilters(search), [search]);
 
-  const allPlans = useMemo(() => plans.map(migratePlan), [plans]);
-  const sorted = useMemo(() => [...workouts].sort(byDate), [workouts]);
-  const allRows = useMemo(() => toSetRows(sorted), [sorted]);
-  const data = useMemo(
-    () => dashboardData({ plans: allPlans, workouts: sorted, filters, today, allRows }),
-    [allPlans, sorted, filters, today, allRows]
-  );
+  // Cached across visits (memoizeLast): reopening the page does not recompute.
+  // With a large diary the first visit works in steps (set rows, then the
+  // dashboard), one per task, so the page answers at once and the phone does
+  // not freeze (E142); small diaries are computed right away.
+  const allPlans = migratePlans(plans);
+  const sorted = sortWorkouts(workouts);
+  const isLarge = sorted.length > LARGE_DIARY;
+  const rowsReady = !isLarge || setRowsOf.isCached(sorted);
+  const ready = rowsReady && (!isLarge || dashboardOf.isCached(allPlans, sorted, search, today, setRowsOf(sorted)));
+  const [, setStep] = useState(0);
+  useEffect(() => {
+    if (ready) return undefined;
+    const timer = setTimeout(() => {
+      if (!setRowsOf.isCached(sorted)) setRowsOf(sorted);
+      else dashboardOf(allPlans, sorted, search, today, setRowsOf(sorted));
+      setStep(step => step + 1);
+    }, 0);
+    return () => clearTimeout(timer);
+  });
+
+  if (!ready) {
+    return (
+      <PageLayout isWide>
+        <PageTitle>{t('analysis.title')}</PageTitle>
+        <p role="status">{t('account.loading')}</p>
+      </PageLayout>
+    );
+  }
+  const allRows = setRowsOf(sorted);
+  const data = dashboardOf(allPlans, sorted, search, today, allRows);
 
   const setFilters = next => setSearchParams(new URLSearchParams(filtersToSearch(next)));
   const reset = () => setFilters(resetFilters(filters));
@@ -69,8 +105,10 @@ export default function AnalysisPage({ plans = [], workouts = [], today: todayPr
   const rangeText = t('analysis.rangeText', { from: format.date(data.range.from), to: format.date(data.range.to) });
   const weekly = data.workoutsSeries[0]?.unit === 'week';
 
+  const topExercise = data.exercises[0]?.exerciseKey ?? null;
+
   return (
-    <PageLayout>
+    <PageLayout isWide>
       <PageTitle>{t('analysis.title')}</PageTitle>
       <FilterBar
         filters={filters}
@@ -93,49 +131,94 @@ export default function AnalysisPage({ plans = [], workouts = [], today: todayPr
       <Cards>
         <KpiCard kpis={data.kpis} compare={data.compare} emptyText={emptyText} />
         <StreakCard streak={data.streak} schedule={data.schedule} emptyText={emptyText} />
-        <SeriesCard
-          title={t(weekly ? 'analysis.workoutsChart.titleWeek' : 'analysis.workoutsChart.titleMonth')}
-          valueName={t('analysis.kpi.workouts')}
-          series={data.workoutsSeries}
-          format={value => format.number(value)}
-          reference={weekly ? { value: data.streak.weeklyTarget, label: t('analysis.workoutsChart.target', { count: data.streak.weeklyTarget }) } : null}
-          enoughWeeks={enoughWeeks}
-          emptyText={emptyText}
-        />
-        <SeriesCard
-          title={t(weekly ? 'analysis.volumeChart.titleWeek' : 'analysis.volumeChart.titleMonth')}
-          valueName={t('analysis.volumeChart.unit')}
-          series={data.volumeSeries}
-          format={value => format.number(value, 0)}
-          showValues={data.volumeSeries.length <= 6}
-          enoughWeeks={enoughWeeks}
-          emptyText={emptyText}
-        />
-        <MuscleCard groupSets={data.groupSets} customSets={data.customSets} emptyText={emptyText} />
-        <GroupSetsCard groupSets={data.groupSets} plannedSets={data.plannedGroupSets} enoughWeeks={enoughWeeks} emptyText={emptyText} />
-        <RecordsCard records={data.records} emptyText={emptyText} />
-        <SeriesCard
-          title={t(weekly ? 'analysis.adherenceChart.titleWeek' : 'analysis.adherenceChart.titleMonth')}
-          valueName={t('analysis.kpi.adherence')}
-          series={data.adherenceSeries}
-          format={value => format.percent(value)}
-          reference={percentReference(format)}
-          max={1}
-          showValues={data.adherenceSeries.length <= 8}
-          enoughWeeks={enoughWeeks}
-          emptyText={emptyText || (data.adherenceSeries.every(item => item.value === null) ? t('analysis.adherenceChart.noPlan') : null)}
-        >
-          <SkippedList skipped={data.skipped} />
-        </SeriesCard>
-        <ExercisesCard exercises={data.exercises} emptyText={emptyText} />
+        <RenderWhenVisible>
+          <SeriesCard
+            title={t(weekly ? 'analysis.workoutsChart.titleWeek' : 'analysis.workoutsChart.titleMonth')}
+            valueName={t('analysis.kpi.workouts')}
+            series={data.workoutsSeries}
+            format={value => format.number(value)}
+            reference={weekly ? { value: data.streak.weeklyTarget, label: t('analysis.workoutsChart.target', { count: data.streak.weeklyTarget }) } : null}
+            enoughWeeks={enoughWeeks}
+            emptyText={emptyText}
+          />
+        </RenderWhenVisible>
+        <RenderWhenVisible>
+          <SeriesCard
+            title={t(weekly ? 'analysis.volumeChart.titleWeek' : 'analysis.volumeChart.titleMonth')}
+            valueName={t('analysis.volumeChart.unit')}
+            series={data.volumeSeries}
+            format={value => format.number(value, 0)}
+            showValues={data.volumeSeries.length <= 6}
+            enoughWeeks={enoughWeeks}
+            emptyText={emptyText}
+          />
+        </RenderWhenVisible>
+        <MapSlot>
+          <RenderWhenVisible minHeight="320px">
+            <MuscleTableCard regionSets={data.regionSets} emptyText={emptyText} />
+          </RenderWhenVisible>
+        </MapSlot>
+        <RenderWhenVisible>
+          <GroupSetsCard groupSets={data.groupSets} plannedSets={data.plannedGroupSets} enoughWeeks={enoughWeeks} emptyText={emptyText} />
+        </RenderWhenVisible>
+        <RenderWhenVisible>
+          <RecordsCard records={data.records} emptyText={emptyText} />
+        </RenderWhenVisible>
+        <RenderWhenVisible>
+          <SeriesCard
+            title={t(weekly ? 'analysis.adherenceChart.titleWeek' : 'analysis.adherenceChart.titleMonth')}
+            valueName={t('analysis.kpi.adherence')}
+            series={data.adherenceSeries}
+            format={value => format.percent(value)}
+            reference={percentReference(format)}
+            max={1}
+            showValues={data.adherenceSeries.length <= 8}
+            enoughWeeks={enoughWeeks}
+            emptyText={emptyText || (data.adherenceSeries.every(item => item.value === null) ? t('analysis.adherenceChart.noPlan') : null)}
+          >
+            <SkippedList skipped={data.skipped} />
+          </SeriesCard>
+        </RenderWhenVisible>
+        <RenderWhenVisible>
+          <ExercisesCard exercises={data.exercises} emptyText={emptyText} />
+        </RenderWhenVisible>
       </Cards>
+      <BottomActions>
+        <ListRow to={paths.muscleMap} title={t('analysis.muscleOverview')} description={t('analysis.muscleOverviewText')} />
+        {topExercise && (
+          <ListRow
+            to={paths.exercise(topExercise)}
+            title={t('analysis.exerciseHistory')}
+            description={t('analysis.exerciseHistoryText')}
+          />
+        )}
+      </BottomActions>
     </PageLayout>
   );
 }
 
+// One column on phones; on wide screens two, with the muscle map on the right
+// (Figma desktop analysis).
 const Cards = styled.div`
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: ${space.lg};
+  gap: ${space.md};
   min-width: 0;
+  @media (min-width: 960px) {
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+    align-items: start;
+    & > * {
+      grid-column: 1;
+    }
+  }
+`;
+
+const MapSlot = styled.div`
+  min-width: 0;
+  @media (min-width: 960px) {
+    position: sticky;
+    top: ${space.lg};
+    grid-column: 2 !important;
+    grid-row: 1 / span 8;
+  }
 `;

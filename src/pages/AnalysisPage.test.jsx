@@ -51,8 +51,9 @@ describe('AnalysisPage', () => {
     // Most training days of one active plan (strength 2, mobility 1), not the sum.
     expect(within(streak).getByText('Goal: 2 workouts per week')).toBeInTheDocument();
     expect(within(streak).getByText(/Goal: the most training days per week/)).toBeInTheDocument();
-    expect(within(card('Muscles you train')).getByText('Muscle figure coming soon')).toBeInTheDocument();
-    expect(within(card('Muscles you train')).getByText('Chest')).toBeInTheDocument();
+    const muscles = within(card('Muscles at a glance'));
+    expect(muscles.getByRole('table', { name: 'Effective sets per muscle and week' })).toBeInTheDocument();
+    expect(muscles.getByRole('link', { name: 'Open the muscle overview' })).toHaveAttribute('href', '/analysis/muscles');
     const records = card('New personal records');
     expect(within(records).getAllByRole('link', { name: 'Barbell bench press' })[0]).toHaveAttribute(
       'href',
@@ -108,6 +109,6 @@ describe('AnalysisPage', () => {
     renderAnalysis({ language: 'de' });
     expect(screen.getByRole('heading', { level: 1, name: 'Auswertung' })).toBeInTheDocument();
     expect(within(card('Kennzahlen')).getByText('Volumen').parentElement).toHaveTextContent(/\d\.\d{3} kg/);
-    expect(within(card('Welche Muskeln du trainierst')).getByText('Muskelfigur folgt')).toBeInTheDocument();
+    expect(within(card('Muskeln im Blick')).getByRole('columnheader', { name: 'Effektive Sätze' })).toBeInTheDocument();
   });
 });

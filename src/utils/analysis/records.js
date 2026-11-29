@@ -70,6 +70,38 @@ export function personalRecords(rows) {
   return records;
 }
 
+// More repetitions at a weight lifted before (E107): per exercise and side, the
+// most reps done so far at each exact weight. A session sets this record when it
+// beats an earlier value at the same weight (a tie or a new weight is none); with
+// several such weights in one session, only the heaviest one is reported.
+// Returns [{ exerciseKey, side, type: 'repsAtWeight', value, previous, weight, date, workoutId }].
+export function repsAtWeightRecords(rows) {
+  const bests = new Map();
+  const records = [];
+  for (const session of sessionsOf(rows)) {
+    const trackKey = `${session.exerciseKey}|${session.side}`;
+    const best = bests.get(trackKey) ?? new Map();
+    const sessionBest = new Map();
+    for (const row of session.rows) {
+      if (!hasWeight(row) || !(row.reps >= 1)) continue;
+      if (!(sessionBest.get(row.weight) >= row.reps)) sessionBest.set(row.weight, row.reps);
+    }
+    let found = null;
+    for (const [weight, reps] of sessionBest) {
+      const previous = best.get(weight);
+      if (previous !== undefined && reps > previous && (!found || weight > found.weight)) {
+        found = { exerciseKey: session.exerciseKey, side: session.side, type: 'repsAtWeight', value: reps, previous, weight, date: session.date, workoutId: session.workoutId };
+      }
+    }
+    if (found) records.push(found);
+    for (const [weight, reps] of sessionBest) {
+      if (!(best.get(weight) >= reps)) best.set(weight, reps);
+    }
+    bests.set(trackKey, best);
+  }
+  return records;
+}
+
 // Records set within [from, to] (records are computed over all time first).
 export const recordsInRange = (records, { from, to }) =>
   records.filter(record => (!from || record.date >= from) && (!to || record.date <= to));

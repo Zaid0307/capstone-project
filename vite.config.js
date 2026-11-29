@@ -17,5 +17,9 @@ export default defineConfig({
     css: false,
     // Click-through tests take a few seconds; under parallel load they need more room.
     testTimeout: 15000,
+    // Half of the cores: the click-through files (App, plan editor) are CPU-bound
+    // in jsdom; with a worker per core they starved each other and ran into the
+    // time limit (E141). Fewer workers finish the whole run as fast and reliably.
+    maxWorkers: '50%',
   },
 });

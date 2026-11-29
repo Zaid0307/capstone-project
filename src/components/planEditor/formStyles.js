@@ -3,10 +3,10 @@ import {
   colors,
   fontWeights,
   radii,
-  shadows,
   sizes,
   space,
 } from '../../styles/tokens';
+import { glassSurface } from './v5Styles';
 
 export const FormCard = styled.section`
   display: flex;
@@ -15,8 +15,7 @@ export const FormCard = styled.section`
   min-width: 0;
   padding: ${space.lg};
   border-radius: ${radii.large};
-  background-color: ${colors.surface};
-  box-shadow: ${shadows.card};
+  ${glassSurface}
 `;
 
 // A label above its field.

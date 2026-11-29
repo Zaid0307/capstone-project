@@ -18,7 +18,7 @@ describe('HelpPage', () => {
     }
     expect(screen.getByText(/Zum Home-Bildschirm/)).toBeInTheDocument();
     expect(screen.getByText(/App installieren/)).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Datenschutzerklärung lesen' })).toHaveAttribute('href', '/privacy');
+    expect(screen.getByRole('link', { name: /Datenschutzerklärung lesen/ })).toHaveAttribute('href', '/privacy');
   });
 
   it('is available in English', () => {

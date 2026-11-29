@@ -129,7 +129,6 @@ export function templateToPlan(template, language) {
         id: nanoid(),
         name: localized(day.name, language),
         weekdays: [day.day],
-        weekday: day.day,
         ...(day.note ? { note: localized(day.note, language) } : {}),
         entries: day.entries.map(entry => ({
           id: nanoid(),

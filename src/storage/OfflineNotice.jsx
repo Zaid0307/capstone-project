@@ -2,9 +2,10 @@ import { useEffect, useState } from 'react';
 import styled from 'styled-components';
 import { BiCloudUpload } from 'react-icons/bi';
 import { useTranslation } from '../i18n/LanguageContext';
-import { colors, fontSizes, radii, space } from '../styles/tokens';
+import { colors, fontSizes, space } from '../styles/tokens';
+import { floatingGlass } from '../components/ui/glass';
 
-// A small hint while changes made without a connection still wait to be sent.
+// A small floating hint while changes made without a connection still wait to be sent.
 export default function OfflineNotice({ stores }) {
   const { t } = useTranslation();
   const count = () => stores.reduce((sum, store) => sum + (store.pendingCount?.() ?? 0), 0);
@@ -28,19 +29,31 @@ export default function OfflineNotice({ stores }) {
   );
 }
 
+// Floating glass toast at the top of the screen (V7), out of the way of the
+// navigation and of the save-error toast at the bottom.
 const Hint = styled.p`
-  position: sticky;
-  top: 0;
-  z-index: 4;
+  position: fixed;
+  top: calc(${space.md} + env(safe-area-inset-top, 0px));
+  right: ${space.lg};
+  left: ${space.lg};
+  z-index: 6;
   display: flex;
   align-items: center;
-  gap: ${space.xs};
-  margin: ${space.sm};
-  padding: ${space.sm} ${space.md};
-  border-radius: ${radii.small};
-  background-color: ${colors.highlight};
+  gap: ${space.sm};
+  width: fit-content;
+  max-width: calc(100% - 2 * ${space.lg});
+  margin: 0 auto;
+  padding: 10px 16px;
+  border-radius: 999px;
+  ${floatingGlass}
   color: ${colors.text};
   font-size: ${fontSizes.caption};
+  font-weight: 600;
+  svg {
+    flex-shrink: 0;
+    font-size: 1.25rem;
+    color: ${colors.link};
+  }
   &[hidden] {
     display: none;
   }

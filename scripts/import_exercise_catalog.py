@@ -11,6 +11,10 @@ Reads design-handoff/uebungskatalog-v2/ (format: README.md there) and writes
   the long texts stay out of the main bundle.
 - src/data/equipment.js: all equipment of the catalog. Existing IDs keep the
   names the app already uses.
+- src/data/exerciseKeyPoses.json: per exercise the key pose for thumbnails and
+  stills (E125): media priority, the phase of the movement with the largest
+  joint change from the start position, its joint angles, camera and body
+  position. Loaded on demand, not part of the app start.
 - src/data/legacyExerciseNames.json: name (lower case, German and English) -> ID of the exercises the app had before catalog V2. Plans of the
   first app versions stored exercises as text; migratePlan finds their IDs with
   this small table, so the app start does not need the whole catalog.
@@ -77,6 +81,26 @@ def core(exercise):
     entry['muscles'] = {role: exercise['muscles'].get(role, []) for role in ROLES}
     entry['mediaPriority'] = exercise['media']['priority']
     return entry
+
+
+def key_pose(exercise):
+    # The key pose is the end of the phase that differs most from the start
+    # position (sum of joint angle changes): the bottom of a squat, the top of a
+    # bridge, the hold of a plank. Exercises without phases keep the start.
+    movement = exercise.get('movement') or {}
+    phases = movement.get('phases') or []
+    start = phases[0]['joints'] if phases else {}
+    def change(phase):
+        joints = set(start) | set(phase['joints'])
+        return sum(abs(phase['joints'].get(name, 0) - start.get(name, 0)) for name in joints)
+    best = max(phases[1:], key=change, default=phases[0] if phases else None)
+    return {
+        'priority': exercise['media']['priority'],
+        'phase': best['name'] if best else 'start',
+        'joints': best['joints'] if best else {},
+        'camera': (movement.get('camera') or ['front'])[0],
+        'bodyPosition': movement.get('bodyPosition'),
+    }
 
 
 def details(exercise):
@@ -154,6 +178,10 @@ def main():
         f'{json.dumps(exercise["id"])}:{json.dumps(details(exercise), ensure_ascii=False, separators=(",", ":"))}'
         for exercise in exercises)
     (DATA / 'exerciseDetails.json').write_text('{\n' + detail_lines + '\n}\n', encoding='utf-8')
+    poses = {exercise['id']: key_pose(exercise) for exercise in exercises}
+    (DATA / 'exerciseKeyPoses.json').write_text(
+        '{\n' + ',\n'.join(f'{json.dumps(key)}:{json.dumps(value, ensure_ascii=False, separators=(",", ":"))}'
+                            for key, value in poses.items()) + '\n}\n', encoding='utf-8')
     equipment, added = write_equipment()
     legacy_names = write_legacy_names(exercises)
     print(f'Wrote {len(exercises)} exercises ({len(MERGED)} merged), {equipment} equipment ({added} new), '

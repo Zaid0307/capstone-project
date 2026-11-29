@@ -19,13 +19,14 @@ describe('PlanViewPage', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Muscle building full body, 3 days' })).toBeInTheDocument();
     const days = within(screen.getByRole('region', { name: 'Training days' }));
     expect(days.getAllByRole('heading', { level: 3 }).map(heading => heading.textContent)).toEqual([
-      'Monday',
-      'Wednesday',
-      'Friday',
+      'Monday · Full body A',
+      'Wednesday · Full body B',
+      'Friday · Full body A',
     ]);
+    expect(days.getAllByText(/^\d+ exercises · \d+ sets$/)).toHaveLength(3);
     // Days are open from the start: the exercises are visible without a tap.
     expect(days.getByRole('list', { name: 'Exercises of Monday' })).toHaveTextContent(/Goblet squat/i);
-    expect(screen.getByRole('heading', { name: 'Muscle load' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Muscle monitor' })).toBeInTheDocument();
     expect(screen.getByRole('region', { name: 'Notes from the template' })).toHaveTextContent(/Double progression/);
     // No editing on this page.
     expect(screen.queryByRole('textbox')).not.toBeInTheDocument();

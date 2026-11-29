@@ -1,35 +1,24 @@
+import { DEFAULT_ACCENT, DEFAULT_THEME, isDarkTheme, themeColors, themeFonts, themeShadows } from './themes';
+
 // Design tokens: the one place for colors, fonts, sizes and spacing.
 // Values from the design handoff (design-handoff/from-design/design-tokens-v1.json).
 // GlobalStyles turns them into CSS variables, so a later theme (e.g. dark mode)
 // only needs to redefine the variables.
+// The color values depend on the chosen theme (dark, light, white) and accent;
+// see themes.js. These are the defaults; applyAppearance() switches them.
+const defaultColors = themeColors(DEFAULT_THEME, DEFAULT_ACCENT);
+const defaultShadows = themeShadows(DEFAULT_THEME);
+
 export const tokens = {
-  color: {
-    text: '#172B36',
-    textMuted: '#465E6B',
-    background: '#F4F7F8',
-    surface: '#FFFFFF',
-    surfaceMuted: '#E8EFF2',
-    border: '#647C89',
-    primary: '#075D69',
-    primaryHover: '#064C56',
-    primaryActive: '#043B43',
-    onPrimary: '#FFFFFF',
-    secondary: '#E8EFF2',
-    highlight: '#D5EEF1',
-    dark: '#172B36',
-    // Only for text on dark surfaces.
-    hoverText: '#FFFFFF',
-    error: '#A32132',
-    errorSurface: '#FFF0F2',
-    focus: '#164BC5',
-    disabledText: '#465E6B',
-    disabledSurface: '#E0E7EB',
-    muscleHighlight: '#F5A623',
-    muscleOutline: '#172B36',
-    white: '#FFFFFF',
-  },
+  // Existing names stay (all pages use them). New in E75: accent, accentSoft,
+  // accentLine, accentGlow, backgroundRaised, line, success, onSuccess, glass,
+  // glassStrong, glassBorder, glassHighlight.
+  color: defaultColors,
   font: {
-    body: "system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
+    body: "'Manrope', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
+    // Headings (h1–h5); the same as the body until a theme sets its own (E143).
+    heading: "'Manrope', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
+    mono: 'ui-monospace, monospace',
   },
   fontSize: {
     caption: '0.875rem',
@@ -58,18 +47,26 @@ export const tokens = {
     section: '48px',
   },
   radius: {
-    small: '8px',
-    large: '16px',
+    small: '20px',
+    large: '24px',
+    xl: '32px',
     pill: '999px',
   },
-  shadow: {
-    card: '0 2px 8px rgb(23 43 54 / 8%)',
-    navigation: '0 -2px 12px rgb(23 43 54 / 10%)',
+  shadow: defaultShadows,
+  // Glass surfaces: background blur behind cards and the floating navigation.
+  effect: {
+    glassBlur: '24px',
   },
   size: {
     touchTarget: '44px',
-    inputHeight: '48px',
+    inputHeight: '54px',
     navigationHeight: '72px',
+    // The navigation floats: distance to the screen edges (sides, bottom).
+    navigationInset: '14px',
+    navigationGap: '22px',
+    headerHeight: '56px',
+    // Desktop (from 1024px): the navigation is a sidebar of this width.
+    sidebarWidth: '217px',
     contentMax: '720px',
   },
   motion: {
@@ -97,9 +94,16 @@ export const radii = cssVariables('radius');
 export const shadows = cssVariables('shadow');
 export const sizes = cssVariables('size');
 export const motion = cssVariables('motion');
+export const effects = cssVariables('effect');
 
-// Height of the bottom navigation including the safe area of phones with a home bar.
-export const navigationOffset = `calc(${sizes.navigationHeight} + env(safe-area-inset-bottom, 0px))`;
+// Room taken by the floating bottom navigation, including its gap to the
+// screen edge and the safe area of phones with a home bar.
+// On desktop the navigation is a sidebar, then the offset is 0 (see GlobalStyles).
+export const navigationOffset = 'var(--navigation-offset)';
+export const navigationOffsetMobile = `calc(${sizes.navigationHeight} + ${sizes.navigationGap} + env(safe-area-inset-bottom, 0px))`;
+
+// From this width on, the app shows the sidebar instead of the bottom bar.
+export const desktopQuery = '(min-width: 1024px)';
 
 export function cssVariableDeclarations() {
   return Object.entries(tokens)
@@ -107,4 +111,22 @@ export function cssVariableDeclarations() {
       Object.entries(values).map(([name, value]) => `--${group}-${kebab(name)}: ${value};`)
     )
     .join('\n');
+}
+
+// CSS variables of one theme and accent, e.g. { '--color-text': '#F2F5FF' }.
+export function appearanceVariables(theme, accent) {
+  const colorVariables = Object.entries(themeColors(theme, accent)).map(([name, value]) => [`--color-${kebab(name)}`, value]);
+  const shadowVariables = Object.entries(themeShadows(theme)).map(([name, value]) => [`--shadow-${kebab(name)}`, value]);
+  // Fonts: the theme's own, otherwise back to the defaults (switching themes resets them).
+  const fontVariables = Object.entries({ ...tokens.font, ...themeFonts(theme) }).map(([name, value]) => [`--font-${kebab(name)}`, value]);
+  return Object.fromEntries([...colorVariables, ...shadowVariables, ...fontVariables]);
+}
+
+// Switches the whole app to a theme and accent by redefining the variables.
+export function applyAppearance(theme, accent, root = document.documentElement) {
+  Object.entries(appearanceVariables(theme, accent)).forEach(([name, value]) => root.style.setProperty(name, value));
+  root.dataset.theme = theme;
+  root.style.colorScheme = isDarkTheme(theme) ? 'dark' : 'light';
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.setAttribute('content', themeColors(theme, accent).background);
 }

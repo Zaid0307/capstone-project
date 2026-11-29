@@ -3,6 +3,7 @@ import { BiDumbbell, BiPlusCircle } from 'react-icons/bi';
 import { MdCheck, MdClose } from 'react-icons/md';
 import Button from '../ui/Button';
 import IconButton from '../ui/IconButton';
+import ExerciseMedia from '../ui/ExerciseMedia';
 import { EQUIPMENT } from '../../data/equipment';
 import { MUSCLES } from '../../data/muscles';
 import {
@@ -47,11 +48,17 @@ export default function ExercisePreview({ exercise, isSelected, onToggle, onShow
         </IconButton>
       </Header>
 
-      {/* The exercise animation comes from the graphics package once it is released. */}
-      <Animation role="img" aria-label={t('planEditor.preview.animationMissing', { name })}>
-        <BiDumbbell aria-hidden="true" />
-        <span>{t('planEditor.preview.animationMissing', { name })}</span>
-      </Animation>
+      {/* The animation of the graphics team when there is one (test graphics), else a placeholder. */}
+      <ExerciseMedia
+        exerciseId={exercise.id}
+        name={name}
+        fallback={
+          <Animation role="img" aria-label={t('planEditor.preview.animationMissing', { name })}>
+            <BiDumbbell aria-hidden="true" />
+            <span>{t('planEditor.preview.animationMissing', { name })}</span>
+          </Animation>
+        }
+      />
 
       <Facts>
         {MUSCLE_ROLES.map(([role, label]) => {

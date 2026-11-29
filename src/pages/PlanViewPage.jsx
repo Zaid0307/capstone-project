@@ -1,17 +1,18 @@
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import styled from 'styled-components';
 import { BiArrowBack } from 'react-icons/bi';
-import { MdOutlineEdit } from 'react-icons/md';
 import PageLayout from '../components/layout/PageLayout';
+import ListRow from '../components/ui/ListRow';
 import PlanAnalysis from '../components/planEditor/PlanAnalysis';
 import PlanDay from '../components/workoutPlans/PlanDay';
 import PlanHints, { SafetyHint } from '../components/workoutPlans/PlanHints';
 import { scheduleText } from '../components/workoutPlans/planSummary';
-import Button from '../components/ui/Button';
+import PrimaryAction from '../components/ui/PrimaryAction';
 import Message from '../components/ui/Message';
 import PageTitle from '../components/ui/PageTitle';
 import { tCount } from '../components/analysis/format';
-import { colors, fontSizes, sizes, space } from '../styles/tokens';
+import { colors, fontSizes, radii, sizes, space } from '../styles/tokens';
+import { BottomActions, cardHeading, glassSurface } from '../components/planEditor/v5Styles';
 import { useTranslation } from '../i18n/LanguageContext';
 import { isPlanActive, migratePlan, orderedDays } from '../utils/workoutPlan';
 import { routes } from '../routes';
@@ -70,20 +71,10 @@ export default function PlanViewPage({ plans, planId: planIdProp, onTrain, onEdi
       </BackLink>
       <header>
         <PageTitle>{name}</PageTitle>
-        <Summary>{summary.join(' · ')}</Summary>
+        <Summary>{isActive ? t('planView.activeSubtitle') : summary.join(' · ')}</Summary>
+        {isActive && <Summary>{summary.join(' · ')}</Summary>}
         {plan.description && <Description>{plan.description}</Description>}
       </header>
-      <Actions role="group" aria-label={t('planView.actions', { name })}>
-        {isActive && !isGuest && (
-          <Button aria-label={t('plans.train', { name })} onClick={() => train(plan)}>
-            {t('plans.trainShort')}
-          </Button>
-        )}
-        <Button $variant="secondary" aria-label={t('plans.edit', { name })} onClick={() => edit(plan)}>
-          <MdOutlineEdit aria-hidden="true" />
-          {t('plans.menu.edit')}
-        </Button>
-      </Actions>
       {!isActive && <Description>{t('planView.archived')}</Description>}
       <SafetyHint hints={plan.hints} />
 
@@ -100,13 +91,28 @@ export default function PlanViewPage({ plans, planId: planIdProp, onTrain, onEdi
       </Layout>
 
       {hasTemplateHints && (
-        <section aria-labelledby="planViewHints">
+        <GlassSection aria-labelledby="planViewHints">
           <SectionTitle id="planViewHints">{t('planView.hints')}</SectionTitle>
           <Hints>
             <PlanHints hints={plan.hints} />
           </Hints>
-        </section>
+        </GlassSection>
       )}
+      <BottomActions role="group" aria-label={t('planView.actions', { name })}>
+        {isActive && !isGuest && (
+          <PrimaryAction aria-label={t('plans.train', { name })} onClick={() => train(plan)}>
+            {t('plans.trainShort')}
+          </PrimaryAction>
+        )}
+        <ListRow
+          onClick={() => edit(plan)}
+          aria-label={t('plans.edit', { name })}
+          // Named by its action, not by the row title.
+          aria-labelledby={undefined}
+          title={t('plans.menu.edit')}
+          description={t('planView.editText')}
+        />
+      </BottomActions>
     </PageLayout>
   );
 }
@@ -131,12 +137,6 @@ const Description = styled.p`
   color: ${colors.textMuted};
 `;
 
-const Actions = styled.div`
-  display: flex;
-  flex-wrap: wrap;
-  gap: ${space.sm};
-`;
-
 // Days and analysis side by side on wide screens, one below the other on phones.
 const Layout = styled.div`
   display: grid;
@@ -148,9 +148,17 @@ const Layout = styled.div`
   }
 `;
 
+const GlassSection = styled.section`
+  min-width: 0;
+  padding: ${space.lg};
+  border-radius: ${radii.large};
+  ${glassSurface}
+`;
+
 const SectionTitle = styled.h2`
   margin-bottom: ${space.md};
   font-size: ${fontSizes.section};
+  ${cardHeading}
 `;
 
 const DayList = styled.ul`

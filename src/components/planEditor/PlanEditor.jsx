@@ -5,6 +5,7 @@ import { MdArrowBack, MdTune, MdUndo } from 'react-icons/md';
 import DayEditor from './DayEditor';
 import PlanAnalysis from './PlanAnalysis';
 import PlanSetupFields from './PlanSetupFields';
+import QuickExercisePicker from './QuickExercisePicker';
 import { ErrorText, Field, FormCard, Input, Label, Select } from './formStyles';
 import Button from '../ui/Button';
 import IconButton from '../ui/IconButton';
@@ -14,13 +15,14 @@ import {
   fontSizes,
   fontWeights,
   radii,
-  shadows,
   sizes,
   space,
 } from '../../styles/tokens';
+import { chip, glassSurface } from './v5Styles';
 import { useTranslation } from '../../i18n/LanguageContext';
 import {
   addDay,
+  addEntry,
   setDaysPerWeek,
   setPlanDates,
   setScheduleType,
@@ -33,6 +35,7 @@ import {
   dayWeekdays,
   defaultDayName,
   orderedDays,
+  planEquipment,
   planProblems,
 } from '../../utils/workoutPlan';
 
@@ -117,7 +120,7 @@ export default function PlanEditor({ initialPlan, draftKey, isNew, otherPlans = 
     const values =
       plan.schedule.type === 'rotation'
         ? { name: defaultDayName(plan.days.length, t) }
-        : { weekday: WEEKDAYS.find(weekday => !usedWeekdays.includes(weekday)) ?? null };
+        : { weekdays: WEEKDAYS.filter(weekday => !usedWeekdays.includes(weekday)).slice(0, 1) };
     const result = addDay(plan, values);
     edit(() => result.plan);
     setSelectedDayId(result.day.id);
@@ -330,7 +333,7 @@ export default function PlanEditor({ initialPlan, draftKey, isNew, otherPlans = 
               >
                 <TabText>
                   {dayTitle(day, plan.schedule, t)}
-                  {plan.schedule.type !== 'rotation' && day.weekday && day.name && (
+                  {plan.schedule.type !== 'rotation' && dayWeekdays(day).length > 0 && day.name && (
                     <>
                       {' '}
                       <TabName>{day.name}</TabName>
@@ -378,6 +381,13 @@ export default function PlanEditor({ initialPlan, draftKey, isNew, otherPlans = 
       </FooterArea>
 
       <AsideArea aria-label={t('planEditor.analysis.label')}>
+        <QuickExercisePicker
+          dayTitle={selectedDay ? dayTitle(selectedDay, plan.schedule, t) : null}
+          availableEquipment={planEquipment(plan)}
+          onAdd={entries =>
+            edit(current => entries.reduce((next, entry) => addEntry(next, selectedDay.id, entry), current))
+          }
+        />
         <PlanAnalysis plan={plan} day={selectedDay} otherPlans={otherPlans} />
       </AsideArea>
     </Layout>
@@ -420,14 +430,21 @@ const LeavePanel = styled.div`
   padding: ${space.md};
   border: 2px solid ${colors.primary};
   border-radius: ${radii.small};
-  background-color: ${colors.surface};
+  background-color: ${colors.glassStrong};
 `;
 
+// One column on phones; on wide screens the plan on the left and, on the right,
+// the quick exercise choice and the muscle monitor (mockup V7 #new-plan).
 const Layout = styled.div`
   display: grid;
   grid-template-areas: 'top' 'leave' 'main' 'footer' 'aside';
   grid-template-columns: minmax(0, 1fr);
   gap: ${space.xl};
+  @media (min-width: 960px) {
+    grid-template-areas: 'top top' 'leave leave' 'main aside' 'footer aside';
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+    align-items: start;
+  }
 `;
 
 const MainArea = styled.div`
@@ -440,6 +457,9 @@ const MainArea = styled.div`
 
 const AsideArea = styled.aside`
   grid-area: aside;
+  display: flex;
+  flex-direction: column;
+  gap: ${space.lg};
   min-width: 0;
 `;
 
@@ -495,7 +515,7 @@ const Segment = styled.label`
   align-items: center;
   min-height: ${sizes.touchTarget};
   padding: ${space.xs} ${space.sm};
-  background-color: ${colors.surface};
+  background-color: ${colors.glass};
   text-align: center;
   cursor: pointer;
   & + & {
@@ -536,8 +556,7 @@ const HeaderCard = styled.section`
   gap: ${space.sm};
   padding: ${space.md};
   border-radius: ${radii.large};
-  background-color: ${colors.surface};
-  box-shadow: ${shadows.card};
+  ${glassSurface}
 `;
 
 const HeaderRow = styled.div`
@@ -564,9 +583,9 @@ const DetailsToggle = styled.button`
   max-width: 45%;
   min-height: ${sizes.touchTarget};
   padding: 0 ${space.sm};
-  border: 1px solid ${colors.border};
+  border: 1px solid ${colors.glassBorder};
   border-radius: ${radii.small};
-  background-color: ${colors.surface};
+  background-color: ${colors.glass};
   color: ${colors.text};
   font-size: ${fontSizes.caption};
   svg {
@@ -614,20 +633,9 @@ const DayTabs = styled.div`
 `;
 
 const DayTab = styled.button`
-  display: inline-flex;
-  align-items: center;
+  ${chip}
   gap: ${space.sm};
-  min-height: ${sizes.touchTarget};
-  padding: 0 ${space.md};
-  border: 1px solid ${props => (props.$hasProblem ? colors.error : colors.border)};
-  border-radius: ${radii.pill};
-  background-color: ${colors.surface};
-  &[aria-pressed='true'] {
-    border-color: ${colors.primary};
-    background-color: ${colors.primary};
-    color: ${colors.onPrimary};
-    font-weight: ${fontWeights.medium};
-  }
+  border-color: ${props => (props.$hasProblem ? colors.error : colors.glassBorder)};
 `;
 
 const AddDay = styled(DayTab)`

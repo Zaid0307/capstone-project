@@ -37,7 +37,9 @@ export function sessionTitle(session, plansById, t) {
 // workout with status, numbers and plan versus actual per exercise and set.
 // With onDeleteWorkout every workout can be deleted (with undo); with
 // onAddWorkout a planned, untrained day up to today can be recorded as missed.
-export default function DayDetails({ day, plansById, onAddWorkout, onDeleteWorkout }) {
+// With onCatchUp(plan, day) a planned training of this week that is still open
+// (past, not trained, not skipped) can be caught up today (E108).
+export default function DayDetails({ day, plansById, onAddWorkout, onDeleteWorkout, onCatchUp }) {
   const { t, language } = useTranslation();
   const format = useFormat();
   const showUndo = useUndo();
@@ -79,6 +81,8 @@ export default function DayDetails({ day, plansById, onAddWorkout, onDeleteWorko
   const skippable = onAddWorkout && canRecord
     ? day.planned.filter(session => session.state !== 'done' && !session.skippedBy && planDayOf(session))
     : [];
+
+  const catchUps = onCatchUp ? day.planned.filter(session => session.state === 'open' && planDayOf(session)) : [];
 
   function handleSkip(note) {
     const session = skipping;
@@ -129,6 +133,11 @@ export default function DayDetails({ day, plansById, onAddWorkout, onDeleteWorko
       ))}
 
       <Actions>
+        {catchUps.map(session => (
+          <Button key={`catch-up-${session.planId}-${session.dayId}`} onClick={() => onCatchUp(plansById.get(session.planId), planDayOf(session))}>
+            {catchUps.length > 1 ? t('missed.catchUpNamed', { name: sessionTitle(session, plansById, t) }) : t('missed.catchUp')}
+          </Button>
+        ))}
         {skippable.map(session => (
           <Button key={`skip-${session.planId}-${session.dayId}`} $variant="secondary" onClick={() => setSkipping(session)}>
             <MdEventBusy aria-hidden="true" />
@@ -266,7 +275,7 @@ const Outcome = styled.span`
   gap: ${space.xs};
   svg {
     flex-shrink: 0;
-    color: ${colors.primary};
+    color: ${colors.link};
   }
 `;
 

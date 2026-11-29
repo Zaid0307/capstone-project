@@ -2,7 +2,7 @@ import { Component, useState } from 'react';
 import styled from 'styled-components';
 import Button from '../components/ui/Button';
 import { useTranslation } from '../i18n/LanguageContext';
-import { colors, fontSizes, radii, space } from '../styles/tokens';
+import { colors, fontSizes, fonts, radii, space } from '../styles/tokens';
 
 // Catches errors while rendering the app and shows a friendly page instead of a
 // blank screen. Nothing is sent anywhere; the error text can be copied by hand.
@@ -110,7 +110,7 @@ const Details = styled.textarea`
   padding: ${space.sm};
   border: 1px solid ${colors.border};
   border-radius: ${radii.small};
-  font-family: ui-monospace, monospace;
+  font-family: ${fonts.mono};
   font-size: ${fontSizes.caption};
   color: ${colors.text};
   background-color: ${colors.surface};

@@ -2,16 +2,18 @@ import { addDays, asDateKey, mondayOf, weekKeyOf, weekMondays } from './dates';
 import { isPlanActive, planSchedule } from './adherence';
 import { dayWeekdays, entryCountsForMuscleLoad } from '../workoutPlan';
 import { countsAsTraining } from '../workoutLog';
+import { countsForWeek } from './activity';
 
 // Workouts per week and the weekly streak (docs/ux/03-analysen-und-architektur.md, 3.5).
-// Only workouts with at least one done set count (countsAsTraining); skipped,
-// empty or just started ones never do. There is no daily streak on
+// Only workouts with at least one done set count (countsAsTraining), and other
+// trainings such as an imported run (countsForWeek, E139); skipped, empty or just
+// started ones never do. There is no daily streak on
 // purpose: rest days are part of strength training.
 
 const countByWeek = workouts => {
   const counts = new Map();
   for (const workout of workouts) {
-    if (!countsAsTraining(workout)) continue;
+    if (!countsForWeek(workout)) continue;
     const week = weekKeyOf(workout.date);
     counts.set(week, (counts.get(week) ?? 0) + 1);
   }
@@ -71,7 +73,7 @@ export function longestWeekStreak(workouts, weeklyTarget, today) {
   const target = Math.max(1, weeklyTarget);
   const counts = countByWeek(workouts);
   const todayKey = asDateKey(today);
-  const dates = workouts.filter(workout => countsAsTraining(workout) && workout.date <= todayKey).map(workout => workout.date);
+  const dates = workouts.filter(workout => countsForWeek(workout) && workout.date <= todayKey).map(workout => workout.date);
   if (!dates.length) return 0;
   let longest = 0;
   let run = 0;

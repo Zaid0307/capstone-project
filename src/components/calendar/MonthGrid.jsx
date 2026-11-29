@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import styled from 'styled-components';
 import { useTranslation } from '../../i18n/LanguageContext';
-import { colors, fontSizes, fontWeights, radii, sizes, space } from '../../styles/tokens';
+import { colors, fontSizes, fontWeights, sizes, space } from '../../styles/tokens';
 import { WEEKDAYS } from '../../utils/workoutPlan';
 import { addDays, lastDayOfMonth, mondayOf, shiftMonth } from '../../utils/analysis';
 import StatusIcon from './StatusIcon';
@@ -81,6 +81,7 @@ export default function MonthGrid({ weeks, focusDate, selectedDate, onSelect, la
                   $inMonth={day.inMonth}
                   $isToday={day.isToday}
                   $isSelected={day.date === selectedDate}
+                  $isTrained={['onPlan', 'deviated', 'other'].includes(day.status)}
                   onClick={() => onSelect(day.date)}
                   onKeyDown={event => handleKeyDown(event, day.date)}
                 >
@@ -106,16 +107,19 @@ const Grid = styled.table`
   border-collapse: separate;
   border-spacing: 2px;
   th {
-    padding-bottom: ${space.xs};
+    padding-bottom: ${space.sm};
     color: ${colors.textMuted};
     font-size: ${fontSizes.caption};
-    font-weight: ${fontWeights.medium};
+    font-weight: ${fontWeights.bold};
   }
   td {
     padding: 0;
   }
 `;
 
+// Figma V7 18-295: no cell backgrounds; days with a training get a soft round
+// tint, the chosen day an edge in the link colour, today a dark edge. Days of
+// the neighbouring months are faint.
 const DayButton = styled.button`
   display: flex;
   flex-direction: column;
@@ -125,11 +129,13 @@ const DayButton = styled.button`
   min-width: 0;
   min-height: ${sizes.touchTarget};
   padding: ${space.xs} 0;
-  border: 2px solid ${props => (props.$isToday ? colors.text : 'transparent')};
-  border-radius: ${radii.small};
-  background-color: ${props => (props.$isSelected ? colors.highlight : props.$inMonth ? colors.surface : colors.background)};
+  border: 2px solid
+    ${props => (props.$isSelected ? colors.link : props.$isToday ? colors.text : 'transparent')};
+  border-radius: 22px;
+  background-color: ${props => (props.$isTrained ? colors.highlight : 'transparent')};
   color: ${props => (props.$inMonth ? colors.text : colors.textMuted)};
-  font-weight: ${props => (props.$isSelected ? fontWeights.bold : fontWeights.regular)};
+  font-weight: ${fontWeights.bold};
+  opacity: ${props => (props.$inMonth ? 1 : 0.5)};
   outline-offset: 1px;
   &:hover {
     background-color: ${colors.surfaceMuted};
@@ -143,9 +149,9 @@ const DayNumber = styled.span`
 const Symbol = styled.span`
   display: inline-flex;
   align-items: center;
-  min-height: 1.25rem;
-  color: ${colors.primary};
-  font-size: 1.25rem;
+  min-height: 1rem;
+  color: ${colors.link};
+  font-size: 1rem;
 `;
 
 const Count = styled.span`

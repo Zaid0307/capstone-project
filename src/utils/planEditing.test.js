@@ -56,20 +56,25 @@ describe('supersets', () => {
   }
   const entriesOf = (plan, dayId) => plan.days.find(day => day.id === dayId).entries;
 
-  it('couples up to three exercises; only the last one rests', () => {
-    const { plan, dayId, ids } = threeExercises();
+  it('couples up to five exercises (a circuit); only the last one rests', () => {
+    let { plan, dayId, ids } = threeExercises();
+    for (const exerciseId of ['goblet_squat', 'push_up']) {
+      const extra = { ...createEntry({ exerciseId }), restSeconds: 90 };
+      plan = addEntry(plan, dayId, extra);
+      ids = [...ids, extra.id];
+    }
     const two = linkWithNext(plan, dayId, ids[0]);
     let entries = entriesOf(two, dayId);
     expect(entries[0].groupId).toBeTruthy();
     expect(entries[1].groupId).toBe(entries[0].groupId);
-    expect(entries.map(entry => entry.restSeconds)).toEqual([0, 90, 90, 90]);
+    expect(entries.map(entry => entry.restSeconds)).toEqual([0, 90, 90, 90, 90, 90]);
 
-    const three = linkWithNext(two, dayId, ids[1]);
-    entries = entriesOf(three, dayId);
-    expect(entries[2].groupId).toBe(entries[0].groupId);
-    expect(entries.map(entry => entry.restSeconds)).toEqual([0, 0, 90, 90]);
-    // A fourth one is too many.
-    expect(linkWithNext(three, dayId, ids[2])).toEqual(three);
+    const five = [1, 2, 3].reduce((current, index) => linkWithNext(current, dayId, ids[index]), two);
+    entries = entriesOf(five, dayId);
+    expect(entries.slice(0, 5).every(entry => entry.groupId === entries[0].groupId)).toBe(true);
+    expect(entries.map(entry => entry.restSeconds)).toEqual([0, 0, 0, 0, 90, 90]);
+    // A sixth one is too many.
+    expect(linkWithNext(five, dayId, ids[4])).toEqual(five);
   });
 
   it('splits a superset back into single exercises with the shared rest', () => {
@@ -126,7 +131,7 @@ describe('plan editing', () => {
       const result = duplicateDay(plan, a, 'A (copy)');
 
       expect(result.plan.days.map(day => day.id)).toEqual([a, result.day.id, b]);
-      expect(result.day).toMatchObject({ name: 'A (copy)', weekday: null });
+      expect(result.day).toMatchObject({ name: 'A (copy)', weekdays: [] });
       expect(result.day.entries.map(item => item.exerciseId)).toEqual(['barbell_squat', 'barbell_bench_press']);
       expect(entryIds(result.plan, result.day.id)).not.toEqual(entryIds(plan, a));
     });
@@ -135,7 +140,7 @@ describe('plan editing', () => {
       const { plan } = planWithDays();
       const rotation = setScheduleType(plan, 'rotation');
       expect(rotation.schedule.type).toBe('rotation');
-      expect(rotation.days[0].weekday).toBe('monday');
+      expect(rotation.days[0].weekdays).toEqual(['monday']);
     });
   });
 

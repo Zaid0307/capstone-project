@@ -1,11 +1,10 @@
 import { Link } from 'react-router-dom';
 import styled from 'styled-components';
-import { BiBody } from 'react-icons/bi';
 import { MdArrowDownward, MdArrowUpward, MdRemove, MdStar } from 'react-icons/md';
 import { useTranslation } from '../../i18n/LanguageContext';
-import { colors, fontSizes, radii, space } from '../../styles/tokens';
+import { colors, space } from '../../styles/tokens';
 import { MUSCLE_GROUP_NAMES } from '../../data/muscleGroups';
-import { compareValues, loadLevel } from '../../utils/analysis';
+import { compareValues } from '../../utils/analysis';
 import BulletBars from './BulletBars';
 import ChartCard from './ChartCard';
 import ColumnChart from './ColumnChart';
@@ -192,43 +191,6 @@ export function SeriesCard({ title, series, format: formatValue, valueName, refe
   );
 }
 
-// 4 – Muscle figure placeholder with the full list of groups (4.9).
-export function MuscleCard({ groupSets, customSets, emptyText }) {
-  const { t } = useTranslation();
-  const format = useFormat();
-  const customTotal = Object.values(customSets).reduce((total, sets) => total + sets, 0);
-  return (
-    <Card aria-labelledby="muscleTitle">
-      <CardTitle id="muscleTitle">{t('analysis.muscleMap.title')}</CardTitle>
-      <Figure>
-        <BiBody aria-hidden="true" />
-        <span>{t('analysis.muscleMap.placeholder')}</span>
-      </Figure>
-      {emptyText ? (
-        <p>{emptyText}</p>
-      ) : (
-        <>
-          <GroupList>
-            {MUSCLE_GROUP_NAMES.map(group => {
-              const sets = groupSets[group] ?? 0;
-              return (
-                <div key={group}>
-                  <dt>{t(`muscle.${group}`)}</dt>
-                  <dd>
-                    {t('analysis.setsPerWeek', { value: format.number(sets) })} · {t(`analysis.level.${loadLevel(sets)}`)}
-                  </dd>
-                </div>
-              );
-            })}
-          </GroupList>
-          <Muted>{t('analysis.muscleMap.legend')}</Muted>
-          {customTotal > 0 && <Muted>{tCount(t, 'analysis.muscleMap.custom', customTotal)}</Muted>}
-        </>
-      )}
-    </Card>
-  );
-}
-
 // 5 – Effective sets per muscle group: actual per week, target of the plans, band 10–20.
 export function GroupSetsCard({ groupSets, plannedSets, emptyText, enoughWeeks }) {
   const { t } = useTranslation();
@@ -355,39 +317,7 @@ export function ExercisesCard({ exercises, emptyText }) {
 
 export const percentReference = format => ({ value: ON_PLAN_LINE, label: format.percent(ON_PLAN_LINE) });
 
-const Figure = styled.div`
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
-  gap: ${space.sm};
-  min-height: 10rem;
-  padding: ${space.md};
-  border-radius: ${radii.small};
-  background-color: ${colors.surfaceMuted};
-  color: ${colors.textMuted};
-  font-size: ${fontSizes.caption};
-  text-align: center;
-  svg {
-    font-size: 3rem;
-  }
-`;
 
-const GroupList = styled.dl`
-  display: grid;
-  gap: ${space.xs};
-  div {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    gap: ${space.xs} ${space.md};
-    padding: ${space.xs} 0;
-    border-bottom: 1px solid ${colors.surfaceMuted};
-  }
-  dd {
-    font-variant-numeric: tabular-nums;
-  }
-`;
 
 const Record = styled.li`
   display: flex;
@@ -396,7 +326,7 @@ const Record = styled.li`
   svg {
     flex-shrink: 0;
     margin-top: 0.2rem;
-    color: ${colors.primary};
+    color: ${colors.link};
   }
   span {
     min-width: 0;

@@ -1,15 +1,12 @@
 import styled from 'styled-components';
 import { BiDumbbell } from 'react-icons/bi';
-import {
-  colors,
-  fontSizes,
-  radii,
-  shadows,
-  space,
-} from '../../styles/tokens';
+import { Link } from 'react-router-dom';
+import { colors, fontSizes, fontWeights, radii, sizes, space } from '../../styles/tokens';
 import { useTranslation } from '../../i18n/LanguageContext';
+import { routes } from '../../routes';
 
-export default function ExerciseCard({ exercise, description = exercise.description }) {
+// `showDetails` adds a link to the exercise page (exercise overview).
+export default function ExerciseCard({ exercise, description = exercise.description, showDetails = false }) {
   const { t } = useTranslation();
 
   return (
@@ -25,6 +22,11 @@ export default function ExerciseCard({ exercise, description = exercise.descript
         <Title>{exercise.name}</Title>
       </Header>
       {description && <p>{description}</p>}
+      {showDetails && exercise.id && (
+        <DetailLink to={routes.exerciseDetail(exercise.id)} aria-label={t('exercisesPage.detailsOf', { name: exercise.name })}>
+          {t('exercisesPage.details')}
+        </DetailLink>
+      )}
     </Card>
   );
 }
@@ -35,9 +37,18 @@ const Card = styled.article`
   gap: ${space.md};
   min-width: 0;
   padding: ${space.lg};
+  border: 1px solid ${colors.line};
   border-radius: ${radii.large};
   background-color: ${colors.surface};
-  box-shadow: ${shadows.card};
+`;
+
+const DetailLink = styled(Link)`
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: center;
+  min-height: ${sizes.touchTarget};
+  color: ${colors.link};
+  font-weight: ${fontWeights.bold};
 `;
 
 const Header = styled.div`

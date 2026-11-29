@@ -1,10 +1,15 @@
 import styled from 'styled-components';
 import PageLayout from '../components/layout/PageLayout';
 import { FormCard } from '../components/planEditor/formStyles';
-import PageTitle from '../components/ui/PageTitle';
+import PageTitle, { PageSubtitle } from '../components/ui/PageTitle';
 import { PRIVACY_VERSION } from '../auth/AuthContext';
 import { useTranslation } from '../i18n/LanguageContext';
-import { colors, fontSizes, space } from '../styles/tokens';
+import { Link } from 'react-router-dom';
+import { colors, fontSizes, fontWeights, space } from '../styles/tokens';
+import PrimaryAction from '../components/ui/PrimaryAction';
+import ListRow from '../components/ui/ListRow';
+import { BottomActions } from '../components/planEditor/v5Styles';
+import { routes } from '../routes';
 
 // Privacy notice for the test phase. Written by the development team, not legal
 // advice. The app is a private, non-commercial project for friends and family
@@ -32,6 +37,9 @@ const SECTIONS = {
   ],
 };
 
+// Look of Figma V7 (18-677): rows to the training data, the account with the
+// export and the appearance; the notice itself as a glass card; at the bottom
+// the way to the settings and to the account. No names or e-mail addresses.
 export default function PrivacyPage() {
   const { t, language } = useTranslation();
   const sections = SECTIONS[language] ?? SECTIONS.en;
@@ -39,18 +47,53 @@ export default function PrivacyPage() {
   return (
     <PageLayout>
       <PageTitle>{t('privacy.title')}</PageTitle>
-      <Muted>Version {PRIVACY_VERSION}</Muted>
-      <FormCard as="article">
+      <PageSubtitle>{t('privacyPage.subtitle')}</PageSubtitle>
+      <Rows aria-label={t('privacyPage.shortcuts')}>
+        <li>
+          <ListRow to={`${routes.settings}#data`} title={t('privacyPage.data')} description={t('privacyPage.dataText')} />
+        </li>
+        <li>
+          <ListRow to={routes.account} title={t('privacyPage.account')} description={t('privacyPage.accountText')} />
+        </li>
+        <li>
+          <ListRow
+            to={`${routes.settings}#appearance`}
+            title={t('privacyPage.appearance')}
+            description={t('privacyPage.appearanceText')}
+          />
+        </li>
+      </Rows>
+      <FormCard as="article" aria-labelledby="privacyNoticeTitle">
+        <NoticeTitle id="privacyNoticeTitle">{t('privacyPage.notice')}</NoticeTitle>
+        <Muted>Version {PRIVACY_VERSION}</Muted>
         {sections.map(([title, text]) => (
           <section key={title}>
-            <h2>{title}</h2>
+            <h3>{title}</h3>
             <p>{text}</p>
           </section>
         ))}
       </FormCard>
+      <BottomActions>
+        <PrimaryAction as={Link} to={routes.settings}>
+          {t('privacyPage.toSettings')}
+        </PrimaryAction>
+        <ListRow to={routes.account} title={t('privacyPage.toAccount')} description={t('privacyPage.accountText')} />
+      </BottomActions>
     </PageLayout>
   );
 }
+
+
+const Rows = styled.ul`
+  display: grid;
+  gap: ${space.md};
+  list-style: none;
+`;
+
+const NoticeTitle = styled.h2`
+  font-size: 1.5rem;
+  font-weight: ${fontWeights.bold};
+`;
 
 const Muted = styled.p`
   margin-bottom: ${space.sm};

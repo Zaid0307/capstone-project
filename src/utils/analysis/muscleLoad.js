@@ -3,6 +3,7 @@ import { MUSCLE_GROUP_NAMES } from '../../data/muscleGroups';
 import { libraryExercise } from '../workoutPlan';
 import { isCountable, isFirstRowOfSet } from './setRows';
 import { countsForMuscleLoad } from '../../data/exerciseLibrary';
+import { EFFECTIVE_SETS_TARGET, PRIMARY_SHARE, exerciseShares } from '../setShares';
 
 // Muscle contributions and effective sets (docs/ux/03-analysen-und-architektur.md, 3.3).
 //
@@ -14,19 +15,9 @@ import { countsForMuscleLoad } from '../../data/exerciseLibrary';
 // Own exercises without database id count 1 for their group (exercise.muscle) only.
 //
 // Muscle data is read at analysis time from the library, never stored in workouts.
+// The rule itself lives in utils/setShares.js (E135), shared with the plan editor.
 
-export const PRIMARY_SHARE = 1;
-export const SECONDARY_SHARE = 0.5;
-
-const ancestorsOf = id => {
-  const ancestors = [];
-  for (let parent = MUSCLES[id]?.parent; parent; parent = MUSCLES[parent]?.parent) ancestors.push(parent);
-  return ancestors;
-};
-
-const raise = (target, key, value) => {
-  if ((target[key] ?? 0) < value) target[key] = value;
-};
+export { PRIMARY_SHARE, SECONDARY_SHARE } from '../setShares';
 
 const EMPTY = Object.freeze({ leaves: {}, muscles: {}, groups: {}, custom: false });
 const cache = new Map();
@@ -45,17 +36,7 @@ export function muscleContributions(exerciseId, fallbackGroup = null) {
   let result = EMPTY;
   const exercise = exerciseId ? libraryExercise(exerciseId) : null;
   if (exercise) {
-    const leaves = {};
-    // Secondary first, so a muscle in both lists ends at 1.
-    for (const id of exercise.muscles.secondary.flatMap(resolveMuscleId)) raise(leaves, id, SECONDARY_SHARE);
-    for (const id of exercise.muscles.primary.flatMap(resolveMuscleId)) raise(leaves, id, PRIMARY_SHARE);
-    const muscles = {};
-    const groups = {};
-    for (const [id, share] of Object.entries(leaves)) {
-      for (const muscle of [id, ...ancestorsOf(id)]) raise(muscles, muscle, share);
-      raise(groups, MUSCLES[id].group, share);
-    }
-    result = { leaves, muscles, groups, custom: false };
+    result = { ...exerciseShares(exercise), custom: false };
   } else if (MUSCLE_GROUP_NAMES.includes(fallbackGroup)) {
     result = { leaves: {}, muscles: {}, groups: { [fallbackGroup]: PRIMARY_SHARE }, custom: true };
   }
@@ -148,7 +129,7 @@ export function pairEffectiveSets(rows, sides, { warmups = false } = {}) {
 export function loadLevel(setsPerWeek) {
   if (!(setsPerWeek > 0)) return 0;
   if (setsPerWeek < 4) return 1;
-  if (setsPerWeek < 10) return 2;
-  if (setsPerWeek <= 20) return 3;
+  if (setsPerWeek < EFFECTIVE_SETS_TARGET.min) return 2;
+  if (setsPerWeek <= EFFECTIVE_SETS_TARGET.max) return 3;
   return 4;
 }

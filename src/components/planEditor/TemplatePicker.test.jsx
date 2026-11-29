@@ -70,7 +70,7 @@ describe('TemplatePicker', () => {
     const plan = onChoose.mock.calls[0][0];
     expect(onChoose).toHaveBeenCalledTimes(1);
     expect(plan.template.id).toBe('hypertrophy_fullbody_3');
-    expect(plan.days.map(day => day.weekday)).toEqual(['monday', 'wednesday', 'friday']);
+    expect(plan.days.map(day => day.weekdays)).toEqual([['monday'], ['wednesday'], ['friday']]);
   });
 
   it('shows one preview at a time', async () => {

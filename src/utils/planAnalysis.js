@@ -2,6 +2,7 @@ import { countsForMuscleLoad } from '../data/exerciseLibrary';
 import * as muscleData from '../data/muscles';
 import { MUSCLE_GROUP_NAMES } from '../data/muscleGroups';
 import { entryCountsForMuscleLoad, libraryExercise, weeklyDayFactor, weeklySetsByMuscle } from './workoutPlan';
+import { EFFECTIVE_SETS_TARGET, exerciseShares } from './setShares';
 
 const { MUSCLES } = muscleData;
 // Older muscle ids that were split into heads or parts (if the data defines them).
@@ -9,7 +10,7 @@ const LEGACY_MUSCLE_IDS = muscleData.LEGACY_MUSCLE_IDS ?? {};
 
 // Rough guide from study summaries: about 10 or more working sets per muscle
 // group and week for muscle growth (docs/konzept-plaene-training-auswertung.md, 3.7).
-export const GUIDELINE_SETS = 10;
+export const GUIDELINE_SETS = EFFECTIVE_SETS_TARGET.min;
 const HIGH_SETS = 25;
 // A side counts as neglected when it gets less than half of its counterpart.
 const IMBALANCE_RATIO = 0.5;
@@ -60,11 +61,8 @@ export const BALANCE_PAIRS = [
   { id: 'lowerLeg', sides: [['tibialis_anterior', 'extensor_digitorum_longus'], ['triceps_surae']] },
 ];
 
-// Share of one set for a muscle: 1 for primary, 0.5 for secondary muscles.
-function muscleShare(exercise, id) {
-  if (exercise.muscles.primary.includes(id)) return 1;
-  return exercise.muscles.secondary.includes(id) ? 0.5 : 0;
-}
+// Share of one set for a muscle (any level): the rule of setShares.js (E135).
+const muscleShare = (exercise, id) => exerciseShares(exercise).muscles[id] ?? 0;
 
 // Library entries of the plan with their working sets per week.
 function weeklyEntries(plan) {
@@ -95,8 +93,8 @@ export function weeklySetsFor(plan, ids) {
 export function weeklySetsPerMuscle(plan) {
   const totals = {};
   for (const { exercise, sets } of weeklyEntries(plan)) {
-    for (const id of new Set([...exercise.muscles.primary, ...exercise.muscles.secondary])) {
-      totals[id] = (totals[id] ?? 0) + sets * muscleShare(exercise, id);
+    for (const [id, share] of Object.entries(exerciseShares(exercise).leaves)) {
+      totals[id] = (totals[id] ?? 0) + sets * share;
     }
   }
   return totals;

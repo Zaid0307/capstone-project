@@ -1,0 +1,92 @@
+import { screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { Route, Routes } from 'react-router-dom';
+import TodayPage from './TodayPage';
+import { UndoProvider } from '../components/ui/UndoProvider';
+import { renderWithProviders } from '../test-utils';
+
+// Friday of week 46; the plan trains on Monday and Wednesday.
+const NOW = new Date('2026-11-13T10:00:00');
+const plan = {
+  id: 'p1',
+  schemaVersion: 4,
+  nameOfWorkout: 'Push',
+  description: '',
+  schedule: { type: 'weekdays', startDate: '2026-11-01' },
+  days: [
+    { id: 'mon', name: 'Upper', weekday: 'monday', weekdays: ['monday'], entries: [] },
+    { id: 'wed', name: 'Lower', weekday: 'wednesday', weekdays: ['wednesday'], entries: [] },
+  ],
+};
+const monday = {
+  id: 'w1',
+  schemaVersion: 2,
+  date: '2026-11-09',
+  status: 'done',
+  plan: { planId: 'p1', planName: 'Push', dayId: 'mon', dayName: 'Upper', weekday: 'monday', weekdays: ['monday'] },
+  note: '',
+  exercises: [
+    {
+      id: 'e1',
+      exerciseId: null,
+      exercise: 'Bench',
+      muscle: 'chest',
+      plannedEntryId: null,
+      plannedWorkingSets: 0,
+      skipped: false,
+      restSeconds: null,
+      perSide: false,
+      sets: [{ id: 's1', type: 'working', planned: null, weight: 50, reps: 8, seconds: null, completedAt: '2026-11-09T10:00:00.000Z' }],
+    },
+  ],
+  startedAt: '2026-11-09T09:30:00.000Z',
+  finishedAt: '2026-11-09T10:15:00.000Z',
+  createdAt: '2026-11-09T09:30:00.000Z',
+  updatedAt: '2026-11-09T10:15:00.000Z',
+};
+
+function renderToday(workouts, onAddWorkout = vi.fn()) {
+  renderWithProviders(
+    <UndoProvider>
+      <Routes>
+        <Route path="/today" element={<TodayPage plans={[plan]} workouts={workouts} onAddWorkout={onAddWorkout} />} />
+        <Route path="/diary/:workoutId" element={<h1>Training page</h1>} />
+      </Routes>
+    </UndoProvider>,
+    { route: '/today' }
+  );
+  return onAddWorkout;
+}
+
+describe('TodayPage: missed trainings (E108)', () => {
+  beforeEach(() => vi.useFakeTimers({ toFake: ['Date'], now: NOW }));
+  afterEach(() => vi.useRealTimers());
+
+  it('catches up a missed training today as a moved training', async () => {
+    const onAddWorkout = renderToday([monday]);
+    const card = screen.getByRole('region', { name: 'Still open this week' });
+    expect(within(card).getByText('Lower')).toBeInTheDocument();
+    expect(within(card).getByText(/^Planned for Wednesday/)).toBeInTheDocument();
+
+    await userEvent.click(within(card).getByRole('button', { name: 'Catch up today' }));
+    const workout = onAddWorkout.mock.calls[0][0];
+    expect(workout).toMatchObject({ date: '2026-11-13', status: 'done', plan: { planId: 'p1', dayId: 'wed', weekdays: ['wednesday'] } });
+    expect(screen.getByRole('heading', { name: 'Training page' })).toBeInTheDocument();
+  });
+
+  it('marks a missed training as skipped on its planned day', async () => {
+    const onAddWorkout = renderToday([monday]);
+    const card = screen.getByRole('region', { name: 'Still open this week' });
+    await userEvent.click(within(card).getByRole('button', { name: 'Skip' }));
+    const dialog = screen.getByRole('dialog');
+    await userEvent.click(within(dialog).getAllByRole('button')[0]);
+    await userEvent.click(within(dialog).getByRole('button', { name: /skip|record|save/i }));
+    expect(onAddWorkout).toHaveBeenCalledWith(expect.objectContaining({ date: '2026-11-11', status: 'skipped', plan: expect.objectContaining({ dayId: 'wed' }) }));
+  });
+
+  it('shows nothing when every planned training is done or skipped', () => {
+    const skipped = { ...monday, id: 'w2', date: '2026-11-11', status: 'skipped', exercises: [], plan: { ...monday.plan, dayId: 'wed' } };
+    renderToday([monday, skipped]);
+    expect(screen.queryByRole('region', { name: 'Still open this week' })).not.toBeInTheDocument();
+  });
+});

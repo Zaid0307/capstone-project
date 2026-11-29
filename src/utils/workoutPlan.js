@@ -2,16 +2,16 @@ import { nanoid } from 'nanoid';
 import { MUSCLE_GROUP_NAMES } from '../data/muscleGroups';
 import { exerciseLibrary, preloadExerciseLibrary } from '../data/exerciseLibraryLoader';
 import LEGACY_EXERCISE_NAMES from '../data/legacyExerciseNames.json';
-import { MUSCLES, resolveMuscleId } from '../data/muscles';
+import { exerciseShares } from './setShares';
 
 // Plan model 4 (docs/konzept-plaene-training-auswertung.md, section 7.1):
 //
 // plan  { id, schemaVersion, nameOfWorkout, description, schedule, days, template?, hints? }
-// day   { id, name, weekdays, weekday | null, note?, entries } – entries in training order
+// day   { id, name, weekdays, note?, entries } – entries in training order
 //   weekdays: the weekdays the day is trained on, in week order (e.g. full body
-//   on Monday and Thursday). weekday mirrors weekdays[0] for the parts of the app
-//   that still read one weekday (today, diary, calendar, analysis); set both with
-//   withWeekdays.
+//   on Monday and Thursday). Read them with dayWeekdays (it also reads the one
+//   `weekday` of version 3 and the mirror early version 4 plans still carry) and
+//   set them with withWeekdays.
 // entry { id, exerciseId | null, exercise, muscle, note?, restSeconds | null, perSide?, groupId?, sets }
 //   perSide: done for one arm, leg or side at a time (logged left and right)
 //   groupId: entries next to each other with the same groupId form a superset (2–3
@@ -77,10 +77,9 @@ export function dayWeekdays(day) {
   return WEEKDAYS.filter(weekday => weekdays.includes(weekday));
 }
 
-// Sets the weekdays of a day and keeps the mirrored first weekday in step.
-export function withWeekdays(day, weekdays) {
-  const sorted = WEEKDAYS.filter(weekday => weekdays.includes(weekday));
-  return { ...day, weekdays: sorted, weekday: sorted[0] ?? null };
+// Sets the weekdays of a day (in week order) and drops the old single weekday.
+export function withWeekdays({ weekday: _weekday, ...day }, weekdays) {
+  return { ...day, weekdays: WEEKDAYS.filter(weekday => weekdays.includes(weekday)) };
 }
 
 // Title of a day: its weekdays on weekday plans ("Monday, Thursday"), else its name.
@@ -92,7 +91,8 @@ export function dayTitle(day, schedule, t) {
 
 // Supersets ---------------------------------------------------------------------
 
-export const MAX_SUPERSET_SIZE = 3;
+// Up to 5 exercises in a row: supersets (2), tri-sets (3) and circuits (4–5).
+export const MAX_SUPERSET_SIZE = 5;
 const SUPERSET_LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 
 // Superset label of each entry of a day, in the same order: e.g. 'A1', 'A2' for
@@ -404,22 +404,11 @@ export function entryCountsForMuscleLoad(entry) {
 
 // Share of one set per muscle group: 1 if a primary muscle of the group is
 // trained, 0.5 if only secondary ones are, the highest share per group (never
-// the sum). Same rule as muscleContributions in analysis/muscleLoad.js, kept
-// here so the plan model does not depend on the analysis modules.
+// the sum). The one rule for the whole app is in setShares.js (E135).
 // Own exercises without library data count fully for their chosen group.
 function groupSharesOf(entry) {
   const exercise = entry.exerciseId ? libraryExercise(entry.exerciseId) : null;
-  const shares = {};
-  const raise = (ids, share) => {
-    for (const id of ids.flatMap(resolveMuscleId)) {
-      const group = MUSCLES[id]?.group;
-      if (group && (shares[group] ?? 0) < share) shares[group] = share;
-    }
-  };
-  if (exercise) {
-    raise(exercise.muscles?.secondary ?? [], 0.5);
-    raise(exercise.muscles?.primary ?? [], 1);
-  }
+  const shares = exerciseShares(exercise).groups;
   if (Object.keys(shares).length > 0) return shares;
   const muscle = normalizeMuscle(entry.muscle ?? '');
   return { [PLAN_MUSCLES.includes(muscle) ? muscle : 'other']: 1 };

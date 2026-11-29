@@ -1,0 +1,74 @@
+import { screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import DiaryPage from './DiaryPage';
+import { UndoProvider } from '../components/ui/UndoProvider';
+import { renderWithProviders } from '../test-utils';
+
+// A finished free training on a day of 2026 (day of the year 1–45).
+function training(index) {
+  const date = new Date(Date.UTC(2026, 0, index)).toISOString().slice(0, 10);
+  return {
+    id: `w${index}`,
+    schemaVersion: 2,
+    date,
+    status: 'done',
+    plan: null,
+    note: '',
+    exercises: [
+      {
+        id: `e${index}`,
+        exerciseId: null,
+        exercise: 'Push-up',
+        muscle: 'chest',
+        plannedEntryId: null,
+        plannedWorkingSets: 0,
+        skipped: false,
+        restSeconds: null,
+        perSide: false,
+        sets: [{ id: `s${index}`, type: 'working', planned: null, weight: null, reps: 12, seconds: null, completedAt: `${date}T10:00:00.000Z` }],
+      },
+    ],
+    startedAt: `${date}T09:30:00.000Z`,
+    finishedAt: `${date}T10:15:00.000Z`,
+    createdAt: `${date}T09:30:00.000Z`,
+    updatedAt: `${date}T10:15:00.000Z`,
+  };
+}
+
+describe('DiaryPage', () => {
+  it('shows the latest 20 entries first and more on request', async () => {
+    const workouts = Array.from({ length: 45 }, (_, index) => training(index + 1));
+    renderWithProviders(
+      <UndoProvider>
+        <DiaryPage plans={[]} workouts={workouts} onAddWorkout={vi.fn()} onDeleteWorkout={vi.fn()} />
+      </UndoProvider>
+    );
+    expect(screen.getByRole('heading', { level: 1, name: 'Diary' })).toBeInTheDocument();
+    expect(screen.getByText('Your latest sessions')).toBeInTheDocument();
+    const entries = () => within(screen.getByRole('region', { name: 'Entries' })).getAllByRole('link', { name: 'Free training' });
+    expect(entries()).toHaveLength(20);
+    // Newest first; the row says how long it took.
+    expect(screen.getAllByText(/^Trained · .* · 45 min$/)).toHaveLength(20);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Show 20 more' }));
+    expect(entries()).toHaveLength(40);
+    await userEvent.click(screen.getByRole('button', { name: 'Show 5 more' }));
+    expect(entries()).toHaveLength(45);
+    expect(screen.queryByRole('button', { name: /^Show \d+ more$/ })).not.toBeInTheDocument();
+  });
+
+  it('marks entries with a new personal best (E107)', () => {
+    const withReps = (index, reps) => {
+      const item = training(index);
+      return { ...item, exercises: [{ ...item.exercises[0], sets: [{ ...item.exercises[0].sets[0], reps }] }] };
+    };
+    renderWithProviders(
+      <UndoProvider>
+        <DiaryPage plans={[]} workouts={[withReps(1, 12), withReps(2, 15), withReps(3, 14)]} onAddWorkout={vi.fn()} onDeleteWorkout={vi.fn()} />
+      </UndoProvider>
+    );
+    // Only the second training beat the earlier reps; the first only sets the start.
+    expect(screen.getAllByText(/1 personal best$/)).toHaveLength(1);
+    expect(screen.getByText(/^Trained · .* · 45 min · 1 personal best$/)).toBeInTheDocument();
+  });
+});

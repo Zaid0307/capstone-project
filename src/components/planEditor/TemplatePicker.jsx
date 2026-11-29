@@ -13,7 +13,8 @@ import {
   templateCategory,
   templateToPlan,
 } from '../../data/planTemplates';
-import { colors, fontSizes, fontWeights, radii, shadows, sizes, space } from '../../styles/tokens';
+import { colors, fontSizes, fontWeights, radii, space } from '../../styles/tokens';
+import { cardHeading, chip, glassSurface } from './v5Styles';
 import { useTranslation } from '../../i18n/LanguageContext';
 import { createStarterPlan, defaultDayName, suggestPlanName } from '../../utils/workoutPlan';
 
@@ -159,12 +160,12 @@ const Card = styled.section`
   gap: ${space.sm};
   padding: ${space.lg};
   border-radius: ${radii.large};
-  background-color: ${colors.surface};
-  box-shadow: ${shadows.card};
+  ${glassSurface}
   h2,
   h3,
   h4 {
     font-size: ${fontSizes.lead};
+    ${cardHeading}
   }
 `;
 
@@ -198,21 +199,7 @@ const Chips = styled.div`
 `;
 
 const Chip = styled.button`
-  display: inline-flex;
-  align-items: center;
-  gap: ${space.xs};
-  min-height: ${sizes.touchTarget};
-  padding: 0 ${space.md};
-  border: 1px solid ${colors.border};
-  border-radius: ${radii.pill};
-  background-color: ${colors.surface};
-  color: ${colors.text};
-  &[aria-pressed='true'] {
-    border-color: ${colors.primary};
-    background-color: ${colors.primary};
-    color: ${colors.onPrimary};
-    font-weight: ${fontWeights.medium};
-  }
+  ${chip}
 `;
 
 const ChipCount = styled.span`

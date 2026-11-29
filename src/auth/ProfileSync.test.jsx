@@ -2,9 +2,10 @@ import { fireEvent, render, waitFor } from '@testing-library/react';
 import { AuthProvider } from './AuthContext';
 import ProfileSync from './ProfileSync';
 import { LanguageProvider, useTranslation } from '../i18n/LanguageContext';
+import { DEFAULT_ACCENT, DEFAULT_THEME } from '../styles/themes';
 
 // A stand-in for Supabase with one profile row; records every update.
-function fakeClient(row, { session = { user: { id: 'u1', email: 'a@example.com' } } } = {}) {
+function fakeClient(row, { session = { user: { id: 'u1', email: 'a@example.com' } }, appearanceColumns = true } = {}) {
   const client = {
     row: { ...row },
     updates: [],
@@ -15,9 +16,14 @@ function fakeClient(row, { session = { user: { id: 'u1', email: 'a@example.com' 
     from(table) {
       expect(table).toBe('profiles');
       return {
-        select: () => ({
+        select: columns => ({
           eq: (column, id) => ({
-            single: () => Promise.resolve({ data: { ...client.row, id }, error: null }),
+            single: () =>
+              Promise.resolve(
+                columns.includes('theme') && !appearanceColumns
+                  ? { data: null, error: { message: 'column profiles.theme does not exist' } }
+                  : { data: { ...client.row, id }, error: null }
+              ),
           }),
         }),
         update: changes => ({
@@ -61,6 +67,25 @@ const readFigure = () => JSON.parse(window.localStorage.getItem('figure'));
 describe('ProfileSync', () => {
   beforeEach(() => window.localStorage.clear());
 
+  it('takes over the display name from the account', async () => {
+    const client = fakeClient({ language: 'en', figure: 'male', display_name: 'Alex', created_at: 't0', updated_at: 't1' });
+    renderSync(client);
+    await waitFor(() => expect(JSON.parse(window.localStorage.getItem('displayName'))).toBe('Alex'));
+  });
+
+  it('takes over theme and accent from the account', async () => {
+    const client = fakeClient({ language: 'en', figure: 'male', theme: 'white', accent: '#FF00AA', created_at: 't0', updated_at: 't1' });
+    renderSync(client);
+    await waitFor(() => expect(JSON.parse(window.localStorage.getItem('theme'))).toBe('white'));
+    expect(JSON.parse(window.localStorage.getItem('accent'))).toBe('#FF00AA');
+  });
+
+  it('keeps syncing language and figure while the theme columns are missing', async () => {
+    const client = fakeClient({ language: 'de', figure: null, created_at: 't0', updated_at: 't0' }, { appearanceColumns: false });
+    renderSync(client);
+    await waitFor(() => expect(client.updates).toEqual([{ id: 'u1', language: 'en', figure: 'male', display_name: null }]));
+  });
+
   it('takes over the settings stored in the account on sign-in', async () => {
     const client = fakeClient({ language: 'de', figure: 'female', created_at: 't0', updated_at: 't1' });
     const { getByTestId } = renderSync(client);
@@ -74,12 +99,17 @@ describe('ProfileSync', () => {
     const client = fakeClient({ language: 'de', figure: null, created_at: 't0', updated_at: 't0' });
     const { getByTestId, getByRole } = renderSync(client);
 
-    await waitFor(() => expect(client.updates).toEqual([{ id: 'u1', language: 'en', figure: 'male' }]));
+    await waitFor(() =>
+      expect(client.updates).toEqual([
+        { id: 'u1', language: 'en', figure: 'male', display_name: null },
+        { id: 'u1', theme: DEFAULT_THEME, accent: DEFAULT_ACCENT },
+      ])
+    );
     expect(getByTestId('language')).toHaveTextContent('en');
 
     fireEvent.click(getByRole('button', { name: 'German' }));
-    await waitFor(() => expect(client.updates).toHaveLength(2));
-    expect(client.updates[1]).toEqual({ id: 'u1', language: 'de', figure: 'male' });
+    await waitFor(() => expect(client.updates).toHaveLength(4));
+    expect(client.updates[2]).toEqual({ id: 'u1', language: 'de', figure: 'male', display_name: null });
   });
 
   it('leaves the settings on this device alone without an account', async () => {

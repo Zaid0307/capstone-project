@@ -6,8 +6,10 @@ import PageLayout from '../components/layout/PageLayout';
 import Button from '../components/ui/Button';
 import Message from '../components/ui/Message';
 import PageTitle from '../components/ui/PageTitle';
+import ListRow from '../components/ui/ListRow';
+import Metric, { MetricGrid } from '../components/ui/Metric';
 import { useTranslation } from '../i18n/LanguageContext';
-import { colors, sizes, space } from '../styles/tokens';
+import { colors, fontWeights, sizes, space } from '../styles/tokens';
 import { MUSCLES } from '../data/muscles';
 import {
   defaultFilters,
@@ -37,8 +39,9 @@ import FilterBar from '../components/analysis/FilterBar';
 import LineChart, { yDomain } from '../components/analysis/LineChart';
 import { planChoices } from '../components/analysis/PlanChips';
 import { byDate } from '../components/analysis/dashboardData';
+import { recordValueText, trainingRecords } from '../components/workout/workoutRecords';
 import { exerciseNameOf, paths, useFormat, workoutTitle } from '../components/analysis/format';
-import { Card, CardTitle, Muted, PlainList, Segmented, Stats } from '../components/analysis/styles';
+import { Card, CardTitle, Muted, PlainList, Segmented } from '../components/analysis/styles';
 
 const KG_METRICS = ['e1rm', 'weight', 'volume'];
 const LINE_METRICS = ['e1rm', 'weight', 'seconds'];
@@ -144,7 +147,22 @@ export default function ExerciseAnalysisPage({ plans = [], workouts = [], today:
     records.filter(record => record.type === (metric === 'weight' ? 'heaviestWeight' : metric === 'e1rm' ? 'bestE1rm' : metric === 'seconds' ? 'longestHold' : 'mostReps'))
       .map(record => `${record.workoutId}|${record.side}`)
   );
-  const recordWorkouts = new Set(records.map(record => record.workoutId));
+  // Personal bests per session for the session list (E107), with what was beaten.
+  const bestsByWorkout = new Map();
+  for (const record of trainingRecords(exerciseRows)) {
+    bestsByWorkout.set(record.workoutId, [...(bestsByWorkout.get(record.workoutId) ?? []), record]);
+  }
+  const bestsText = items =>
+    items
+      .map(record =>
+        [
+          t(`records.type.${record.type}`),
+          record.side ? ` (${t(`analysis.side.${record.side}`)})` : '',
+          ' ',
+          recordValueText(record, record.value, { t, language }),
+        ].join('')
+      )
+      .join(' · ');
 
   // Chart data
   const series = sides.map(side => ({
@@ -226,7 +244,7 @@ export default function ExerciseAnalysisPage({ plans = [], workouts = [], today:
   const repsWithRecords = [...new Set(setRecords.map(record => record.reps))].sort((a, b) => a - b);
 
   return (
-    <PageLayout>
+    <PageLayout isWide>
       {header}
       <FilterBar
         filters={filters}
@@ -237,158 +255,175 @@ export default function ExerciseAnalysisPage({ plans = [], workouts = [], today:
         rangeText={t('analysis.rangeText', { from: format.date(range.from), to: format.date(range.to) })}
       />
 
-      <Card aria-labelledby="exerciseKpiTitle">
-        <CardTitle id="exerciseKpiTitle">{t('analysis.kpi.title')}</CardTitle>
-        {sessions.length === 0 ? (
-          <p>{t('analysis.exercise.noneInRange')}</p>
-        ) : (
-          <Stats>
-            {hasWeight && (
-              <>
-                <div>
-                  <dt>{t('analysis.metric.bestE1rm')}</dt>
-                  <dd>{bySide(items => maxOf(items, 'e1rm'), 'e1rm')}</dd>
-                </div>
-                <div>
-                  <dt>{t('analysis.metric.heaviest')}</dt>
-                  <dd>{bySide(items => maxOf(items, 'weight'), 'weight')}</dd>
-                </div>
-              </>
-            )}
-            {!hasWeight && (
-              <div>
-                <dt>{t(onlySeconds ? 'analysis.metric.longestHold' : 'analysis.metric.mostReps')}</dt>
-                <dd>{bySide(items => maxOf(items, onlySeconds ? 'seconds' : 'reps'), onlySeconds ? 'seconds' : 'reps')}</dd>
-              </div>
-            )}
-            <div>
-              <dt>{t('analysis.exercise.sessions')}</dt>
-              <dd>{format.number(workoutIds.size, 0)}</dd>
-            </div>
-            {hasWeight && (
-              <div>
-                <dt>{t('analysis.exercise.change')}</dt>
-                <dd>
-                  {sides
-                    .map((side, index) => {
-                      const change = e1rmChange[index];
-                      const text = change ? `${change.difference >= 0 ? '+' : '−'}${format.kg(roundToHalf(Math.abs(change.difference)))}` : '–';
-                      return perSide ? `${t(`analysis.sideShort.${side}`)} ${text}` : text;
-                    })
-                    .join(' · ')}
-                </dd>
-              </div>
-            )}
-          </Stats>
-        )}
-      </Card>
-
-      <ChartCard
-        title={chartTitle}
-        summary={summary}
-        renderChart={
-          enoughPoints && !(metric === 'e1rm' && lineValues.length === 0)
-            ? ids =>
-                isLine ? (
+      <Columns>
+        <Column>
+          <Card aria-labelledby="exerciseKpiTitle">
+            <CardTitle id="exerciseKpiTitle">{t('analysis.kpi.title')}</CardTitle>
+            {sessions.length === 0 ? (
+              <p>{t('analysis.exercise.noneInRange')}</p>
+            ) : (
+              <MetricGrid>
+                {hasWeight && (
                   <>
-                    <LineChart series={series} formatValue={value => format.number(value)} formatDate={format.date} {...ids} />
-                    {metric !== 'seconds' && <Muted>{t('analysis.exercise.axisFrom', { value: format.kg(roundToHalf(yDomain(lineValues)[0])) })}</Muted>}
+                    <Metric value={bySide(items => maxOf(items, 'e1rm'), 'e1rm')} unit={t('analysis.metric.bestE1rm')} />
+                    <Metric value={bySide(items => maxOf(items, 'weight'), 'weight')} unit={t('analysis.metric.heaviest')} />
                   </>
-                ) : (
-                  <ColumnChart
-                    data={perWorkout.map(item => ({ key: item.key, label: format.date(item.date), value: item.value, valueLabel: format.number(item.value, 0) }))}
-                    showValues={perWorkout.length <= 8}
-                    {...ids}
-                  />
-                )
-            : null
-        }
-        table={
-          <DataTable
-            caption={chartTitle}
-            columns={[t('analysis.exercise.date'), ...(isLine ? series.map(item => item.label) : [metricName])]}
-            rows={tableRows}
-          />
-        }
-        footer={
-          <>
-            {isLine && pointCount > 0 && <Muted>{t(perSide ? 'analysis.exercise.legend' : 'analysis.exercise.legendSingle')}</Muted>}
-            {chartNote && <Muted>{chartNote}</Muted>}
-          </>
-        }
-      >
-        {metrics.length > 1 && (
-          <Segmented role="group" aria-label={t('analysis.exercise.metric')}>
-            {metrics.map(item => (
-              <button key={item} type="button" aria-pressed={item === metric} onClick={() => setChosenMetric(item)}>
-                {t(`analysis.metric.${item}`)}
-              </button>
-            ))}
-          </Segmented>
-        )}
-        {!enoughPoints && <p>{t('analysis.lowData.twoSessions')}</p>}
-      </ChartCard>
-
-      <Card aria-labelledby="exerciseBestsTitle">
-        <CardTitle id="exerciseBestsTitle">{t('analysis.exercise.bests')}</CardTitle>
-        <PlainList>
-          {bests.map(best => (
-            <li key={`${best.type}-${best.side}`}>
-              {t(`analysis.record.${best.type}`)}
-              {best.side ? ` (${t(`analysis.side.${best.side}`)})` : ''}: <strong>{showValue(best.value, best.type === 'longestHold' ? 'seconds' : best.type === 'mostReps' ? 'reps' : best.type === 'bestE1rm' ? 'e1rm' : 'weight')}</strong> ·{' '}
-              {format.dateMedium(best.date)}
-            </li>
-          ))}
-        </PlainList>
-        {repsWithRecords.length > 0 && (
-          <DataTable
-            caption={t('analysis.exercise.repRecords')}
-            columns={[t('analysis.exercise.reps'), ...sides.map(side => (side ? t(`analysis.side.${side}`) : t('analysis.exercise.heaviest')))]}
-            rows={repsWithRecords.map(reps => ({
-              key: reps,
-              cells: [
-                format.number(reps, 0),
-                ...sides.map(side => {
-                  const record = setRecords.find(item => item.reps === reps && item.side === side);
-                  return record ? `${format.kg(record.weight)} (${format.date(record.date)})` : '–';
-                }),
-              ],
-            }))}
-          />
-        )}
-      </Card>
-
-      <Card aria-labelledby="exerciseSessionsTitle">
-        <CardTitle id="exerciseSessionsTitle">{t('analysis.exercise.sessionList')}</CardTitle>
-        {sessionList.length === 0 ? (
-          <p>{t('analysis.exercise.noneInRange')}</p>
-        ) : (
-          <PlainList>
-            {sessionList.map(({ workout, exercises }) => (
-              <Session key={workout.id}>
-                <Link to={paths.workout(workout.id)}>
-                  {format.dateMedium(workout.date)} · {workoutTitle(workout, t)}
-                </Link>
-                {exercises.map(exercise => (
-                  <span key={exercise.id}>
-                    {setsText(exercise)}
-                    {targetText(exercise) && <Muted as="span"> · {t('analysis.exercise.target', { target: targetText(exercise) })}</Muted>}
-                  </span>
-                ))}
-                {recordWorkouts.has(workout.id) && (
-                  <RecordTag>
-                    <MdStar aria-hidden="true" />
-                    {t('analysis.exercise.record')}
-                  </RecordTag>
                 )}
-              </Session>
-            ))}
-          </PlainList>
-        )}
-      </Card>
+                {!hasWeight && (
+                  <Metric
+                    value={bySide(items => maxOf(items, onlySeconds ? 'seconds' : 'reps'), onlySeconds ? 'seconds' : 'reps')}
+                    unit={t(onlySeconds ? 'analysis.metric.longestHold' : 'analysis.metric.mostReps')}
+                  />
+                )}
+                <Metric value={format.number(workoutIds.size, 0)} unit={t('analysis.exercise.sessions')} />
+                {hasWeight && (
+                  <Metric
+                    value={sides
+                      .map((side, index) => {
+                        const change = e1rmChange[index];
+                        const text = change ? `${change.difference >= 0 ? '+' : '−'}${format.kg(roundToHalf(Math.abs(change.difference)))}` : '–';
+                        return perSide ? `${t(`analysis.sideShort.${side}`)} ${text}` : text;
+                      })
+                      .join(' · ')}
+                    unit={t('analysis.exercise.change')}
+                  />
+                )}
+              </MetricGrid>
+            )}
+          </Card>
+
+          <ChartCard
+            title={chartTitle}
+            summary={summary}
+            renderChart={
+              enoughPoints && !(metric === 'e1rm' && lineValues.length === 0)
+                ? ids =>
+                    isLine ? (
+                      <>
+                        <LineChart series={series} formatValue={value => format.number(value)} formatDate={format.date} {...ids} />
+                        {metric !== 'seconds' && <Muted>{t('analysis.exercise.axisFrom', { value: format.kg(roundToHalf(yDomain(lineValues)[0])) })}</Muted>}
+                      </>
+                    ) : (
+                      <ColumnChart
+                        data={perWorkout.map(item => ({ key: item.key, label: format.date(item.date), value: item.value, valueLabel: format.number(item.value, 0) }))}
+                        showValues={perWorkout.length <= 8}
+                        {...ids}
+                      />
+                    )
+                : null
+            }
+            table={
+              <DataTable
+                caption={chartTitle}
+                columns={[t('analysis.exercise.date'), ...(isLine ? series.map(item => item.label) : [metricName])]}
+                rows={tableRows}
+              />
+            }
+            footer={
+              <>
+                {isLine && pointCount > 0 && <Muted>{t(perSide ? 'analysis.exercise.legend' : 'analysis.exercise.legendSingle')}</Muted>}
+                {chartNote && <Muted>{chartNote}</Muted>}
+              </>
+            }
+          >
+            {metrics.length > 1 && (
+              <Segmented role="group" aria-label={t('analysis.exercise.metric')}>
+                {metrics.map(item => (
+                  <button key={item} type="button" aria-pressed={item === metric} onClick={() => setChosenMetric(item)}>
+                    {t(`analysis.metric.${item}`)}
+                  </button>
+                ))}
+              </Segmented>
+            )}
+            {!enoughPoints && <p>{t('analysis.lowData.twoSessions')}</p>}
+          </ChartCard>
+
+        </Column>
+        <Column>
+          <Card aria-labelledby="exerciseBestsTitle">
+            <CardTitle id="exerciseBestsTitle">{t('analysis.exercise.bests')}</CardTitle>
+            <PlainList>
+              {bests.map(best => (
+                <li key={`${best.type}-${best.side}`}>
+                  {t(`analysis.record.${best.type}`)}
+                  {best.side ? ` (${t(`analysis.side.${best.side}`)})` : ''}: <strong>{showValue(best.value, best.type === 'longestHold' ? 'seconds' : best.type === 'mostReps' ? 'reps' : best.type === 'bestE1rm' ? 'e1rm' : 'weight')}</strong> ·{' '}
+                  {format.dateMedium(best.date)}
+                </li>
+              ))}
+            </PlainList>
+            {repsWithRecords.length > 0 && (
+              <DataTable
+                caption={t('analysis.exercise.repRecords')}
+                columns={[t('analysis.exercise.reps'), ...sides.map(side => (side ? t(`analysis.side.${side}`) : t('analysis.exercise.heaviest')))]}
+                rows={repsWithRecords.map(reps => ({
+                  key: reps,
+                  cells: [
+                    format.number(reps, 0),
+                    ...sides.map(side => {
+                      const record = setRecords.find(item => item.reps === reps && item.side === side);
+                      return record ? `${format.kg(record.weight)} (${format.date(record.date)})` : '–';
+                    }),
+                  ],
+                }))}
+              />
+            )}
+          </Card>
+
+          <Card aria-labelledby="exerciseSessionsTitle">
+            <CardTitle id="exerciseSessionsTitle">{t('analysis.exercise.sessionList')}</CardTitle>
+            {sessionList.length === 0 ? (
+              <p>{t('analysis.exercise.noneInRange')}</p>
+            ) : (
+              <PlainList>
+                {sessionList.map(({ workout, exercises }) => (
+                  <Session key={workout.id}>
+                    <Link to={paths.workout(workout.id)}>
+                      {format.dateMedium(workout.date)} · {workoutTitle(workout, t)}
+                    </Link>
+                    {exercises.map(exercise => (
+                      <span key={exercise.id}>
+                        {setsText(exercise)}
+                        {targetText(exercise) && <Muted as="span"> · {t('analysis.exercise.target', { target: targetText(exercise) })}</Muted>}
+                      </span>
+                    ))}
+                    {bestsByWorkout.has(workout.id) && (
+                      <RecordTag>
+                        <MdStar aria-hidden="true" />
+                        {t('analysis.exercise.newBests', { records: bestsText(bestsByWorkout.get(workout.id)) })}
+                      </RecordTag>
+                    )}
+                  </Session>
+                ))}
+              </PlainList>
+            )}
+          </Card>
+
+        </Column>
+      </Columns>
+
+      <ListRow to={paths.analysis} title={t('analysis.muscleMap.toAnalysis')} description={t('analysis.exercise.toAnalysisText')} />
     </PageLayout>
   );
 }
+
+// Key numbers and history on the left, records and sessions on the right on
+// wide screens (mockup V7 #exercise-analysis); one column on phones.
+const Columns = styled.div`
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: ${space.lg};
+  @media (min-width: 960px) {
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+    align-items: start;
+  }
+`;
+
+const Column = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: ${space.lg};
+  min-width: 0;
+`;
 
 const BackLink = styled(Link)`
   display: inline-flex;
@@ -399,14 +434,21 @@ const BackLink = styled(Link)`
   color: ${colors.text};
 `;
 
+// One session as a V7 list row: date and plan day bold, the sets below.
 const Session = styled.li`
   display: flex;
   flex-direction: column;
   gap: ${space.xs};
   min-width: 0;
-  padding-bottom: ${space.sm};
-  border-bottom: 1px solid ${colors.surfaceMuted};
+  padding: 14px 18px;
+  border: 1px solid ${colors.line};
+  border-radius: 22px;
+  background-color: ${colors.glass};
   overflow-wrap: anywhere;
+  a {
+    color: ${colors.text};
+    font-weight: ${fontWeights.bold};
+  }
 `;
 
 const RecordTag = styled.span`
@@ -414,6 +456,6 @@ const RecordTag = styled.span`
   align-items: center;
   gap: ${space.xs};
   svg {
-    color: ${colors.primary};
+    color: ${colors.link};
   }
 `;

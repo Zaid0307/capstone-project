@@ -62,7 +62,7 @@ describe('ExerciseAnalysisPage', () => {
     expect(sessions[0]).toHaveTextContent('Strength · Day A');
     expect(within(card('Sessions')).getAllByText('77.5 × 10, 77.5 × 10, 77.5 × 6')).toHaveLength(1);
     expect(within(card('Sessions')).getAllByText(/target 3 × 8–12 · 60 kg/)).toHaveLength(8);
-    expect(within(card('Sessions')).getAllByText('Record')).toHaveLength(7);
+    expect(within(card('Sessions')).getAllByText(/^Personal best: /)).toHaveLength(7);
   });
 
   it('switches the metric and shows the numbers as a table', async () => {

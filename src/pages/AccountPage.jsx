@@ -2,7 +2,9 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import styled from 'styled-components';
 import PageLayout from '../components/layout/PageLayout';
-import { ErrorText, Field, FormCard, Input, Label } from '../components/planEditor/formStyles';
+import { ErrorText, Field, Input, Label } from '../components/planEditor/formStyles';
+import GlassCard from '../components/ui/GlassCard';
+import { glassCard } from '../components/ui/glass';
 import Button from '../components/ui/Button';
 import PageTitle from '../components/ui/PageTitle';
 import { MIN_PASSWORD_LENGTH, isGoogleSignInEnabled, useAuth } from '../auth/AuthContext';
@@ -26,9 +28,9 @@ export default function AccountPage() {
       <PageTitle>{t('account.title')}</PageTitle>
       <Muted>{t('account.testVersion')}</Muted>
       {!auth.isConfigured ? (
-        <FormCard>
+        <GlassCard>
           <p>{t('account.notConfigured')}</p>
-        </FormCard>
+        </GlassCard>
       ) : auth.isRecovering ? (
         <NewPasswordForm auth={auth} onDone={() => setPasswordChanged(true)} />
       ) : auth.user ? (
@@ -84,11 +86,13 @@ export function SignInForms({ auth, showGoogle = isGoogleSignInEnabled }) {
   };
 
   return (
-    <FormCard as="form" onSubmit={handleSubmit} aria-labelledby="accountFormTitle">
+    // Figma "Konto": every field is a card of its own, the main action is a
+    // full-width button below them.
+    <Form onSubmit={handleSubmit} aria-labelledby="accountFormTitle">
       <h2 id="accountFormTitle">{t(`account.${mode}Title`)}</h2>
-      <p>{t('account.freeVersion')}</p>
+      <Muted>{t('account.freeVersion')}</Muted>
       {message && <Notice role="status">{message}</Notice>}
-      <Field>
+      <FieldCard as={Field}>
         <Label htmlFor="accountEmail">{t('account.email')}</Label>
         <Input
           id="accountEmail"
@@ -98,9 +102,9 @@ export function SignInForms({ auth, showGoogle = isGoogleSignInEnabled }) {
           value={email}
           onChange={event => setEmail(event.target.value)}
         />
-      </Field>
+      </FieldCard>
       {mode !== 'reset' && (
-        <Field>
+        <FieldCard as={Field}>
           <Label htmlFor="accountPassword">{t('account.password')}</Label>
           <Input
             id="accountPassword"
@@ -113,7 +117,7 @@ export function SignInForms({ auth, showGoogle = isGoogleSignInEnabled }) {
             onChange={event => setPassword(event.target.value)}
           />
           {mode === 'signUp' && <Muted id="passwordHint">{t('account.passwordHint')}</Muted>}
-        </Field>
+        </FieldCard>
       )}
       {mode === 'signUp' && (
         <Consent>
@@ -124,11 +128,9 @@ export function SignInForms({ auth, showGoogle = isGoogleSignInEnabled }) {
         </Consent>
       )}
       {error && <ErrorText role="alert">{error}</ErrorText>}
-      <Actions>
-        <Button type="submit" disabled={isBusy || (mode === 'signUp' && !consent)}>
-          {t(mode === 'signIn' ? 'account.signIn' : mode === 'signUp' ? 'account.signUp' : 'account.sendReset')}
-        </Button>
-      </Actions>
+      <WideButton type="submit" disabled={isBusy || (mode === 'signUp' && !consent)}>
+        {t(mode === 'signIn' ? 'account.signIn' : mode === 'signUp' ? 'account.signUp' : 'account.sendReset')}
+      </WideButton>
       {showGoogle && mode !== 'reset' && <GoogleSignIn auth={auth} />}
       <Links>
         {mode !== 'signUp' && (
@@ -147,7 +149,7 @@ export function SignInForms({ auth, showGoogle = isGoogleSignInEnabled }) {
           </TextButton>
         )}
       </Links>
-    </FormCard>
+    </Form>
   );
 }
 
@@ -210,7 +212,7 @@ function NewPasswordForm({ auth, onDone }) {
   }
 
   return (
-    <FormCard as="form" onSubmit={handleSubmit} aria-labelledby="newPasswordTitle" noValidate>
+    <GlassCard as="form" onSubmit={handleSubmit} aria-labelledby="newPasswordTitle" noValidate>
       <h2 id="newPasswordTitle">{t('account.newPasswordTitle')}</h2>
       <p>{t('account.newPasswordIntro')}</p>
       <Field>
@@ -234,7 +236,7 @@ function NewPasswordForm({ auth, onDone }) {
           {t('account.savePassword')}
         </Button>
       </Actions>
-    </FormCard>
+    </GlassCard>
   );
 }
 
@@ -265,7 +267,7 @@ function SignedIn({ auth }) {
   }
 
   return (
-    <FormCard>
+    <GlassCard>
       <p>
         <strong>{t('account.signedInAs', { email: auth.user.email })}</strong>
       </p>
@@ -310,7 +312,7 @@ function SignedIn({ auth }) {
           </Actions>
         </Confirm>
       )}
-    </FormCard>
+    </GlassCard>
   );
 }
 
@@ -334,16 +336,27 @@ const Notice = styled.p`
   background-color: ${colors.highlight};
 `;
 
+// Privacy consent as a glass row card (V7): large checkbox, text, link.
 const Consent = styled.label`
   display: flex;
   align-items: flex-start;
-  gap: ${space.sm};
+  gap: ${space.md};
+  padding: 16px 18px;
+  border-radius: 22px;
+  ${glassCard}
+  color: ${colors.text};
+  font-size: 0.875rem;
+  cursor: pointer;
   input {
     flex-shrink: 0;
-    width: 1.25rem;
-    height: 1.25rem;
-    margin-top: 2px;
+    width: 22px;
+    height: 22px;
+    margin-top: 1px;
     accent-color: ${colors.primary};
+  }
+  a {
+    color: ${colors.link};
+    font-weight: 700;
   }
 `;
 
@@ -365,7 +378,7 @@ const TextButton = styled.button`
   padding: 0;
   border: none;
   background: none;
-  color: ${colors.primary};
+  color: ${colors.link};
   text-decoration: underline;
 `;
 
@@ -377,4 +390,24 @@ const Confirm = styled.div`
   border: 2px solid ${colors.error};
   border-radius: ${radii.small};
   background-color: ${colors.errorSurface};
+`;
+
+const Form = styled.form`
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  h2 {
+    font-size: 1.25rem;
+  }
+`;
+
+// A form field as its own card (Figma "Konto").
+const FieldCard = styled(GlassCard)`
+  gap: ${space.sm};
+  padding: ${space.lg};
+`;
+
+// Full-width buttons as at the bottom of every Figma screen.
+export const WideButton = styled(Button)`
+  width: 100%;
 `;

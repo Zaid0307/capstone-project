@@ -51,7 +51,7 @@ const Banner = styled.section`
   & > svg {
     flex-shrink: 0;
     margin-top: 2px;
-    color: ${colors.primary};
+    color: ${colors.link};
     font-size: 1.25rem;
   }
 `;

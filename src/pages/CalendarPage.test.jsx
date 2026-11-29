@@ -64,6 +64,9 @@ const day = name => within(grid()).getByRole('button', { name });
 describe('CalendarPage', () => {
   it('shows an empty month without data', () => {
     renderCalendar({ plans: [], workouts: [] });
+    // Empty state (E102): what the calendar will show and the first step.
+    expect(screen.getByText(/^No trainings and no plan yet\./)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Create a plan' })).toHaveAttribute('href', '/plans/new');
     expect(screen.getByRole('heading', { level: 2, name: 'November 2026' })).toBeInTheDocument();
     expect(within(grid()).getAllByRole('button')).toHaveLength(42);
     expect(day(/^Today, Friday, November 13, Rest day$/)).toHaveAttribute('aria-current', 'date');
@@ -223,6 +226,33 @@ describe('CalendarPage', () => {
     expect(within(details()).queryByRole('button', { name: 'Record as missed' })).not.toBeInTheDocument();
     expect(day(/November 12, Missed: Strength · Day B \(Reason: Ill: cold\)/)).toBeInTheDocument();
     await waitFor(() => expect(within(details()).getByRole('heading', { level: 3 })).toHaveFocus());
+  });
+
+  it('catches up an open planned day of this week today (E108)', async () => {
+    const onAddWorkout = vi.fn();
+    renderWithProviders(
+      <UndoProvider>
+        <Routes>
+          <Route
+            path="/calendar"
+            element={<CalendarPage plans={samplePlans()} workouts={sampleWorkouts()} today={TODAY} onAddWorkout={onAddWorkout} onDeleteWorkout={vi.fn()} />}
+          />
+          <Route path="/diary/:workoutId" element={<h1>Training page</h1>} />
+        </Routes>
+      </UndoProvider>,
+      { route: '/calendar?day=2026-11-12' }
+    );
+    const details = screen.getByRole('region', { name: 'Thursday, November 12' });
+    await userEvent.click(within(details).getByRole('button', { name: 'Catch up today' }));
+    expect(onAddWorkout).toHaveBeenCalledWith(expect.objectContaining({ date: TODAY, status: 'done', plan: expect.objectContaining({ planId: 'strength' }) }));
+    expect(screen.getByRole('heading', { name: 'Training page' })).toBeInTheDocument();
+  });
+
+  it('offers no catch-up for days that are done, missed or in the future', async () => {
+    renderEditable('/calendar?day=2026-11-14');
+    expect(screen.queryByRole('button', { name: 'Catch up today' })).not.toBeInTheDocument();
+    await userEvent.click(day(/November 5,/));
+    expect(screen.queryByRole('button', { name: 'Catch up today' })).not.toBeInTheDocument();
   });
 
   it('does not offer to record future or already recorded days as missed', async () => {

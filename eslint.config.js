@@ -28,4 +28,9 @@ export default [
     files: ['*.config.js', '.storybook/**'],
     languageOptions: { globals: { ...globals.node } },
   },
+  {
+    // Node scripts (e.g. scripts/navtest.mjs) run outside the browser.
+    files: ['scripts/**/*.{js,mjs}'],
+    languageOptions: { ecmaVersion: 'latest', sourceType: 'module', globals: { ...globals.node } },
+  },
 ];

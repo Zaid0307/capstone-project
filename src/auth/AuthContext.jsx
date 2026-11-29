@@ -95,17 +95,30 @@ export function AuthProvider({ client, initialRecovery = false, children }) {
         const result = await client.auth.signOut();
         if (result.error) check(await client.auth.signOut({ scope: 'local' }));
         clearAccountCopies(userId);
+        forgetLocalAvatar();
       },
       async deleteAccount() {
         const userId = session?.user?.id;
+        // The profile picture lives in Storage, which the database function does not reach.
+        await client.storage?.from('avatars').remove([`${userId}/avatar.jpg`]).catch(() => {});
         check(await client.rpc('delete_own_account'));
         await client.auth.signOut();
         clearAccountCopies(userId);
+        forgetLocalAvatar();
       },
     };
   }, [client, isReady, isRecovering, session]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+}
+
+// Profile picture and name on this device belong to the account that was signed in.
+function forgetLocalAvatar() {
+  ['avatar', 'displayName'].forEach(key => {
+    window.localStorage.removeItem(key);
+    // Tells useLocalStorage hooks in this tab about the change.
+    window.dispatchEvent(new StorageEvent('local-storage', { key }));
+  });
 }
 
 // The privacy consent is stored with its version, so a later change can ask again.

@@ -4,6 +4,8 @@
 // translations.js.
 const catalogTexts = {
   en: {
+    'media.exerciseAnimation': 'Animation: {name}',
+    'media.testVersion': 'Test graphic',
     'catalog.preview.stabilizers': 'Stabilizes',
     'catalog.preview.stretched': 'Stretches',
     'catalog.preview.loading': 'Loading the instructions …',
@@ -19,6 +21,8 @@ const catalogTexts = {
     'planEditor.picker.typeNames.pilates': 'Pilates',
   },
   de: {
+    'media.exerciseAnimation': 'Animation: {name}',
+    'media.testVersion': 'Testgrafik',
     'catalog.preview.stabilizers': 'Stabilisiert',
     'catalog.preview.stretched': 'Dehnt',
     'catalog.preview.loading': 'Die Anleitung wird geladen …',

@@ -1,5 +1,17 @@
 import { nanoid } from 'nanoid';
-import { WEEKDAYS, dayWeekdays, entryIsPerSide, entryName, libraryExercise, orderedDays, supersetLabels } from './workoutPlan';
+import {
+  WEEKDAYS,
+  createDay,
+  createEmptyPlan,
+  createEntry,
+  createSet,
+  dayWeekdays,
+  entryIsPerSide,
+  entryName,
+  libraryExercise,
+  orderedDays,
+  supersetLabels,
+} from './workoutPlan';
 
 // Training diary (docs/konzept-plaene-training-auswertung.md, section 4 and 7.2).
 // A workout is what really happened on a date. It keeps a copy of the plan's
@@ -292,6 +304,82 @@ export function setSuggestions(exercise, source) {
   return suggestions;
 }
 
+// Planning numbers of a plan day for "Next training" (mockup V5, Today) -------
+
+// Planned sets of a day (warm-up sets included, they take time as well).
+export const daySetCount = day => (day?.entries ?? []).reduce((total, entry) => total + (entry.sets?.length ?? 0), 0);
+
+// Rough length of a day in minutes, rounded up to 5: about 40 s per set plus the
+// planned rest after it (90 s when the plan names none). Only a guide.
+export function estimateDayMinutes(day) {
+  const seconds = (day?.entries ?? []).reduce(
+    (total, entry) => total + (entry.sets?.length ?? 0) * (40 + (entry.restSeconds ?? 90)),
+    0
+  );
+  return seconds ? Math.max(5, Math.ceil(seconds / 300) * 5) : null;
+}
+
+// The first exercise of a day whose last training reached the top of its range:
+// { entry, from, to } for "Squat 62.5 kg (+2.5)", else null.
+export function nextIncrease(workouts, day, date) {
+  // Stands for the training not started yet: after every entry of that date.
+  const upcoming = { id: '__next__', date, createdAt: '￿' };
+  for (const entry of day?.entries ?? []) {
+    const suggestion = previousPerformance(workouts, upcoming, entry)?.suggestion;
+    if (suggestion) return { entry, ...suggestion };
+  }
+  return null;
+}
+
+// The same exercise the last time before this training, with that training
+// (for its "How was it?"): { exercise, workout } or null.
+export function lastSession(workouts, workout, exercise) {
+  const earlier = workouts.filter(
+    item =>
+      item.id !== workout.id &&
+      (item.date < workout.date || (item.date === workout.date && (item.createdAt ?? '') < (workout.createdAt ?? '')))
+  );
+  const last = lastLoggedExercise(earlier, exercise);
+  if (!last) return null;
+  return { exercise: last, workout: earlier.find(item => item.exercises.includes(last)) ?? null };
+}
+
+// A logged exercise as a plan entry (its plan targets), for the progression
+// suggestion of the planning (utils/progression.js); null without targets.
+export function plannedEntryOf(exercise) {
+  const sets = exercise.sets
+    .filter(set => set.planned)
+    .map(set => ({ type: set.type, dose: set.planned.dose, weight: set.planned.weight ?? null, rirTarget: set.planned.rirTarget ?? null }));
+  if (!sets.some(set => set.type === 'working')) return null;
+  return { id: exercise.plannedEntryId, exerciseId: exercise.exerciseId, exercise: exercise.exercise, muscle: exercise.muscle, sets };
+}
+
+// A plan from a training, e.g. a free one (E105): one day with the exercises
+// that had done sets, each set with what was done (repetitions or seconds and
+// weight; per side the left side). A rotation plan, so it fits any weekday.
+export function planFromWorkout(workout, { name, dayName = '' } = {}) {
+  const entries = workout.exercises
+    .filter(exercise => !exercise.skipped && exercise.sets.some(isSetDone))
+    .map(exercise => {
+      const base = createEntry({ exerciseId: exercise.exerciseId, exercise: exercise.exercise, muscle: exercise.muscle });
+      const sets = exercise.sets.filter(isSetDone).map(set => {
+        const values = setValues(set).find(hasAmount) ?? setValues(set)[0];
+        const dose =
+          values.reps === null && values.seconds !== null
+            ? { unit: 'seconds', value: values.seconds }
+            : { unit: 'repetitions', min: values.reps, max: values.reps };
+        return createSet(dose, { type: set.type, weight: values.weight ?? null });
+      });
+      return { ...base, perSide: Boolean(exercise.perSide), restSeconds: exercise.restSeconds ?? base.restSeconds, sets };
+    });
+  return {
+    ...createEmptyPlan(),
+    nameOfWorkout: name,
+    schedule: { type: 'rotation', daysPerWeek: 1 },
+    days: [{ ...createDay({ name: dayName }), entries }],
+  };
+}
+
 function newSet({ type = 'working', planned = null, perSide = false } = {}) {
   return {
     id: nanoid(),
@@ -526,6 +614,25 @@ export function addWarmupSet(workout, exerciseId) {
   });
 }
 
+// Warm-up sets with targets ([{ weight, reps }], e.g. from warmupRamp) after the
+// existing warm-up sets, before the working sets (E110). Values stay empty
+// until each set is confirmed; warm-ups never count as working sets.
+export function addWarmupRamp(workout, exerciseId, ramp) {
+  return mapExercise(workout, exerciseId, exercise => {
+    const index = exercise.sets.filter(set => set.type === 'warmup').length;
+    const added = ramp.map(({ weight, reps }) =>
+      newSet({
+        type: 'warmup',
+        perSide: exercise.perSide,
+        planned: { dose: { unit: 'repetitions', min: reps, max: reps }, weight, rirTarget: null },
+      })
+    );
+    const sets = [...exercise.sets];
+    sets.splice(index, 0, ...added);
+    return { ...exercise, sets };
+  });
+}
+
 // Puts a set back at its old position, e.g. when a removal is undone.
 export function insertLoggedSet(workout, exerciseId, set, index) {
   return mapExercise(workout, exerciseId, exercise => {
@@ -582,6 +689,44 @@ export function removeLoggedExercise(workout, exerciseId) {
 }
 
 export const loggedExerciseName = (exercise, language) => entryName(exercise, language);
+
+// The next open set while training, in rounds through supersets and circuits
+// (E111): neighbours with the same groupId take turns, A1 set 1 → A2 set 1 →
+// A1 set 2 …; the member whose first open set comes earliest goes first, ties
+// in plan order. `doneSetIds` counts sets as done that are being confirmed.
+// Returns { exercise, set } or null.
+export function nextOpenSet(workout, { doneSetIds = [] } = {}) {
+  const isOpen = set => !doneSetIds.includes(set.id) && !isSetDone(set);
+  const labels = supersetLabels(workout.exercises);
+  for (let index = 0; index < workout.exercises.length; index++) {
+    const label = labels[index];
+    const members = label ? workout.exercises.slice(index - label.position, index - label.position + label.size) : [workout.exercises[index]];
+    let best = null;
+    for (const exercise of members) {
+      if (exercise.skipped) continue;
+      const position = exercise.sets.findIndex(isOpen);
+      if (position >= 0 && (!best || position < best.position)) best = { exercise, set: exercise.sets[position], position };
+    }
+    if (best) return { exercise: best.exercise, set: best.set };
+    if (label) index += label.size - 1 - label.position;
+  }
+  return null;
+}
+
+// Whether the rest starts after confirming this set (E111): not when the next
+// open set is a later exercise of the same superset round (A1 → A2 straight on),
+// else always (also after the last exercise of a round).
+export function restsAfterSet(workout, exerciseId, setId) {
+  const labels = supersetLabels(workout.exercises);
+  const index = workout.exercises.findIndex(item => item.id === exerciseId);
+  const label = labels[index];
+  if (!label) return true;
+  const next = nextOpenSet(workout, { doneSetIds: [setId] });
+  if (!next) return true;
+  const nextIndex = workout.exercises.indexOf(next.exercise);
+  const sameGroup = labels[nextIndex]?.group === label.group && nextIndex - labels[nextIndex].position === index - label.position;
+  return !(sameGroup && nextIndex > index);
+}
 
 // Whether the rest starts after a set of this exercise: always for single
 // exercises, in a superset only after its last exercise (A1 → A2 → rest).

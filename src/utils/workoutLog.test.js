@@ -5,7 +5,15 @@ import {
   averagePerformance,
   countsAsTraining,
   FEELINGS,
+  daySetCount,
+  estimateDayMinutes,
+  lastSession,
+  planFromWorkout,
+  plannedEntryOf,
+  nextIncrease,
   restsAfter,
+  nextOpenSet,
+  restsAfterSet,
   updateLoggedExercise,
   updateWorkout,
   setSuggestions,
@@ -107,6 +115,71 @@ describe('starting a workout', () => {
   });
 });
 
+describe('planFromWorkout (E105)', () => {
+  it('turns a free training into a plan with what was done', () => {
+    let workout = createFreeWorkout(MONDAY);
+    workout = addLoggedExercise(workout, extraExercise(createEntry({ exerciseId: 'barbell_squat' })));
+    workout = addLoggedExercise(workout, extraExercise(createEntry({ exerciseId: 'plank' })));
+    workout = addLoggedExercise(workout, extraExercise(createEntry({ exerciseId: 'barbell_bench_press' })));
+    const [squat, plank, bench] = workout.exercises;
+    workout = updateLoggedSet(workout, squat.id, squat.sets[0].id, { weight: 80, reps: 5 });
+    workout = updateLoggedSet(workout, squat.id, squat.sets[1].id, { weight: 80, reps: 5 });
+    workout = updateLoggedSet(workout, plank.id, plank.sets[0].id, { seconds: 45 });
+    // The bench press stays empty and is left out.
+    expect(bench.sets.some(isSetDone)).toBe(false);
+
+    const plan = planFromWorkout(workout, { name: 'Free training 16.11.', dayName: 'A' });
+    expect(plan).toMatchObject({ nameOfWorkout: 'Free training 16.11.', schedule: { type: 'rotation', daysPerWeek: 1 } });
+    expect(plan.days).toHaveLength(1);
+    const [squatEntry, plankEntry] = plan.days[0].entries;
+    expect(plan.days[0].entries).toHaveLength(2);
+    expect(squatEntry).toMatchObject({ exerciseId: 'barbell_squat' });
+    expect(squatEntry.sets).toEqual([
+      { type: 'working', dose: { unit: 'repetitions', min: 5, max: 5 }, weight: 80, rirTarget: null },
+      { type: 'working', dose: { unit: 'repetitions', min: 5, max: 5 }, weight: 80, rirTarget: null },
+    ]);
+    expect(plankEntry.sets).toEqual([{ type: 'working', dose: { unit: 'seconds', value: 45 }, weight: null, rirTarget: null }]);
+  });
+});
+
+describe('last session and planned entry (E104)', () => {
+  it('finds the exercise last time with its training and turns a logged exercise into a plan entry', () => {
+    const { plan, monday } = weekdayPlan();
+    let before = updateWorkout(createWorkoutFromPlan(plan, monday, MONDAY), { feeling: 4 });
+    const [bench] = before.exercises;
+    before = updateLoggedSet(before, bench.id, bench.sets[0].id, { weight: 60, reps: 12 });
+    const today = createWorkoutFromPlan(plan, monday, '2026-11-23');
+    const session = lastSession([before, today], today, today.exercises[0]);
+    expect(session.workout.feeling).toBe(4);
+    expect(session.exercise.sets[0]).toMatchObject({ weight: 60, reps: 12 });
+    expect(lastSession([today], today, today.exercises[0])).toBeNull();
+
+    const entry = plannedEntryOf(today.exercises[0]);
+    expect(entry.exerciseId).toBe('barbell_bench_press');
+    expect(entry.sets).toHaveLength(3);
+    expect(entry.sets[0]).toMatchObject({ type: 'working', dose: { unit: 'repetitions', min: 8, max: 12 }, weight: 60 });
+    expect(plannedEntryOf(extraExercise(createEntry({ exerciseId: 'barbell_squat' })))).toBeNull();
+  });
+});
+
+describe('planning numbers for "Next training"', () => {
+  it('counts sets, estimates the length and finds the next weight increase', () => {
+    const { plan, monday } = weekdayPlan();
+    // Bench press: 3 sets of 8–12 at 60 kg, no rest given (90 s).
+    expect(daySetCount(monday)).toBe(3);
+    expect(estimateDayMinutes(monday)).toBe(10);
+    expect(estimateDayMinutes({ entries: [] })).toBeNull();
+
+    let before = createWorkoutFromPlan(plan, monday, MONDAY);
+    const [bench] = before.exercises;
+    bench.sets.forEach(item => {
+      before = updateLoggedSet(before, bench.id, item.id, { weight: 60, reps: 12 });
+    });
+    expect(nextIncrease([before], monday, '2026-11-23')).toMatchObject({ entry: monday.entries[0], from: 60, to: 62.5 });
+    expect(nextIncrease([], monday, '2026-11-23')).toBeNull();
+  });
+});
+
 describe('supersets', () => {
   it('keeps the groupId of the plan and rests only after the last exercise of a superset', () => {
     const { plan, monday } = weekdayPlan();
@@ -126,6 +199,53 @@ describe('supersets', () => {
     expect(restsAfter(workout, third.id)).toBe(true);
     // Added exercises never join a superset.
     expect(extraExercise(createEntry({ exerciseId: 'barbell_squat' })).groupId).toBeNull();
+  });
+
+  it('goes through a superset in rounds and rests after each round (E111)', () => {
+    const { plan, monday } = weekdayPlan();
+    const day = {
+      ...monday,
+      entries: [
+        { ...createEntry({ exerciseId: 'barbell_bench_press' }), groupId: 'g1' },
+        { ...createEntry({ exerciseId: 'barbell_row' }), groupId: 'g1' },
+        { ...createEntry({ exerciseId: 'plank' }), groupId: 'g1' },
+        createEntry({ exerciseId: 'barbell_squat' }),
+      ],
+    };
+    let workout = createWorkoutFromPlan(plan, day, MONDAY);
+    const [bench, row, plank, squat] = workout.exercises;
+    const order = [];
+    const rests = [];
+    for (let step = 0; step < 20; step++) {
+      const next = nextOpenSet(workout);
+      if (!next || next.exercise.id === squat.id) break;
+      order.push(`${[bench, row, plank].findIndex(item => item.id === next.exercise.id) + 1}.${next.exercise.sets.indexOf(next.set) + 1}`);
+      rests.push(restsAfterSet(workout, next.exercise.id, next.set.id));
+      workout = updateLoggedSet(workout, next.exercise.id, next.set.id, next.exercise.id === plank.id ? { seconds: 30 } : { weight: 50, reps: 8 });
+    }
+    const rounds = bench.sets.length;
+    expect(order.slice(0, 6)).toEqual(['1.1', '2.1', '3.1', '1.2', '2.2', '3.2']);
+    expect(order).toHaveLength(rounds * 3);
+    // No rest within a round, a rest after its last exercise.
+    expect(rests.slice(0, 3)).toEqual([false, false, true]);
+    expect(nextOpenSet(workout).exercise.id).toBe(squat.id);
+    expect(restsAfterSet(workout, squat.id, squat.sets[0].id)).toBe(true);
+  });
+
+  it('skips skipped members and still rests when the others are done', () => {
+    const { plan, monday } = weekdayPlan();
+    const day = {
+      ...monday,
+      entries: [
+        { ...createEntry({ exerciseId: 'barbell_bench_press' }), groupId: 'g1' },
+        { ...createEntry({ exerciseId: 'barbell_row' }), groupId: 'g1' },
+      ],
+    };
+    let workout = createWorkoutFromPlan(plan, day, MONDAY);
+    const [bench, row] = workout.exercises;
+    workout = { ...workout, exercises: [bench, { ...row, skipped: true }] };
+    expect(nextOpenSet(workout).exercise.id).toBe(bench.id);
+    expect(restsAfterSet(workout, bench.id, bench.sets[0].id)).toBe(true);
   });
 });
 
