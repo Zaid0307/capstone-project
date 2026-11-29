@@ -172,7 +172,7 @@ Verantwortlich ist die App-Leitung; Helfer-Agenten bekommen den Board-Pfad und i
 
 | E33 | App · App-Leitung | Testphase ohne Backend vorbereiten: „Meine Daten exportieren“ (JSON) und „Trainingsdaten löschen“ mit Bestätigung in den Einstellungen | Erledigt · `src/utils/dataExport.js`, `SettingsPage.jsx`, Tests |
 
-| E34 | App · App-Leitung | Backend Testphase: Supabase (Frankfurt) + Vercel, offene Registrierung; Tabelle `workouts` (`supabase/migrations/0002_workouts.sql`) und `remoteWorkoutStore` vorbereitet | In Prüfung · Supabase `getfit` (Frankfurt) mit Tabellen, Anmeldung/Konto/Datenschutzseite in der App, online unter https://getfit-rosy.vercel.app · offen: GitHub-Verbindung in Vercel → Danach: weiterarbeiten – nächstes bearbeitbares Ticket übernehmen oder fehlendes Folgeticket anlegen und abarbeiten. |
+| E34 | App · App-Leitung | Backend Testphase: Supabase (Frankfurt) + Vercel, offene Registrierung; Tabelle `workouts` (`supabase/migrations/0002_workouts.sql`) und `remoteWorkoutStore` vorbereitet | Erledigt · Supabase `getfit` (Frankfurt) mit Tabellen, Anmeldung/Konto/Datenschutzseite in der App, online unter https://getfit-rosy.vercel.app · Deploy per Vercel-CLI; GitHub-Verbindung in Vercel optional (Nutzereinstellung) |
 
 | E35 | App · App-Leitung | Vor dem ersten Tester: Datenschutzerklärung mit Einwilligung, Hinweis „Testversion“, Konto löschen | Erledigt · Datenschutzhinweis als privates Projekt für Freunde und Familie (Nutzerentscheidung 15.11.), Einwilligung, Konto löschen, Start mit Anmeldung und „Ohne Anmeldung fortfahren“ |
 
@@ -202,7 +202,7 @@ Verantwortlich ist die App-Leitung; Helfer-Agenten bekommen den Board-Pfad und i
 
 | E48 | App · Helfer „Tagebuch“ | Offene Sätze im Training vorausgefüllt (kg, Wdh.); pro Übung umschaltbar „Letztes Mal“ / „Durchschnitt (letzte 5)“; Vorschlag zählt erst nach Bestätigung (Nutzerwunsch 15.11.) | Erledigt · `src/utils/workoutLog.js` (`averagePerformance`, `setSuggestions`, +Test), `src/components/workout/PrefillToggle.jsx` + `prefillChoice.js` (+Test), `src/pages/WorkoutPage.jsx`, `src/i18n/diaryTexts.js` |
 
-| E49 | App · App-Leitung | Mockup V3 (`design-handoff/app-mockup/mockup-v3.html`) nach Kritik E07 und Nutzerwunsch: ein Akzent, 3D-Icon-Kacheln in 4 Datenfarben, Aktionsleiste im Training, Muskelkarte Übung/Woche/Gruppen, Vergleich Letztes Mal/Durchschnitt | Prüfung · Nutzer → Danach: weiterarbeiten – nächstes bearbeitbares Ticket übernehmen oder fehlendes Folgeticket anlegen und abarbeiten. |
+| E49 | App · App-Leitung | Mockup V3 (`design-handoff/app-mockup/mockup-v3.html`) nach Kritik E07 und Nutzerwunsch: ein Akzent, 3D-Icon-Kacheln in 4 Datenfarben, Aktionsleiste im Training, Muskelkarte Übung/Woche/Gruppen, Vergleich Letztes Mal/Durchschnitt | Überholt · ersetzt durch BRIEF-V9 (vorher: Prüfung · Nutzer) |
 
 | E51 | App · Helfer „Tagebuch“ | Kalender und Auswertung: laufende und leere Trainings nicht als erledigt zählen (`countsAsTraining`) | Erledigt · `src/utils/analysis/{adherence,consistency,series,calendar}.js` (+Tests), `src/components/analysis/dashboardData.js`, `src/components/calendar/MonthList.jsx`, `src/pages/CalendarPage.jsx` |
 
@@ -212,7 +212,7 @@ Verantwortlich ist die App-Leitung; Helfer-Agenten bekommen den Board-Pfad und i
 
 | E54 | App · Helfer „Tagebuch“ | Kalender: Umschalter Monat/Liste und Woche als dritte Ansicht (Kalender-Dateien) | Erledigt · `src/pages/CalendarPage.jsx` (`?view=month|week|list`, Memoization-Lintfehler behoben, +Test), `src/components/calendar/WeekView.jsx`, `src/i18n/analysisTexts.js`; 390 px geprüft |
 
-| E55 | App · App-Leitung | Freie Version ohne Konto: alte Startseite entfernt, Start mit Anmeldung, ohne Konto nur Pläne und Übungen (Training, Tagebuch, Kalender, Auswertung ausgeblendet), Planansicht-Route | Prüfung → Danach: weiterarbeiten – nächstes bearbeitbares Ticket übernehmen oder fehlendes Folgeticket anlegen und abarbeiten. |
+| E55 | App · App-Leitung | Freie Version ohne Konto: alte Startseite entfernt, Start mit Anmeldung, ohne Konto nur Pläne und Übungen (Training, Tagebuch, Kalender, Auswertung ausgeblendet), Planansicht-Route | Erledigt · live seit Commit 62fa4b4 (Gast-Modus mit nur Plänen und Übungen) |
 
 | E56 | App · Helfer „Planung“ | Muskelanalyse im Editor optional über alle aktiven Pläne zusammen | Erledigt · PlanAnalysis.jsx, PlanEditor.jsx(+Test), workoutPlan.js (combinePlans, +Test), CreatePlanPage.jsx, EditPlanPage.jsx, editorTexts.js |
 
@@ -358,6 +358,7 @@ Verantwortlich ist die App-Leitung; Helfer-Agenten bekommen den Board-Pfad und i
 | E145 | App · Helfer „Plattform“ | Bundle-Größe, Startdownload klein halten | Erledigt · Ursache: TodayPage zog über Onboarding/planTemplates den Übungskatalog ins Hauptpaket (index 1.015 kB) → Onboarding und Vorlagen per import() (+ Tests angepasst); index 504 kB, Start gesamt 228 kB gzip (vorher ~330); `scripts/bundlesize.mjs` (`npm run size`, Grenze 240 kB gzip); Katalog 349 kB, Details 819 kB, Vorlagen 149 kB laden bei Bedarf |
 | E146 | App · Helfer „Plattform“ | Sicherheitscheck vor der Testphase | Erledigt · RLS statisch geprüft (`scripts/lib/rlsCheck.mjs`, Test `src/lib/securityChecks.test.js`): alle 6 Tabellen inkl. user_entries mit RLS und auth.uid()-Policies, Storage-Bucket privat und ordnerbegrenzt, security-definer-Funktionen mit festem search_path und ohne anon; vercel.json: X-Frame-Options DENY + CSP (Supabase, Google Fonts erlaubt); `scripts/securitytest.mjs` (`npm run test:security`): keine Secrets im Bundle, keine CSP-Verstöße auf 10 Seiten (Gast + Konto) |
 | E147 | App · Sonnet-Helfer | Zielvorschläge aus dem Trainingsverlauf | Erledigt · `suggestGoals` (`src/utils/goalSuggestions.js`): bis 3 Entwürfe (2 Kraftziele +5 % in Scheibenschritten, Häufigkeit aus aktivem Plan, Körpergewicht aus Trend), Duplikate übersprungen; in `GoalsCard` per Tipp übernehmbar; Tests `goalSuggestions.test.js`, `GoalsCard.test.jsx` |
+| E148 | App · Sonnet-Helfer | Lange Übungsnamen bei 390 px | Erledigt · Katalog geprüft (längster Name 52 Zeichen, kein nowrap/ellipsis bei Übungsnamen; Überschriften und Texte brechen global per overflow-wrap); Lücke geschlossen: `overflow-wrap: anywhere` in ListRow und MediaPanel; Test für längsten Namen auf der Detailseite |
 
 
 

@@ -55,6 +55,17 @@ describe('ExerciseDetailPage', () => {
     expect(screen.getByRole('link', { name: 'Back to the list' })).toHaveAttribute('href', routes.muscleGroup('legs'));
   });
 
+  it('shows the longest exercise name in full in the heading', () => {
+    renderWithProviders(
+      <Routes>
+        <Route path="/exercises/detail/:exerciseId" element={<ExerciseDetailPage />} />
+      </Routes>,
+      { route: routes.exerciseDetail('half_kneeling_hip_flexor_overhead_reach') }
+    );
+    const heading = screen.getByRole('heading', { level: 1 });
+    expect(heading).toHaveTextContent('Half-kneeling hip flexor stretch with overhead reach');
+  });
+
   it('says so for an unknown exercise', () => {
     renderWithProviders(<ExerciseDetailPage exerciseId="nope" />);
     expect(screen.getByRole('alert')).toHaveTextContent('This exercise does not exist.');
