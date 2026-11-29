@@ -1,7 +1,7 @@
 import styled from 'styled-components';
 import { useTranslation } from '../../i18n/LanguageContext';
 import { colors, fontSizes, fontWeights, radii, sizes, space } from '../../styles/tokens';
-import { countsAsTraining } from '../../utils/workoutLog';
+import { countsForWeek } from '../../utils/analysis/activity';
 import { workoutTitle } from '../analysis/format';
 import { StatusText } from './StatusIcon';
 
@@ -12,7 +12,7 @@ export default function WeekView({ week, selectedDate, onSelect, labelOf, format
   return (
     <Days aria-labelledby={titleId}>
       {week.days.map(day => {
-        const trained = day.workouts.filter(countsAsTraining);
+        const trained = day.workouts.filter(countsForWeek);
         return (
           <li key={day.date}>
             <Day

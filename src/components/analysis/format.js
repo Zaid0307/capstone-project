@@ -70,7 +70,25 @@ export function exerciseNameOf(exerciseKey, language) {
 }
 
 // Title of a workout: "Plan · Day" or "Free training".
+const ACTIVITY_TYPES = [
+  'running',
+  'walking',
+  'cycling',
+  'swimming',
+  'hiking',
+  'yoga',
+  'boxing',
+  'traditionalStrengthTraining',
+  'functionalStrengthTraining',
+  'highIntensityIntervalTraining',
+];
+
+// "Running" for an imported other training (E112); unknown types read "Other training".
+export const activityTitle = (workout, t) =>
+  t(`activity.type.${ACTIVITY_TYPES.includes(workout.activity?.type) ? workout.activity.type : 'other'}`);
+
 export function workoutTitle(workout, t) {
+  if (workout.kind === 'activity') return activityTitle(workout, t);
   if (!workout.plan) return t('calendar.freeWorkout');
   const day = workout.plan.dayName || (workout.plan.weekday ? t(`day.${workout.plan.weekday}`) : '');
   return [workout.plan.planName, day].filter(Boolean).join(' · ');

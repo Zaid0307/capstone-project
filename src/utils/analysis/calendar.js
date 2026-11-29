@@ -1,6 +1,7 @@
 import { countsAsTraining, isSetDone, meetsTarget, setValues } from '../workoutLog';
 import { addDays, asDateKey, mondayOf, weekKeyOf } from './dates';
 import { scheduledSessions, workoutStatus } from './adherence';
+import { countsForWeek } from './activity';
 
 // Calendar month with a status per day (docs/ux/03-analysen-und-architektur.md, 4.6).
 //
@@ -39,7 +40,7 @@ export function dayStatus({ workouts = [], planned = [] }) {
   const found = new Set();
   for (const workout of workouts) {
     // An empty or just started training does not make the day a training day.
-    if (workout.status !== 'skipped' && !countsAsTraining(workout)) continue;
+    if (workout.status !== 'skipped' && !countsForWeek(workout)) continue;
     const status = workoutStatus(workout);
     found.add(status === 'skipped' ? 'missed' : status);
   }
@@ -143,7 +144,7 @@ export function calendarMonth(plans, workouts, monthKey, today) {
           isFuture: date > todayKey,
           status: dayStatus({ workouts: dayWorkouts, planned }),
           workouts: dayWorkouts,
-          doneCount: dayWorkouts.filter(countsAsTraining).length,
+          doneCount: dayWorkouts.filter(countsForWeek).length,
           planned,
         };
       }),

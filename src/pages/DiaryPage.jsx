@@ -15,6 +15,8 @@ import useStartWorkout from '../components/workout/useStartWorkout';
 import ScreenReaderOnly from '../components/ui/ScreenReaderOnly';
 import ListRow from '../components/ui/ListRow';
 import { formatDuration } from '../components/workout/workoutText';
+import { activityTitle } from '../components/analysis/format';
+import { countsForWeek } from '../utils/analysis/activity';
 import { recordCountsByWorkout } from '../components/workout/workoutRecords';
 import { colors, fontSizes, fontWeights, radii, sizes, space } from '../styles/tokens';
 import { useTranslation } from '../i18n/LanguageContext';
@@ -162,9 +164,14 @@ export default function DiaryPage({ plans, workouts, onAddWorkout, onDeleteWorko
               const summary = workoutSummary(workout);
               const skipped = workout.status === 'skipped';
               const moved = !skipped && isMoved(workout);
-              const title = workout.plan
-                ? `${workout.plan.planName} · ${workout.plan.dayName || t(`day.${workout.plan.weekday}`)}`
-                : t('diary.freeWorkout');
+              // Imported other training (E112): type, minutes, source; no sets, and no
+              // empty workout page: the link opens the day in the calendar.
+              const activity = workout.kind === 'activity';
+              const title = activity
+                ? activityTitle(workout, t)
+                : workout.plan
+                  ? `${workout.plan.planName} · ${workout.plan.dayName || t(`day.${workout.plan.weekday}`)}`
+                  : t('diary.freeWorkout');
               const minutes = durationText(workout);
               const recordCount = recordCounts.get(workout.id) ?? 0;
               return (
@@ -173,11 +180,18 @@ export default function DiaryPage({ plans, workouts, onAddWorkout, onDeleteWorko
                   <ListRow
                     title={
                       <>
-                        {formatDate(workout.date)} · <EntryLink to={routes.workout(workout.id)}>{title}</EntryLink>
+                        {formatDate(workout.date)} · <EntryLink to={activity ? `${routes.calendar}?day=${workout.date}` : routes.workout(workout.id)}>{title}</EntryLink>
                       </>
                     }
                     description={
-                      skipped
+                      activity
+                        ? [
+                            workout.activity?.minutes ? formatDuration(workout.activity.minutes * 60000, t) : null,
+                            workout.activity?.source === 'appleHealth' ? t('diary.activity.fromHealth') : null,
+                          ]
+                            .filter(Boolean)
+                            .join(' · ')
+                        : skipped
                         ? [t('diary.status.skipped'), workout.note].filter(Boolean).join(' · ')
                         : [
                             isWorkoutRunning(workout)
@@ -224,7 +238,7 @@ export default function DiaryPage({ plans, workouts, onAddWorkout, onDeleteWorko
         <Stats>
           <div>
             <dt>{t('diary.stats.trainings')}</dt>
-            <dd>{weekDone.length}</dd>
+            <dd>{thisWeek.filter(countsForWeek).length}</dd>
           </div>
           <div>
             <dt>{t('diary.stats.skipped')}</dt>
