@@ -361,6 +361,7 @@ Verantwortlich ist die App-Leitung; Helfer-Agenten bekommen den Board-Pfad und i
 | E147 | App · Sonnet-Helfer | Zielvorschläge aus dem Trainingsverlauf | Erledigt · `suggestGoals` (`src/utils/goalSuggestions.js`): bis 3 Entwürfe (2 Kraftziele +5 % in Scheibenschritten, Häufigkeit aus aktivem Plan, Körpergewicht aus Trend), Duplikate übersprungen; in `GoalsCard` per Tipp übernehmbar; Tests `goalSuggestions.test.js`, `GoalsCard.test.jsx` |
 | E148 | App · Sonnet-Helfer | Lange Übungsnamen bei 390 px | Erledigt · Katalog geprüft (längster Name 52 Zeichen, kein nowrap/ellipsis bei Übungsnamen; Überschriften und Texte brechen global per overflow-wrap); Lücke geschlossen: `overflow-wrap: anywhere` in ListRow und MediaPanel; Test für längsten Namen auf der Detailseite |
 | E149 | App · Sonnet-Helfer | V9-Basis: dunkle Tokens, Akzent Volt, Barlow Condensed/Inter | Erledigt · themes.js (Dark = V9 A, Default dark+volt, Akzente volt/orange/red, helle Füllung mit dunklem Text #0A0A0B), tokens.js (Inter/Barlow Condensed in allen Themes), GlobalStyles (h1/h2 uppercase), index.html (Fonts, theme-color), i18n volt/orange/red, Theme-Tests |
+| E150 | App · Sonnet-Helfer | Heute nach V9 | Erledigt · Hero mit Vollbild-Medium/Platzhalter, Display-Titel, Pill-CTA; Wochenkarte mit drei Ringen (WeekCard) und Wochentags-Leiste; Ring-Tokens ringMove/ringVolume/ringConsistency; 2 neue Tests |
 
 
 
