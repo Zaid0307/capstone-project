@@ -8,6 +8,7 @@ import useTrainingEquipment, { availableFromSetting } from './useTrainingEquipme
 import { exerciseFitsEquipment } from '../../utils/workoutPlan';
 import { MUSCLE_GROUP_NAMES } from '../../data/muscleGroups';
 import ExerciseFilterBar from './ExerciseFilterBar';
+import ExerciseThumb from './ExerciseThumb';
 import { colors, fontSizes, fontWeights, sizes, space } from '../../styles/tokens';
 import { useTranslation } from '../../i18n/LanguageContext';
 import { NO_FILTERS, applyExerciseFilters, filterCounts, hasActiveFilters } from '../../utils/exerciseFilters';
@@ -18,8 +19,10 @@ const MAX_RESULTS = 40;
 // Search and filters over the whole exercise library (Figma V7 "Übungen", 18-223:
 // "Übung oder Gerät"; user feedback 27.11.: filter by bodyweight, bands, yoga …):
 // text (names, aliases, equipment names), muscle group, equipment and kind.
-// Hits are list rows with equipment and muscle group that open the exercise.
-export default function ExerciseSearch() {
+// Hits are list rows with a thumbnail, equipment and muscle group that open the
+// exercise. `idle({ counts, chooseKind })` renders what shows instead of the hits
+// while nothing is searched or filtered (the overview's cards).
+export default function ExerciseSearch({ idle }) {
   const { t, language } = useTranslation();
   const id = useId();
   const [filters, setFilters] = useState(NO_FILTERS);
@@ -43,6 +46,7 @@ export default function ExerciseSearch() {
   const results = [...byFilters, ...byEquipment];
   const counts = filterCounts(filters, MUSCLE_GROUP_NAMES, language, library);
   const isFiltering = hasActiveFilters(filters);
+  const chooseKind = kind => setFilters({ ...filters, kinds: [kind] });
   const describe = exercise =>
     [
       exercise.equipment.length ? equipmentName(exercise.equipment[0]) : t('exercisesPage.bodyweight'),
@@ -75,7 +79,12 @@ export default function ExerciseSearch() {
         <Results aria-label={t('exercisesPage.resultsLabel')}>
           {results.slice(0, MAX_RESULTS).map(exercise => (
             <li key={exercise.id}>
-              <ListRow to={routes.exerciseDetail(exercise.id)} title={name(exercise)} description={describe(exercise)} />
+              <ListRow
+                to={routes.exerciseDetail(exercise.id)}
+                title={name(exercise)}
+                description={describe(exercise)}
+                leading={<ExerciseThumb exercise={exercise} />}
+              />
             </li>
           ))}
         </Results>
@@ -83,6 +92,7 @@ export default function ExerciseSearch() {
       {isFiltering && results.length > MAX_RESULTS && (
         <Status>{t('exercisesPage.moreResults', { count: results.length - MAX_RESULTS })}</Status>
       )}
+      {!isFiltering && idle?.({ counts, chooseKind })}
     </Wrapper>
   );
 }
@@ -103,15 +113,15 @@ const Label = styled.label`
   white-space: nowrap;
 `;
 
-// Glass search pill: 52 high, radius 26, magnifier on the left.
+// Glass search pill: 60 high, radius 30, magnifier on the left.
 const Field = styled.div`
   display: flex;
   align-items: center;
   gap: ${space.sm};
-  min-height: 52px;
+  min-height: 60px;
   padding: 0 ${space.lg};
   border: 1px solid ${colors.glassBorder};
-  border-radius: 26px;
+  border-radius: 30px;
   background-color: ${colors.glass};
   svg {
     flex-shrink: 0;

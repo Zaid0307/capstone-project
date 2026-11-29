@@ -653,6 +653,24 @@ describe('App', () => {
       expect(screen.getAllByRole('link', { name: 'Chest' })).toHaveLength(1);
     });
 
+    it('opens the group list from a large group card and shows hits instead of cards while filtering', async () => {
+      await renderApp('/exercises');
+
+      expect(screen.getByRole('heading', { level: 1, name: 'Exercises' })).toBeInTheDocument();
+      expect(screen.getByText(/exercises in the catalog$/)).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: 'Arms' })).toHaveAttribute('href', '/exercises/arms');
+
+      // A type tile sets the type filter: the cards give way to the hits.
+      await userEvent.click(screen.getAllByRole('button', { name: /^Yoga/ }).at(-1));
+      expect(screen.queryByRole('link', { name: 'Arms' })).not.toBeInTheDocument();
+      expect(screen.getAllByRole('button', { name: /^Yoga/, pressed: true })).toHaveLength(1);
+      await userEvent.click(screen.getByRole('button', { name: 'Reset filters' }));
+      expect(screen.getByRole('link', { name: 'Arms' })).toBeInTheDocument();
+
+      await userEvent.click(screen.getByRole('link', { name: 'Arms' }));
+      expect(screen.getByRole('heading', { level: 1, name: 'Arms' })).toBeInTheDocument();
+    });
+
     it('sorts the exercises of a group by name', async () => {
       await renderApp('/exercises/arms');
 

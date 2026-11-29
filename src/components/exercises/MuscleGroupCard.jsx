@@ -1,0 +1,102 @@
+import { Link } from 'react-router-dom';
+import styled from 'styled-components';
+import MiniFigure from '../figure/MiniFigure';
+import { muscleGroupCard } from '../figure/muscleGroupCards';
+import { colors, fonts, fontWeights, radii, space } from '../../styles/tokens';
+import { useTranslation } from '../../i18n/LanguageContext';
+import { routes } from '../../routes';
+
+// Large muscle group card of the V9 overview (E151): name huge and uppercase on
+// the left, exercise count below, figure on the right. `image` is the slot for
+// the graphics team's render; without it the schematic figure is drawn with the
+// group's muscles in red, cropped per muscleGroupCards.js.
+export default function MuscleGroupCard({ group, count, image }) {
+  const { t, language } = useTranslation();
+  const card = muscleGroupCard(group, { language });
+  const marked = new Set(card.regions);
+
+  return (
+    <Card to={routes.muscleGroup(group)} aria-label={t(`muscle.${group}`)}>
+      <Text>
+        <Name>{t(`muscle.${group}`)}</Name>
+        <Count>{t('exercisesPage.exerciseCount', { count })}</Count>
+      </Text>
+      <Picture>
+        {image ? (
+          <img src={image} alt="" loading="lazy" />
+        ) : (
+          <MiniFigure view={card.view} crop={card.crop} levelOf={id => (marked.has(id) ? 'primary' : null)} />
+        )}
+      </Picture>
+      {!image && <Chip>{t('exercisesPage.schemeChip')}</Chip>}
+    </Card>
+  );
+}
+
+const Card = styled(Link)`
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: ${space.sm};
+  min-height: 150px;
+  padding: ${space.lg};
+  overflow: hidden;
+  border: 1px solid ${colors.line};
+  border-radius: ${radii.large};
+  background: ${colors.surface};
+  color: ${colors.text};
+  text-decoration: none;
+  &:hover {
+    background: ${colors.surfaceMuted};
+  }
+`;
+
+const Text = styled.span`
+  position: relative;
+  z-index: 1;
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  max-width: 54%;
+`;
+
+const Name = styled.span`
+  font-family: ${fonts.heading};
+  font-size: clamp(1.75rem, 8vw, 2.5rem);
+  font-weight: ${fontWeights.display};
+  line-height: 1;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+`;
+
+const Count = styled.span`
+  color: ${colors.textMuted};
+  font-size: 0.8125rem;
+  font-weight: ${fontWeights.medium};
+`;
+
+const Picture = styled.span`
+  position: absolute;
+  top: ${space.sm};
+  right: ${space.sm};
+  bottom: ${space.xl};
+  width: 42%;
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+`;
+
+const Chip = styled.span`
+  position: absolute;
+  right: ${space.md};
+  bottom: ${space.sm};
+  padding: 2px ${space.sm};
+  border-radius: ${radii.pill};
+  background: ${colors.glass};
+  color: ${colors.textMuted};
+  font-size: 0.6875rem;
+  font-weight: ${fontWeights.bold};
+`;
