@@ -32,7 +32,8 @@ export default createGlobalStyle`
   body {
     min-height: 100vh;
     background-color: ${colors.background};
-    /* A soft blue light at the top right, as in the Figma design V7. */
+    /* The dark theme (V9) is flat; light themes keep a soft light at the top right
+       (backgroundRaised equals background in dark, so the gradient is invisible there). */
     background-image: radial-gradient(70% 45% at 90% 0%, ${colors.backgroundRaised} 0%, ${colors.background} 75%);
     background-attachment: fixed;
     color: ${colors.text};
@@ -46,9 +47,14 @@ export default createGlobalStyle`
   }
   h1, h2, h3, h4, h5 {
     font-family: ${fonts.heading};
-    font-weight: ${fontWeights.bold};
+    font-weight: ${fontWeights.display};
     line-height: ${lineHeights.heading};
     overflow-wrap: anywhere;
+  }
+  /* V9: display titles are uppercase with slight tracking. */
+  h1, h2 {
+    text-transform: uppercase;
+    letter-spacing: 0.005em;
   }
   p, dd, dt, li {
     overflow-wrap: anywhere;

@@ -15,9 +15,10 @@ export const tokens = {
   // glassStrong, glassBorder, glassHighlight.
   color: defaultColors,
   font: {
-    body: "'Manrope', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
-    // Headings (h1–h5); the same as the body until a theme sets its own (E143).
-    heading: "'Manrope', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
+    // V9 (approved 29.11.): Inter for text, Barlow Condensed for display titles, in every theme.
+    body: "'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
+    // Headings (h1–h5); a theme may set its own (E143).
+    heading: "'Barlow Condensed', 'Arial Narrow', sans-serif",
     mono: 'ui-monospace, monospace',
   },
   fontSize: {
@@ -36,6 +37,8 @@ export const tokens = {
     regular: '400',
     medium: '600',
     bold: '700',
+    // Display titles (V9): Barlow Condensed ExtraBold.
+    display: '800',
   },
   space: {
     xs: '4px',

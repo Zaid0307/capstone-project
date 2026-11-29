@@ -1,4 +1,4 @@
-import { ACCENTS, THEMES, contrast, glassBackdrop, isValidAccent, mix, themeColors, themeFonts, themeShadows } from './themes';
+import { ACCENTS, DEFAULT_ACCENT, DEFAULT_THEME, THEMES, contrast, glassBackdrop, isValidAccent, mix, themeColors, themeFonts, themeShadows } from './themes';
 import { appearanceVariables } from './tokens';
 
 // WCAG 2.2: 4.5:1 for text, 3:1 for borders of controls, focus rings and large text.
@@ -27,6 +27,9 @@ function failures(theme, accent) {
     ['primary/surface (marker)', c.primary, c.surface, UI],
     ['primary/background (marker)', c.primary, c.background, UI],
     ['onPrimary/primaryHover', c.onPrimary, c.primaryHover, TEXT],
+    ['onPrimary/primaryActive', c.onPrimary, c.primaryActive, TEXT],
+    ['textMuted/surfaceMuted', c.textMuted, c.surfaceMuted, TEXT],
+    ['border/surfaceMuted', c.border, c.surfaceMuted, UI],
     ['error/background', c.error, c.background, TEXT],
     ['error/surface', c.error, c.surface, TEXT],
     ['error/errorSurface', c.error, c.errorSurface, TEXT],
@@ -51,8 +54,21 @@ describe('themes', () => {
   it('accepts the presets and any hex color as accent', () => {
     expect(isValidAccent('pink')).toBe(true);
     expect(isValidAccent('#12ab34')).toBe(true);
-    expect(isValidAccent('red')).toBe(false);
+    expect(isValidAccent('crimson')).toBe(false);
     expect(isValidAccent('#12ab3')).toBe(false);
+  });
+
+  it('uses V9 dark with the volt accent by default and keeps volt unchanged under dark text', () => {
+    expect(DEFAULT_THEME).toBe('dark');
+    expect(DEFAULT_ACCENT).toBe('volt');
+    const c = themeColors();
+    expect(c.background).toBe('#0A0A0B');
+    expect(c.primary).toBe('#D4FF3A');
+    expect(c.onPrimary).toBe('#0A0A0B');
+    expect(c.link).toBe('#D4FF3A');
+    expect(contrast(c.onPrimary, c.primaryHover)).toBeGreaterThanOrEqual(TEXT);
+    expect(contrast(c.onPrimary, c.primaryActive)).toBeGreaterThanOrEqual(TEXT);
+    expect(themeColors('dark', 'blue').onPrimary).toBe('#FFFFFF');
   });
 
   it('mixes colors', () => {
@@ -65,9 +81,9 @@ describe('themes', () => {
     THEMES.forEach(theme => expect(Object.keys(themeShadows(theme)).sort()).toEqual(['card', 'floating', 'navigation']));
     THEMES.forEach(theme => expect(typeof themeFonts(theme)).toBe('object'));
     expect(appearanceVariables('dark', 'blue')).toMatchObject({
-      '--color-media': '#142238',
+      '--color-media': '#000000',
       '--shadow-floating': expect.any(String),
-      '--font-heading': expect.stringContaining('Manrope'),
+      '--font-heading': expect.stringContaining('Barlow Condensed'),
     });
   });
 });
