@@ -603,7 +603,8 @@ describe('App', () => {
       const banner = within(screen.getByRole('region', { name: 'Training in progress' }));
       expect(banner.getByText(new RegExp(`^${title} · for \\d+ min$`))).toBeInTheDocument();
       // An empty training does not count as a training of this week.
-      expect(within(screen.getByRole('region', { name: 'Your week' })).getByText('Trainings').nextSibling).toHaveTextContent(/^0\/\d+$/);
+      expect(within(screen.getByRole('region', { name: 'Your week' })).getByText(/^\d+ workouts?$/)).toBeInTheDocument();
+      expect(screen.getByRole('img', { name: /^0 of \d+ workouts$/ })).toBeInTheDocument();
 
       // Starting another plan opens the running training instead.
       await userEvent.click(screen.getByRole('link', { name: 'All diary entries' }));

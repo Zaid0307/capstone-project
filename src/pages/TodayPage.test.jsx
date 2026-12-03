@@ -151,10 +151,11 @@ describe('TodayPage: hero (E150)', () => {
     expect(screen.getByRole('heading', { name: 'Training page' })).toBeInTheDocument();
   });
 
-  it('shows the week card with rings and the weekday strip', () => {
+  it('shows the week card with the open trainings, the stairs and the weekday strip', () => {
     renderToday([]);
     const card = screen.getByRole('region', { name: 'Your week' });
-    expect(within(card).getByText('Trainings')).toBeInTheDocument();
+    expect(within(card).getByText('2 workouts')).toBeInTheDocument();
+    expect(within(card).getByRole('img', { name: '0 of 2 workouts' })).toBeInTheDocument();
     expect(within(card).getAllByRole('listitem')).toHaveLength(7);
   });
 });

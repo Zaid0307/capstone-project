@@ -3,7 +3,7 @@ import { asDateKey, mondayOf } from './dates';
 import { longestWeekStreak, streakWorkouts, weekStreak, weeklyTargetOf } from './consistency';
 
 // The one source for "trainings this week / goal" and the weekly streak (E134).
-// Today, the workout summary, the analysis and the rings all read it, so they can
+// Today, the workout summary, and the analysis all read it, so they can
 // never show different numbers.
 //
 // weekGoal(workouts, plans, today, { goalPerWeek, allWorkouts }) →

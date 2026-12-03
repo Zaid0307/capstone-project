@@ -1,11 +1,11 @@
 # Gemeinsame Aufgaben
 
-### Offen (Stand 29.11.2026)
+### Offen (Grafikstand 02.12.2026)
 
 Nur wirklich offene Karten. Verbindliche Quellen: `app-mockup/BRIEF-V9-apple-nike.md` (App-Look), D78 (Basisfigur, 2D-SVG-Muskelkarte), `PROMPT-grafikteam-effizient.md` (Grafikteam seit 29.11.). Überholte Altkarten (V1–V8, R01–R10, E02–E05, E27, E28) sind unten als „Überholt“ markiert.
 
-- D126 · neue Quellenbilder, unabhängige Prüfung NOT_CHECKED
-- D129 · Ganzkörper-Quellenvergleich A/B plus ehrlicher 2D-Fallback C; Richtungsentscheidung offen
+- D151 · Fred-Drabble-Originaldatei beschaffen/importieren; D150 Vorprüfung priorisiert A, Original fehlt. D149 visuell verworfen, D148 bleibt Referenz. Neueste Befunde am Ende des Boards.
+- D129 · C als optische Zielvorlage gewählt; animierbare 3D-Figuren bleiben verbindlich, Umsetzung offen
 - D130 · Vier E122-SVGs technisch geliefert; gestalterische Korrektur offen
 - V9-Mockup · Nutzerabnahme nach BRIEF-V9 (E07-Abnahme Mockup V9)
 - E146/E147 · aktuelle App-Karten (siehe Zeilen unten)
@@ -363,6 +363,7 @@ Verantwortlich ist die App-Leitung; Helfer-Agenten bekommen den Board-Pfad und i
 | E149 | App · Sonnet-Helfer | V9-Basis: dunkle Tokens, Akzent Volt, Barlow Condensed/Inter | Erledigt · themes.js (Dark = V9 A, Default dark+volt, Akzente volt/orange/red, helle Füllung mit dunklem Text #0A0A0B), tokens.js (Inter/Barlow Condensed in allen Themes), GlobalStyles (h1/h2 uppercase), index.html (Fonts, theme-color), i18n volt/orange/red, Theme-Tests |
 | E150 | App · Sonnet-Helfer | Heute nach V9 | Erledigt · Hero mit Vollbild-Medium/Platzhalter, Display-Titel, Pill-CTA; Wochenkarte mit drei Ringen (WeekCard) und Wochentags-Leiste; Ring-Tokens ringMove/ringVolume/ringConsistency; 2 neue Tests |
 | E151 | App · Sonnet-Helfer | Übungen nach V9 | Erledigt · Display-Titel mit Katalog-Eyebrow, große Suche, 6 große Gruppenkarten (MiniFigure mit Gruppenregionen rot, Crop aus muscleGroupCards, `image`-Slot für Renders), Kacheln für Trainingsarten (setzen Typ-Filter, `images`-Slot), Zeilen mit 84×104-Thumbnail (exerciseMarking) und ExerciseRowMeta; Filter/Treffer-Verhalten unverändert |
+| E152 | App · Sonnet-Helfer | Deine Woche ohne Ringe (Tage + Treppe) | Erledigt · Headline „Noch N Training(s)“ / „Wochenziel geschafft“ / „Diese Woche n Trainings“, Treppe zum Ziel (max. 7 Stufen, Haken, Fahne), Tagesstreifen Mo–So mit Hantel (trainiert/geplant/verpasst/Ruhetag, heute umrandet, Health-Aktivitäten zählen), Zeile „X Sätze · Y von 6 Muskelgruppen“; aria-Labels, Reduced-Motion; Ringe (`rings.js`, Ring-Farbtokens) entfernt |
 
 
 
@@ -861,3 +862,138 @@ Die frühere D128-Teamverteilung und frühere Limitaussagen sind für diesen Lau
 
 
 D129/D130: [Einmalige Lieferkritik](../brief-01-abnahme/d129-d130-lieferpruefung.md) gelesen. Zwölf vollständige 3D-Ansichten und zwei ABC-Tafeln liegen vor; zu enge Zwischenrahmungen entfernt. C ist eine neu erzeugte 2D-Illustration, kein gelöstes 3D-/Animationsproblem. Keine weitere Modellierungsserie vor Richtungsentscheidung. Weiter unabhängig G08 nach V9: kräftige gefüllte Icon-Stilproben, danach gewählte Familie ausarbeiten. D130-Körperform wird nicht ungeprüft vervielfältigt.
+
+
+### D131 · Eigene gefüllte Navigationsfamilie · 30.11.2026
+| ID | Verantwortlich | Ziel und Ergebnis | Stand / nächste Aktion |
+|---|---|---|---|
+| D131 | Grafikleitung, ein Kritiker | Drei eigene Richtungen für Heute/Kalender/Pläne/Auswertung/Übungen, 15 bearbeitbare gefüllte SVGs, A/B/C-Größen-/Hell-Dunkel-Tafel | Nutzer verwirft die Icon-Richtungen als zu unspektakulär. Überarbeitung offen, zurückgestellt zugunsten der Modelle; keine Icon-Freigabe. |
+
+
+**Nutzerentscheidung 30.11.2026:** C als Zieloptik behalten; animierbare 3D-Figuren bleiben das Ziel. [Verbindliche Nachricht](nachrichten/2026-11-30-nutzerentscheidung-c-zieloptik-3d.md). Keine reine 2D-Ersatzproduktion und keine Form-/Rig-/Clipfreigabe aus dem Bild.
+
+
+| D132 | Grafikleitung / App-Leitung Dateizugang | Für Zieloptik C eine bereits plastisch ausgearbeitete 3D-Grundlage prüfen | Öffentliche Quellen/Vorschaubilder gesichtet; männlicher Kandidat CharacterZone CC-BY, noch keine Modelldatei. Regulärer Download verlangt Anmeldung (HTTP401), Anfrage nur über Board. Weibliche Alternative noch nicht ausreichend belegt; keine Übernahme oder Rig-/Anatomiebehauptung. Nächster Schritt: Originaldatei regulär beziehen, tatsächlich öffnen und als Ganzkörper prüfen. |
+
+
+**Priorität 30.11.2026, neuestes Nutzerfeedback:** Icons zu unspektakulär; Modelle weiterbearbeiten. D132-Eingang weiterhin leer, keine neue App-Team-Datei. Regulärer Chrome-Zugang zur CharacterZone-Modellseite ist geöffnet; Sketchfab zeigt LOGIN, Quelldownload benötigt angemeldeten Zugang. Bei erkannter manueller Browserbedienung keine weiteren Eingaben. Anmeldung/Originaldatei fehlt; keine neue Modellierung oder Validierung behauptet.
+
+
+**D132 Update30.11.2026:** Authentifizierter regulärer Download erfolgreich. Männliches Original-FBX und weibliches Original-USDZ samt Herkunft sind im Austauschordner und tatsächlich in Blender importiert. Frühere Dateizugangsblockade erledigt, keine weitere Downloadhilfe erforderlich. Beide Quellen ohne Rig/Gewichte/Actions; zuerst eine echte Ganzkörper-/Materialprüfung gegen C, keine Animationsfreigabe.
+
+
+### Modelle und Identität · 30.11.2026 · neuester Stand
+| ID | Verantwortlich | Stand | Nächste Aktion |
+|---|---|---|---|
+| D132 | Grafikleitung + Kritiker | Originale heruntergeladen/importiert; Kritik abgeschlossen. CharacterZone-Mann nur als nichtkanonische Arbeitsbasis behalten; Nol22-Frau als direkte Produktionsbasis verworfen. | Keine finale Figurenfreigabe; weibliche Alternative weiterhin nötig. |
+| D133 | Grafikleitung + Kritiker | Geliefert und einmal geprüft: echtes FK-Skelett, vollständige automatische Gewichte, sechs statische Vollansichten. Begrenzte Arbeitsbasis; keine Freigabe. | Schulter/Achsel und Hände verbessern; keine Übungsserie. |
+| D134 | Grafikleitung / App-Team | Drei natürliche Hautmaterialien am nicht abgenommenen Arbeitskörper real geliefert; visuell ungeprüft. | Individuelle Gesichter/Haare und Profil-/Figurenauswahl weiter offen; keine fertige Identitätsfunktion. |
+
+**D133/D134 Lieferstand:** D133 sechs echte statische Ganzkörperansichten und wiedergeöffnetes FK-Native geliefert, eine Kritik ausstehend. D134 drei natürliche Hautmaterialien und Vergleichsbild tatsächlich produziert; noch ungeprüfte Materialstudie, Profil-/Identitätsfunktion offen. Keine finale Figurenfreigabe. Siehe neueste Nachricht 2026-11-30-d133-rig-d134-hautmaterialien.md.
+
+**D133 Einmalprüfung abgeschlossen:** Begrenzten nichtkanonischen FK-Arbeitsstand fortführen. Vor nächster Freigabe Schulterkappen/Achselübergang und Hände lösen; Ziel-C-Masse/Identität weiter offen. Keine Übungs-/Anatomie-/Outfit-/Appfreigabe. Bericht: ../brief-01-abnahme/d133-fk-prototyp-pruefung.md. D134 bleibt ungeprüfte Materialstudie.
+
+
+### Schulterdeformation · 30.11.2026 · D135 / D136
+| ID | Verantwortlich | Ergebnis | Nächste Aktion |
+|---|---|---|---|
+| D135 | Grafikleitung + ein Kritiker | Acht reale statische Vollansichten; geänderter Schulterpivot und verteilte Clavicle-/Oberarmrotation mit automatischen Gewichten. Native erneut geöffnet, Körper/UV unverändert. Sichtbare Hals-/Trapezkontur und Achsel weiterhin fehlerhaft. | Einmalige Kritik abgeschlossen: als D133-Nachfolger VERWORFEN. Keine Verbesserung oder Übungsanimation freigegeben; weiter D136. |
+| D136 | Grafikleitung + Kritiker | Geliefert: gezielt autorierte Gewichtsgruppen-Korrektur und tatsächliche Normalisierung aller Gewichte, zehn echte Vollansichten, strenge Wiederöffnungsprüfung PASS. Körper/UV und Knochen unverändert. | Einmalige Endstandkritik abgeschlossen: nur technische Absicherung behalten; Schulterkappen/Achsel optisch weiter FAIL. Keine Figuren-/Bewegungsfreigabe. |
+
+
+| D137 | Grafikleitung + ein Kritiker | Offen nach D136: räumliche Gewichtsarbeit am Deltoid-/Achselanschluss mit abgestimmter Schultergürtelführung, gegebenenfalls echte poseabhängige Sculpt-Korrektur. | Geschützten Hals/Rumpf und normalisierte Gewichte erhalten. Keine weitere Heat-/Pivot-/Winkelserie oder bloße Leckagemaskenrunde. Nur echte Blender-Werkzeuge; Sculpt-/Rigfunktionen erst nach tatsächlicher Ausführung behaupten. Danach Ganzkörper unter gleichem Licht prüfen. |
+
+**D137 · 01.12.2026:** Ausführung technisch blockiert. Reale geschützte Sculpt-Arbeitskopie erstellt und erneut geöffnet; noch keine Shape-Key-Formänderung, Driver oder neue Animation. Hintergrundpinsel ohne Wirkung bzw. Blender-Absturz; normaler Appstart ohne bedienbares Fenster. Startprüfung beim App-Team über Nachricht 2026-12-01-d137-sculpt-startfehler.md angefragt. Keine weitere automatische Ersatzmodellierung; D136 bleibt technische Arbeitsbasis.
+
+
+### D137 Abschluss / D138 · 01.12.2026 · neuester Stand
+| ID | Verantwortlich | Ergebnis | Nächste Aktion |
+|---|---|---|---|
+| D137 | Grafikleitung + Kritiker | Startblockade behoben. Echter Blender-Sculpt und zwei unabhängige Korrekturdriver gespeichert/wiedergeöffnet; zehn Vollansichten. Technik begrenzt PASS, Korrekturform laut einmaliger Kritik VERWORFEN. | D136 bleibt Arbeitsbasis; keine Inflate-/Stärke-/Radiusserie. Keine Startprüfung durch App-Team/Nutzer mehr nötig. |
+| D138 | Grafikleitung | Offen: Methodenentscheidung nach erster echter Sculpt-Runde. | Zusammenhängende Schulterarchitektur samt vorderem/hinterem Auslauf, Brust-Achsel-Anschluss und Rigführung lösen. Arbeitsregel maximal einer Sculpt-Runde pro Figurenversuch beachten: keine weitere isolierte Kappenserie; bei ungeeigneter Ausgangsform Quellen-/Repräsentationswechsel vor neuem Ganzkörperversuch. C-Zieloptik bleibt gesetzt. |
+
+
+### Neuester Figurenstand · 02.12.2026 · D138–D140
+| ID | Verantwortlich | Tatsächliches Ergebnis | Status / nächste Aktion |
+|---|---|---|---|
+| D138 | Grafikleitung + Kritiker | Neue Zillious-FBX regulär heruntergeladen, Original/UV erhalten, geschlossenes zusammenhängendes Quadmesh technisch belegt, sechs echte Ansichten. | Nur nichtkanonische weibliche Quellenreserve; zu wenig C-Masse/Gliederung. Kein Rig/Gewichte/Actions. |
+| D139 | Grafikleitung + Kritiker | Eine ganze echte Draw-Sculpt-Runde, editierbarer Formkey, acht Ansichten plus vier materialgleiche Baselines, Wiederöffnung und Rücksetzbarkeit geprüft. | Als D138-Nachfolger VERWORFEN: schwere Rückenwölbung statt kohärenter Muskelarchitektur; Front/Arme/Core/Beine weiter nicht Ziel C. Erlaubte Sculpt-Runde genutzt, keine Parameterfortsetzung. |
+| D140 | Grafikleitung | Zwei existierende D100b-/D96b-Natives nur lesend inventarisiert: je163Deformknochen, gebundene Körpermeshes, Schulter-/geteilte Armknochen vorhanden; keine Constraints. work/d140-existing-rig-audit/inventory.json. | Eignung für Skelett-/Gewichtsübertragung als andere technische Methode prüfen. Keine Übertragung/Bewegungsfunktion belegt; alte verworfene Körper nicht übernehmen. Körperformproblem dadurch nicht automatisch gelöst. |
+
+
+### D140 abgeschlossen / D141 · 02.12.2026 · neuester Stand
+| ID | Verantwortlich | Tatsächliches Ergebnis | Status / nächste Aktion |
+|---|---|---|---|
+| D140 | Grafikleitung + Kritiker | Tatsächliches vorhandenes Skelett und Gewichtsdaten auf CharacterZone-Mesh übertragen, keine Körperform-/UV-Änderung; acht Vollansichten, strenge Wiederöffnung und statische Arm-Isolationstests bestanden. | Als bessere begrenzte männliche Arbeitsbasis behalten; rundere Kontur, noch kein C-/Anatomie-/Bewegungs-/App-PASS. Gelenk-/Oberflächenkorrespondenz und Hände weiter ungeprüft. |
+| D141 | Grafikleitung + ein Kritiker | Offen: konkreter Kappen-/Oberarm- und Brust-Achsel-Anschluss sowie Schultergürtelführung auf D140. | Einen gezielten räumlichen Gewichtungs-/Führungsansatz prüfen, tatsächliche Blender-Funktionen belegen. Keine Bonezahl-/Heat-/Pivot-Parameterreihe oder erneute isolierte Inflate-/Draw-Sculpt-Serie. Ganzkörperansichten und getrennte Technik-/Visual-/Anatomie-/Bewegungsgrenzen. |
+
+
+### D141 abgeschlossen / D142 · 02.12.2026 · neuester Stand
+| ID | Verantwortlich | Tatsächliches Ergebnis | Status / nächste Aktion |
+|---|---|---|---|
+| D141 | Grafikleitung + Kritiker | Ein echter Weight-Paint-Blur-Durchgang, acht Ganzkörperansichten, Körper/UV/Ruheskelett erhalten; strenge Wiederöffnung und statische Isolationstests PASS_LIMITED. | Nicht übernehmen: nur max1,9mm Oberflächeneffekt und kein überzeugender sichtbarer Gewinn, D140 bleibt Arbeitsbasis. Keine weitere Blur-/Stärke-/Radiusserie. |
+| D142 | Grafikleitung | Offen: Methoden-/Eignungsentscheidung für eine zusammenhängende 3D-Kappe/Oberarm/Achselgestaltung mit passender Deformation. | Körpergerechte neutrale Bearbeitungspose und Darstellung prüfen; keine weitere isolierte Kappen-/Sculpt-/Glättungs-/Heat-/Pivotserie. Grenze einer Sculpt-Runde pro Figurenversuch beachten; vor neuem Formversuch tatsächlichen Methodenwechsel begründen. Keine Funktion vor tatsächlicher Ausführung behaupten. |
+
+
+### D142–D144 abgeschlossen / D145 · 02.12.2026 · neuester Stand
+
+| Ticket | Verantwortung / Status | Tatsächliches Ergebnis | Abnahme / nächste Aktion |
+|---|---|---|---|
+| D142 | Grafikleitung + Kritiker / abgeschlossen begrenzt | Neutrale bearbeitbare D140-Kopie, vier Vollansichten; Geometrieauswertung in Ruhe erhalten, Topologie/UV/Gewichte erhalten. | Keine Formverbesserung, bis3,28mm Unterschied im angehobenen Armtest. Nur getrennte Bearbeitungskopie, D140 nicht als Bewegungsreferenz ersetzen. Kein neuer Sculpt auf alter Quelle. |
+| D143 | Grafikleitung + Kritiker / abgeschlossen | Vier kostenlose Quellen anhand Metadaten/Autorenvorschau qualifiziert, A/B-Vergleich real vorhanden. | A BraineyBites priorisiert und anschließend als Original D144 importiert; B nur Reserve, weibliche Toonquelle verworfen. Autorenvorschau liefert keine 3D-Freigabe. |
+| D144 | Grafikleitung + Kritiker / abgeschlossen Quellenqualifikation | Original-GLB, native Blender-Datei, acht tatsächliche Vollansichten, Vergleich und strenge Wiederöffnung vorhanden. Geometrie/Topologie/UV/Farbdaten erhalten, Bild-/Native-/Originalhashes geprüft. | Neue nichtkanonische Arbeitsbasis qualifiziert; C weiter FAIL. Kopf/Hals/Beine/Schulter-Rückenanschlüsse offen. Separate Trunks, keine Passformprüfung. Kein Rig/Gewichte/Actions. UV-Nutzbarkeit ungeprüft. |
+| D145 | Grafikleitung + genau ein Kritiker / abgeschlossen begrenzt, abhängig D144 | Ziel: zusammenhängender Gesamtfigurenstand auf neuer D144-Quelle; Proportionen und Übergänge gemeinsam bearbeiten. Ergebnis: editierbare Quelle und vier Vollansichten unter gleichem Licht. | Höchstens eine echte Gesamt-Sculpt-Runde, keine Vertexfelder/Mikroparameterreihe. Gegen C und unveränderte D144-Quelle prüfen; Material, Anatomie, Rig und Bewegung getrennt bewerten. Nach Auswertung nächstes nötiges Ticket bearbeiten. |
+
+Vorschau: `fitness-graphics/internal-preview-source-d144-01/comparison.png`; Prüfung: `from-design/brief-01-abnahme/d144-original-quellenpruefung.md`; Technik: `fitness-graphics/work/d144-braineybites-review/reopen-audit.json`.
+Nutzerkorrektur: Browser innerhalb ChatGPT verwenden; keine weitere externe Desktop-Browsersteuerung. Keine App-Synchronisation, keine neue Freigabe, weiterhin0/194 finale Übungspaare. Weiterarbeiten: D145 nach diesem dokumentierten Quellenwechsel übernehmen und Ergebnis erneut kritisch bewerten.
+
+
+### D145 abgeschlossen / D146 · 02.12.2026 · neuester Stand
+
+| Ticket | Verantwortung / Status | Ergebnis / Ziel | Abnahme und nächste Aktion |
+|---|---|---|---|
+| D145 | Grafikleitung + ein Kritiker / abgeschlossen begrenzt | Echte Smooth-/Inflate-Ganzfigurenrunde plus gemeinsames natives Kopf/Hals-Gitter; acht Vollansichten und direkter D144-Vergleich geliefert. Native, Rücksetzung, Folgebearbeitung und Quelldaten geprüft. | Als begrenzten nichtkanonischen Nachfolger behalten: Kopf/Hals kompakter, Waden etwas kräftiger. Schulter-/Rückenarchitektur und C-Masse/Identität weiter mangelhaft. Keine weitere Sculpt-/Stärke-/Radiusserie. Kein Rig/Actions, Käfigmasken sind keine Hautgewichte. |
+| D146 | Grafikleitung / abgeschlossen begrenzt, abhängig D145 | Ziel: integrierte bearbeitbare Darstellung für natürliche Identität und ungelöste Schulter-/Rückenarchitektur festlegen; D145-Quelle und eine verbrauchte Sculpt-Runde respektieren. | Ergebnis: konkrete Methodenentscheidung mit vorhandenen lokalen Quelldaten und einem Gesamtfigurenbeleg. Keine isolierten Kappenfelder, keine Rückkehr zu verworfenen Körpern, kein vorgetäuschtes Rig. Erst Umsetzung und eine unabhängige Ganzfigurenkritik erlauben Übernahme. Danach nächstes notwendiges Ticket abarbeiten. |
+
+D145-Paket: `fitness-graphics/internal-preview-form-d145-01/`; editierbar: `fitness-graphics/work/d145-wholebody-form/male-wholebody-form-candidate.blend`; Prüfung: `from-design/brief-01-abnahme/d145-gesamtfigur-pruefung.md`. Technik, visuelle Verbesserung, anatomische und Bewegungsgrenzen getrennt. Keine App-Synchronisation, weiterhin0/194 finale Übungspaare. Weiterarbeiten: D146 nach diesem Ergebnis, ohne eine weitere lokale Sculptserie zu beginnen.
+
+
+### D146 abgeschlossen / D147 · 02.12.2026 · neuester Stand
+
+| Ticket | Verantwortung / Status | Tatsächliches Ergebnis / Ziel | Abnahme und nächste Aktion |
+|---|---|---|---|
+| D146 | Grafikleitung + ein Kritiker / abgeschlossen begrenzt | Finite Decimate-Kontrolloberfläche nativ mit Surface Deform gebunden. Ein nativer Gesamtformversuch an Oberarmen/Oberschenkeln; acht Vollansichten, direkter D145-Vergleich, editierbare Bindungs- und Kandidatdatei. Reopen/Reset/Folgebearbeitung/Quelldaten geprüft. | Begrenzter nichtkanonischer Nachfolger: kleiner Volumengewinn, keine neue Muskeldifferenzierung. Schulter/Rücken und C weiter FAIL. QuadriFlow fehlgeschlagen und verworfen. Explizite Käfigmaske schützt Kopf/Hände/Füße, keine Hautgewichte/Rig/Actions. Keine weitere Volumen-/Radiusserie. |
+| D147 | Grafikleitung + ein Kritiker / abgeschlossen Materialproben, abhängig D146 | Natürliche Identität/Materialtrennung auf der tatsächlichen D146-Figur: unabhängige Haut-, Haar- und Outfitmaterialien als native Optionen, bestehende Geometrie bewahren. Ziel C in der Körperwirkung bleibt verbindlich. | Ergebnis: editierbare Quelle und 2–3 klar benannte Ganzkörperoptionen mit gleichen Ansichten/Licht, keine erfundene Profilfunktion oder Ethnie aus Hautfarbe. Eine Kritik, technische Erhaltung getrennt; Schulter-/Rückenarchitektur bleibt explizit offen. Nach Ergebnis nächstes notwendiges Ticket abarbeiten. |
+
+Paket: `fitness-graphics/internal-preview-control-d146-01/`; Native/Technik: `fitness-graphics/work/d146-control-surface/`; Kritik: `from-design/brief-01-abnahme/d146-kontrollnetz-pruefung.md`. Keine App-Synchronisation, weiterhin0/194 finale Übungspaare. Weiterarbeiten: D147, ohne Figur oder Anatomie als abgenommen darzustellen.
+
+
+### D147 abgeschlossen / D148 · 02.12.2026 · neuester Stand
+
+| Ticket | Verantwortung / Status | Tatsächliches Ergebnis / Ziel | Abnahme und nächste Aktion |
+|---|---|---|---|
+| D147 | Grafikleitung + ein Kritiker / abgeschlossen Materialproben | Drei native getrennt editierbare Haut/Haar/Stoffoptionen, zwölf echte Vollansichten und Vergleich. Alle Natives wiedergeöffnet; Ausgangsgeometrie/UV/Farbdaten/Formkeys/Kontrollnetz unverändert, Entkopplung geprüft. | A als Ausgangsprobe bevorzugt; B/C bedingt wegen Plastikglanz, C dunkle Detailverluste. Haare/Gesicht/Augen weiterhin künstlich/offen. Keine neue Ethnie-/Profilfunktion oder Figurenform. Keine Nutzer-/Finalfreigabe. |
+| D148 | Grafikleitung + ein Kritiker / abgeschlossen begrenzt, abhängig D147 | Ziel: konkrete D147-Mängel an Hautreflexen, Haar-/Augendetails und dunkler Lesbarkeit beheben, vorhandene Geometrie erhalten. Keine weitere Farbauswahlserie ohne Qualitätsgewinn. | Ergebnis: native weiterbearbeitbare Quelle mit Ganzkörper- und prüfbaren Kopfansichten unter dokumentiertem Licht; technische Erhaltung und genau eine Kritik. Keine Hautfarbe als Ethnie ausgeben. C-Schulter/Rücken und Gesamtmasse bleiben separate ungelöste Anforderung; keine zusätzliche Körper-Sculpt-/Volumenserie. Danach nächstes notwendiges Ticket abarbeiten. |
+
+Paket: `fitness-graphics/internal-preview-materials-d147-01/`; Native/Technik: `fitness-graphics/work/d147-natural-materials/`; Kritik: `from-design/brief-01-abnahme/d147-materialoptionen-pruefung.md`. Alle Farben nativ bearbeitbar, A nur Kritikerpräferenz. Keine Synchronisation, weiterhin0/194 finale Übungspaare. Weiterarbeiten: D148 anhand dieser konkreten Qualitätsmängel.
+
+
+### D148 abgeschlossen / D149 · 02.12.2026 · neuester Stand
+
+| Ticket | Verantwortung / Status | Tatsächliches Ergebnis / Ziel | Abnahme und nächste Aktion |
+|---|---|---|---|
+| D148 | Grafikleitung + ein Kritiker / abgeschlossen begrenzt | Zwei native A/C-Korrekturen, zwölf Endansichten einschließlich Köpfen und vier direkte Licht-kontrollierte Vorheransichten. Rauheit/Reflexniveau korrigiert, Quellaugenfarbdaten erhalten, aufgehelltes Slate-Studio getrennt dokumentiert. Reopen/Geometrie/Grundfarben/Entkopplung geprüft. | A/C begrenzt behalten: deutlich weniger Plastikglanz, aber Wachs-/Tonwirkung, C-Detailverluste, massive Haartolle/starrer Blick bleiben. Kein Formgewinn; B unverändert D147. Keine weitere reine Farb-/Roughness-Serie. |
+| D149 | Grafikleitung + ein Kritiker / abgeschlossen verworfen, abhängig D148/D146 | Natürliche zusammenhängende Schulter-/Brust-/Achsel-/Rückenanschlüsse als Hauptblocker in vollständiger Figur bearbeiten. Vorhandenes natives D146-Kontrollnetz nutzen; vorhandene detaillierte Haut und UV bewahren. Keine neue Körperquelle vortäuschen. | Ergebnis: ein begrenzter integrierter nativer Kontrollflächen-Formversuch, editierbare Quelle und vier passende neutrale Ganzkörperansichten mit identischer Baseline/Licht. Keine weitere Sculpt-Runde, Körper-Vertexfelder, isolierte Kappen-/Radiusserie oder bloße Volumenskalierung. Genau eine Kritik gegen C und Baseline; bei fehlendem Anschlussgewinn nicht als Reparatur übernehmen. Danach Methoden-/Quellenentscheidung, keine Parameterfortsetzung. |
+
+Paket D148: `fitness-graphics/internal-preview-finish-d148-01/`; editierbar/Technik: `fitness-graphics/work/d148-material-finish/`; Kritik: `from-design/brief-01-abnahme/d148-materialfinish-pruefung.md`. Materialgewinn ist kein Körperformgewinn. Keine Synchronisation, weiterhin0/194 finale Übungspaare. Weiterarbeiten: D149 mit dem genannten Formblocker, danach Haare/Gesicht und Outfit.
+
+
+### D149 verworfen / D150 geprüft / D151 wartet auf Original · 02.12.2026
+
+| Ticket | Verantwortung / Status | Tatsächliches Ergebnis / Ziel | Abnahme und nächste Aktion |
+|---|---|---|---|
+| D149 | Grafikleitung + Kritiker / abgeschlossen verworfen | Eine integrierte native Kontrollpatch-Runde in eigener rücksetzbarer Layer, zwölf Ansichten, Native und Technikprüfung. Quelle/alte Controls erhalten, Schutzregionen0m, Reset etwa1,668µm statt exakt0. | Visuell FAIL: kantigere Kappen, stärkere Einschnürung und neue blockige Rückenvertiefungen. D148 behalten. Keine weitere Radius-/Stärke-/Patch-Serie dieser Anschlussmethode. |
+| D150 | Grafikleitung + Kritiker / abgeschlossen Quellenvorprüfung | Vier neue Quellenmetadaten und Autorenvorschauen geprüft, drei ausdrücklich als Autorbilder gekennzeichnet im Sheet. | A Fred Drabble zuerst im Original prüfen; B Goldman Reserve, C KI-Fighter zurückgestellt, Koksal-Untersicht unzureichend. Noch keine Originale/Imports, keine Topologie-/UV-/Rig-/Anatomiefreigabe. |
+| D151 | Grafikleitung / wartet auf Originaldatei, abhängig D150 | Fred Drabbles reguläres Originalarchiv in `fitness-graphics/work/d151-drabble-original/incoming/` ablegen; Verzeichnis/Quellenhinweis vorhanden. Browseröffnung nur eingereiht, aktuelle Werkzeuge können den Browserdownload nicht bedienen. | Nach tatsächlichem Eingang Archivpfade/Herkunft prüfen, Original unverändert sichern, in Blender importieren und Front/Profil/Schräge/Rücken unter gleichem Licht gegen C prüfen. Format/Inhalt unbekannt; keine 3D-/Rig-/Actions-Funktion vorher behaupten. Eine Kritik, dann nächste notwendige Aufgabe bearbeiten. |
+
+D149: `fitness-graphics/internal-preview-connections-d149-01/` NICHT übernehmen. D150: `fitness-graphics/internal-preview-source-options-d150-01/` NUR Autorenvorschau. Nächste Aktion D151: Original tatsächlich einlesen, sobald Datei oder Browsersteuerung verfügbar ist. Keine externe App-Team-Nachricht, keine Synchronisation, weiterhin0/194 finale Übungspaare.

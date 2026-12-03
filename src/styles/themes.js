@@ -88,10 +88,6 @@ const SHARED = {
   chartCurrent: '#2458DD',
   chartPast: '#A7BCE8',
   shadowFloating: '0 12px 30px rgb(31 56 102 / 12%)',
-  // Activity rings (V9): trainings, volume, consistency.
-  ringMove: '#FF2D55',
-  ringVolume: '#3CE36B',
-  ringConsistency: '#2BC6F5',
   // Fonts: a theme may set its own fonts (V9 fonts are the defaults in tokens.js).
   fonts: {},
 };
