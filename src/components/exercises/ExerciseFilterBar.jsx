@@ -95,12 +95,13 @@ const RowLabel = styled.p`
   font-weight: ${fontWeights.bold};
 `;
 
-// One row that scrolls sideways; the padding keeps focus rings visible.
+// One row that scrolls sideways; the padding keeps focus rings and the glow of
+// the selected chip visible (overflow-x clips the y axis as well).
 const Chips = styled.div`
   display: flex;
   gap: ${space.sm};
-  margin: 0 calc(-1 * ${space.xs});
-  padding: ${space.xs};
+  margin: -10px calc(-1 * ${space.xs});
+  padding: 14px ${space.xs};
   overflow-x: auto;
   scrollbar-width: none;
   & > * {

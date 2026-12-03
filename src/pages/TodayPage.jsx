@@ -2,11 +2,12 @@ import { lazy, Suspense } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useLocalStorage } from 'usehooks-ts';
 import styled, { css } from 'styled-components';
-import { BiBody, BiCalendar, BiCog, BiDumbbell, BiListUl, BiPlayCircle, BiPlusCircle, BiRun, BiTimeFive } from 'react-icons/bi';
+import { BiBody, BiBook, BiCalendar, BiCog, BiDumbbell, BiListUl, BiPlayCircle, BiPlusCircle, BiRun, BiTimeFive } from 'react-icons/bi';
 import PageLayout from '../components/layout/PageLayout';
 import Button from '../components/ui/Button';
 import ExerciseMedia from '../components/ui/ExerciseMedia';
 import Message from '../components/ui/Message';
+import ListRow from '../components/ui/ListRow';
 import PageTitle, { PageSubtitle } from '../components/ui/PageTitle';
 import { useUndo } from '../components/ui/UndoProvider';
 import TodayGoals from '../components/progress/TodayGoals';
@@ -18,7 +19,7 @@ import PlateButton from '../components/ui/PlateButton';
 import PrimaryAction from '../components/ui/PrimaryAction';
 import { glassSurface, panelSurface, pressable, sheen } from '../components/ui/glass';
 import { EQUIPMENT } from '../data/equipment';
-import { colors, desktopQuery, fontSizes, fonts, fontWeights, radii, sizes, space } from '../styles/tokens';
+import { colors, desktopQuery, fontSizes, fonts, fontWeights, radii, space } from '../styles/tokens';
 import { useTranslation } from '../i18n/LanguageContext';
 import { routes } from '../routes';
 import { weekGoal } from '../utils/analysis/weekGoal';
@@ -305,7 +306,7 @@ export default function TodayPage({ plans, workouts, onAddWorkout, onAddPlan, on
         <Button $variant="secondary" onClick={() => start(() => createFreeWorkout(today))}>
           {t('diary.startFree')}
         </Button>
-        <AllEntries to={routes.diary}>{t('today.allEntries')}</AllEntries>
+        <ListRow to={routes.diary} title={t('today.allEntries')} leading={<BiBook />} />
       </Footer>
     </PageLayout>
   );
@@ -562,11 +563,3 @@ const Footer = styled.div`
   gap: ${space.sm};
 `;
 
-const AllEntries = styled(Link)`
-  display: inline-flex;
-  align-items: center;
-  min-height: ${sizes.touchTarget};
-  color: ${colors.link};
-  font-size: ${fontSizes.body};
-  font-weight: ${fontWeights.medium};
-`;

@@ -96,3 +96,36 @@ Je Rückfrage, Entscheidung, Abnahme oder Übergabe eine neue Markdown-Datei mit
 - [D126/D127 · Grafik → App-Team · Nutzerablehnung und offene Herstellungsfrage](2026-11-29-d126-d127-zielbild-nicht-erreicht.md)
 
 - [29.11.2026 · App-Leitung → Grafik · Neue Arbeitsweise: A/B/C-Ganzkörpervarianten, schneller Modus, kurze Berichte](2026-11-29-2100-app-an-grafik-arbeitsweise.md)
+
+- [29.11.2026 · V9 Runde 3: Korrekturen R1–R11 mit Audit über alle 431 Übungen](2026-11-29-v9-runde3-korrekturen.md)
+
+- [D129/D130 · Ganzkörper-Auswahl, 2D-Stilalternative und geprüfter SVG-Testprototyp](2026-11-29-d129-d130-auswahl-und-pruefung.md)
+
+- [30.11. · Nutzer: C als Zieloptik, animierbare 3D-Figuren bleiben das Ziel](2026-11-30-nutzerentscheidung-c-zieloptik-3d.md)
+
+- [30.11. · D131 eigene gefüllte Icon-Stilproben, A empfohlen](2026-11-30-d131-icon-stilproben.md)
+- [30.11. · D132 reguläre Originaldatei eines 3D-Prüfkandidaten benötigt](2026-11-30-d132-originaldatei-erbeten.md)
+
+- [30.11. · Modelle zuerst, Icons verworfen, regulärer Downloadzugang fehlt](2026-11-30-modelle-prioritaet-downloadzugang.md)
+
+- [30.11. · D132 Originale regulär geladen und in Blender importiert; keine Rig-/Bewegungsfreigabe](2026-11-30-d132-originale-angekommen.md)
+
+- [30.11.2026: Figurenidentität und natürliche Hautfarben](2026-11-30-figuren-identitaet-hautfarben.md)
+
+- [30.11.2026: D133 Rigprototyp und D134 natürliche Hautmaterialien](2026-11-30-d133-rig-d134-hautmaterialien.md)
+
+- [30.11.2026: D135 Schultertest und Methodenwechsel D136](2026-11-30-d135-schultertest.md)
+
+- [30.11.2026: D136 Gewichtskorrektur und echte Normalisierung](2026-11-30-d136-gewichtskorrektur.md)
+
+- [01.12.2026: D137 Sculpt-Arbeitskopie und Blender-Startfehler](2026-12-01-d137-sculpt-startfehler.md)
+
+- [01.12.2026: D137 echte Sculpttechnik, Korrekturform verworfen](2026-12-01-d137-echte-korrektur.md)
+
+- [02.12.2026: D138 Quellenreserve, D139 verworfen, D140 Rig-Eignung](2026-12-02-d138-d139-figurenstand.md)
+
+- [02.12.2026: D140 echter Rigtransfer, begrenzter sichtbarer Teilerfolg](2026-12-02-d140-rigtransfer.md)
+
+- [02.12.2026: D141 Gewichtspinsel ohne überzeugenden Formgewinn](2026-12-02-d141-gewichtspinsel.md)
+
+- [03.12.2026 · App-Leitung → Grafik · D151: Original von Quelle A liegt bereit](2026-12-03-d151-original-abgelegt.md)

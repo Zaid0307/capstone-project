@@ -2,6 +2,8 @@ import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Route, Routes } from 'react-router-dom';
 import ExerciseDetailPage from './ExerciseDetailPage';
+import ExerciseRowMeta from '../components/exercises/ExerciseRowMeta';
+import { exerciseById } from '../data/exerciseLibrary';
 import ExerciseSearch from '../components/exercises/ExerciseSearch';
 import { renderWithProviders } from '../test-utils';
 import { routes } from '../routes';
@@ -18,6 +20,15 @@ describe('ExerciseSearch', () => {
       routes.exerciseDetail('barbell_squat')
     );
     expect(screen.getByRole('status')).toHaveTextContent(/found/);
+  });
+});
+
+describe('ExerciseRowMeta', () => {
+  it('names the level as accessible text', () => {
+    renderWithProviders(<ExerciseRowMeta exercise={exerciseById('barbell_squat')} />, { language: 'de' });
+    // Row facts are spoken as visually hidden text (no role="img" in long lists).
+    expect(screen.getByText('Niveau: mittel')).toBeInTheDocument();
+    expect(screen.getByText('Pause 2:30')).toBeInTheDocument();
   });
 });
 
@@ -49,10 +60,41 @@ describe('ExerciseDetailPage', () => {
     expect(screen.getByRole('img', { name: 'No image available' })).toBeInTheDocument();
     const execution = within(screen.getByRole('region', { name: 'Execution' }));
     expect((await execution.findAllByRole('listitem')).length).toBeGreaterThan(2);
-    expect(within(screen.getByRole('region', { name: 'Muscle roles' })).getByText('Primary (counts 1 set)')).toBeInTheDocument();
-    expect(screen.getByRole('region', { name: 'Equipment' })).toHaveTextContent(/Barbell/);
-    expect(screen.getByRole('link', { name: 'Your progress' })).toHaveAttribute('href', routes.exerciseAnalysis('barbell_squat'));
+    const roles = within(screen.getByRole('group', { name: 'Muscle roles' }));
+    expect(roles.getAllByRole('button', { name: /Gluteus maximus|Vastus/i }).length).toBeGreaterThan(0);
+    expect(roles.getByRole('button', { name: /more muscles/ })).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.getByRole('group', { name: 'Equipment: Barbell, Rack' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'History' })).toHaveAttribute('href', routes.exerciseAnalysis('barbell_squat'));
     expect(screen.getByRole('link', { name: 'Back to the list' })).toHaveAttribute('href', routes.muscleGroup('legs'));
+  });
+
+  it('shows dose and rest of the catalog in the fact tiles', () => {
+    renderWithProviders(
+      <Routes>
+        <Route path="/exercises/detail/:exerciseId" element={<ExerciseDetailPage />} />
+      </Routes>,
+      { route: routes.exerciseDetail('barbell_squat') }
+    );
+    const dose = within(screen.getByRole('group', { name: '4 sets of 5–10' }));
+    expect(dose.getByText('4×')).toBeInTheDocument();
+    expect(dose.getByText('5–10')).toBeInTheDocument();
+    expect(within(screen.getByRole('group', { name: 'Rest 2:30' })).getByText('2:30')).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: 'Level: Medium' })).toBeInTheDocument();
+  });
+
+  it('opens the full text of a step on tap', async () => {
+    renderWithProviders(
+      <Routes>
+        <Route path="/exercises/detail/:exerciseId" element={<ExerciseDetailPage />} />
+      </Routes>,
+      { route: routes.exerciseDetail('barbell_squat') }
+    );
+    const execution = within(screen.getByRole('region', { name: 'Execution' }));
+    const [first] = await execution.findAllByRole('button');
+    expect(first).toHaveAttribute('aria-expanded', 'false');
+    await userEvent.click(first);
+    expect(first).toHaveAttribute('aria-expanded', 'true');
+    expect(first.closest('li').querySelectorAll('p')).toHaveLength(1);
   });
 
   it('shows the longest exercise name in full in the heading', () => {

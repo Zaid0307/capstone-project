@@ -36,6 +36,8 @@ function localize(exercise, language) {
     id: exercise.id,
     name: exercise.name[language] ?? exercise.name.en,
     category: exercise.category,
+    level: exercise.level,
+    dose: exercise.dose,
     equipment: exercise.equipment,
     muscles: exercise.muscles,
     image: null,
