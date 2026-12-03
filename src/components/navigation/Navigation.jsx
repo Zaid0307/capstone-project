@@ -5,8 +5,7 @@ import {
   colors,
   desktopQuery,
   fontWeights,
-  motion,
-  radii,
+  shadows,
   sizes,
   space,
 } from '../../styles/tokens';
@@ -14,7 +13,7 @@ import { useTranslation } from '../../i18n/LanguageContext';
 import { routes } from '../../routes';
 import { useIsGuest } from '../../auth/useAccess';
 import AppIcon from '../ui/AppIcon';
-import { floatingGlass } from '../ui/glass';
+import { glassSurface, pressable, primaryGlassSurface, sheen } from '../ui/glass';
 
 // Bottom navigation with five areas; language and figure are in the settings.
 // From 1024px on it is a sidebar (217px) with the name and one tile per area,
@@ -29,15 +28,15 @@ export default function Navigation() {
     return (
       <Nav aria-label={t('nav.label')}>
         <Brand>GetFit</Brand>
-        <NavItem to={routes.plans}>
+        <NavItem to={routes.plans} aria-label={t('nav.plans')}>
           <AppIcon id="navigation/plans" fallback={<BiListUl aria-hidden="true" />} />
           <span>{t('nav.plans')}</span>
         </NavItem>
-        <NavItem to={routes.exercises}>
+        <NavItem to={routes.exercises} aria-label={t('nav.exercises')}>
           <AppIcon id="navigation/exercises" fallback={<BiDumbbell aria-hidden="true" />} />
           <span>{t('nav.exercises')}</span>
         </NavItem>
-        <NavItem to={routes.account}>
+        <NavItem to={routes.account} aria-label={t('account.navSignIn')}>
           <BiUserCircle aria-hidden="true" />
           <span>{t('account.navSignIn')}</span>
         </NavItem>
@@ -48,23 +47,23 @@ export default function Navigation() {
   return (
     <Nav aria-label={t('nav.label')}>
       <Brand>GetFit</Brand>
-      <NavItem to={routes.today}>
+      <NavItem to={routes.today} aria-label={t('nav.today')}>
         <AppIcon id="navigation/today" fallback={<BiHomeAlt aria-hidden="true" />} />
         <span>{t('nav.today')}</span>
       </NavItem>
-      <NavItem to={routes.calendar}>
+      <NavItem to={routes.calendar} aria-label={t('nav.calendar')}>
         <AppIcon id="navigation/calendar" fallback={<BiCalendar aria-hidden="true" />} />
         <span>{t('nav.calendar')}</span>
       </NavItem>
-      <NavItem to={routes.plans}>
+      <NavItem to={routes.plans} aria-label={t('nav.plans')}>
         <AppIcon id="navigation/plans" fallback={<BiListUl aria-hidden="true" />} />
         <span>{t('nav.plans')}</span>
       </NavItem>
-      <NavItem to={routes.analysis}>
+      <NavItem to={routes.analysis} aria-label={t('nav.analysis')}>
         <AppIcon id="navigation/analysis" fallback={<BiBarChartAlt2 aria-hidden="true" />} />
         <span>{t('nav.analysis')}</span>
       </NavItem>
-      <NavItem to={routes.exercises}>
+      <NavItem to={routes.exercises} aria-label={t('nav.exercises')}>
         <AppIcon id="navigation/exercises" fallback={<BiDumbbell aria-hidden="true" />} />
         <span>{t('nav.exercises')}</span>
       </NavItem>
@@ -72,23 +71,25 @@ export default function Navigation() {
   );
 }
 
-// Floating glass bar (V7 17-95): white glass with blur and shadow, radius 29,
-// 14px from the sides, 22px above the bottom. Desktop: a floating glass sidebar.
+// Floating glass bar (V10): glass with blur, radius 26, 70px high,
+// 14px from the sides, 16px above the bottom; inactive items are icon-only. Desktop: a floating glass sidebar.
 const Nav = styled.nav`
   position: fixed;
   right: ${sizes.navigationInset};
-  bottom: calc(${sizes.navigationGap} + env(safe-area-inset-bottom, 0px));
+  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
   left: ${sizes.navigationInset};
   z-index: 3;
   display: flex;
   align-items: center;
+  justify-content: space-around;
   gap: ${space.xs};
   max-width: 560px;
-  min-height: ${sizes.navigationHeight};
+  min-height: 70px;
   margin: 0 auto;
   padding: 0 ${space.sm};
-  border-radius: 29px;
-  ${floatingGlass}
+  border-radius: 26px;
+  ${glassSurface}
+  box-shadow: ${colors.shadowGlass}, ${shadows.navigation};
 
   @media ${desktopQuery} {
     top: ${space.lg};
@@ -120,42 +121,41 @@ const Brand = styled.p`
 const NavItem = styled(NavLink)`
   position: relative;
   display: flex;
-  flex: 1 1 0;
+  flex: 0 0 auto;
   flex-direction: column;
   justify-content: center;
   align-items: center;
-  min-width: 0;
+  min-width: ${sizes.touchTarget};
   gap: 6px;
-  min-height: 60px;
-  padding: ${space.xs};
-  border-radius: 20px;
+  min-height: 50px;
+  padding: ${space.xs} ${space.md};
+  border-radius: 18px;
   color: ${colors.textMuted};
-  /* Figma 10 px; 11 px is the lower limit for readability. */
-  font-size: 0.6875rem;
   text-align: center;
   text-decoration: none;
-  transition: background-color ${motion.fast};
+  ${pressable}
   svg {
     font-size: 1.5rem;
+  }
+  /* Phone: inactive items are icon-only (aria-label names them), the active one is a volt glass pill with label.
+     Only the label is hidden: an app icon is a span itself and always the first child. */
+  > span:not(:first-child) {
+    display: none;
+    font-size: 0.875rem;
+    font-weight: ${fontWeights.display};
   }
   &:hover {
     background-color: ${colors.glassHighlight};
   }
   &[aria-current='page'] {
-    background-color: ${colors.highlight};
-    color: ${colors.link};
-    font-weight: ${fontWeights.medium};
-  }
-  /* A bar on top marks the current page without relying on color alone. */
-  &[aria-current='page']::before {
-    content: '';
-    position: absolute;
-    top: 4px;
-    left: 35%;
-    right: 35%;
-    height: 3px;
-    border-radius: ${radii.pill};
-    background-color: ${colors.primary};
+    flex: 0 0 auto;
+    flex-direction: row;
+    gap: ${space.sm};
+    ${primaryGlassSurface}
+    ${sheen(true)}
+    > span:not(:first-child) {
+      display: inline;
+    }
   }
 
   /* Sidebar tiles: icon and label in a row, glass like the profile menu rows. */
@@ -166,25 +166,25 @@ const NavItem = styled(NavLink)`
     gap: ${space.md};
     min-height: 48px;
     padding: ${space.sm} ${space.md};
-    border: 1px solid ${colors.glassBorder};
+    border: 1px solid ${colors.glassEdge};
     border-radius: 18px;
-    background-color: ${colors.glassHighlight};
     color: ${colors.text};
-    font-size: 0.875rem;
-    font-weight: ${fontWeights.bold};
     text-align: left;
-    /* The icon (react-icon or app icon) in the link color, as in Figma. */
-    & > :first-child {
+    ${sheen()}
+    > span:not(:first-child) {
+      display: inline;
+      font-size: 0.875rem;
+      font-weight: ${fontWeights.bold};
+    }
+    &[aria-current='page'] {
+      flex: 0 0 auto;
+      ${primaryGlassSurface}
+      ${sheen(true)}
+    }
+    /* The icon (react-icon or app icon) in the link color. */
+    &:not([aria-current='page']) > :first-child {
       font-size: 1.125rem;
       color: ${colors.link};
-    }
-    &[aria-current='page']::before {
-      top: 25%;
-      bottom: 25%;
-      left: 0;
-      right: auto;
-      width: 3px;
-      height: auto;
     }
   }
 `;

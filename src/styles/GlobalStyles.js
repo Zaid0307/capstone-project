@@ -32,9 +32,9 @@ export default createGlobalStyle`
   body {
     min-height: 100vh;
     background-color: ${colors.background};
-    /* The dark theme (V9) is flat; light themes keep a soft light at the top right
+    /* The dark theme (V10) has two very soft ambient glows (volt top left, cyan bottom right) so glass reads; light themes keep a soft light at the top right
        (backgroundRaised equals background in dark, so the gradient is invisible there). */
-    background-image: radial-gradient(70% 45% at 90% 0%, ${colors.backgroundRaised} 0%, ${colors.background} 75%);
+    background-image: ${colors.ambient};
     background-attachment: fixed;
     color: ${colors.text};
     font-family: ${fonts.body};

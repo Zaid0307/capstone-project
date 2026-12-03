@@ -1,29 +1,22 @@
 import styled, { css } from 'styled-components';
-import { colors, fontWeights, motion, radii, sizes, space } from '../../styles/tokens';
+import { colors, fontWeights, radii, sizes, space } from '../../styles/tokens';
+import { glassSurface, pressable, primaryGlassSurface, sheen } from './glass';
 
+// V10: primary = translucent volt glass with a stronger reflection, secondary = glass.
 const variants = {
   primary: css`
-    border-color: ${colors.primary};
-    background-color: ${colors.primary};
-    color: ${colors.onPrimary};
+    ${primaryGlassSurface}
+    ${sheen(true)}
     &:hover:not(:disabled) {
-      border-color: ${colors.primaryHover};
-      background-color: ${colors.primaryHover};
-    }
-    &:active:not(:disabled) {
-      border-color: ${colors.primaryActive};
-      background-color: ${colors.primaryActive};
+      filter: brightness(1.06);
     }
   `,
   secondary: css`
-    border-color: ${colors.line};
-    background-color: ${colors.surface};
+    ${glassSurface}
+    ${sheen()}
     color: ${colors.text};
     &:hover:not(:disabled) {
-      background-color: ${colors.surfaceMuted};
-    }
-    &:active:not(:disabled) {
-      background-color: ${colors.highlight};
+      border-color: ${colors.glassRim};
     }
   `,
 };
@@ -38,16 +31,21 @@ const Button = styled.button.attrs(props => ({
   min-height: ${sizes.inputHeight};
   max-width: 100%;
   padding: ${space.sm} ${space.lg};
-  border: 1px solid;
   border-radius: ${radii.small};
   font-weight: ${fontWeights.bold};
   text-align: center;
-  transition: background-color ${motion.fast}, border-color ${motion.fast};
+  ${pressable}
   ${props => variants[props.$variant ?? 'primary']}
   &:disabled {
-    border-color: ${colors.disabledSurface};
-    background-color: ${colors.disabledSurface};
+    border: 1px solid ${colors.disabledSurface};
+    background: ${colors.disabledSurface};
+    box-shadow: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
     color: ${colors.disabledText};
+    &::after {
+      display: none;
+    }
   }
 `;
 

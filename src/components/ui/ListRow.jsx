@@ -2,7 +2,8 @@ import { useId } from 'react';
 import { Link } from 'react-router-dom';
 import styled from 'styled-components';
 import { BiChevronRight } from 'react-icons/bi';
-import { colors, motion } from '../../styles/tokens';
+import { colors } from '../../styles/tokens';
+import { glassSurface, pressable, sheen } from './glass';
 
 // A row card of the V7 look ("List Row", 342 x 76, radius 22): title 16 bold,
 // description 12 grey. Also the second action of a screen ("Training
@@ -55,21 +56,28 @@ const Row = styled.div`
   width: 100%;
   min-height: 76px;
   padding: 14px 18px;
-  border: 1px solid ${colors.line};
   border-radius: 22px;
-  background-color: ${colors.glass};
   color: ${colors.text};
   font: inherit;
   text-align: left;
   text-decoration: none;
-  transition: background-color ${motion.fast};
   & > svg {
     flex-shrink: 0;
     font-size: 1.375rem;
     color: ${colors.textMuted};
   }
+  /* Content rows are calm panels; links and buttons are tappable glass. */
+  &:not(a, button) {
+    border: 1px solid ${colors.line};
+    background-color: ${colors.panel};
+  }
+  &:is(a, button) {
+    ${glassSurface}
+    ${sheen()}
+    ${pressable}
+  }
   &:is(a, button):hover {
-    background-color: ${colors.glassStrong};
+    border-color: ${colors.glassRim};
   }
 `;
 

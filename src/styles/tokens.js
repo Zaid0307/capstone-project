@@ -63,10 +63,10 @@ export const tokens = {
   size: {
     touchTarget: '44px',
     inputHeight: '54px',
-    navigationHeight: '72px',
+    navigationHeight: '70px',
     // The navigation floats: distance to the screen edges (sides, bottom).
     navigationInset: '14px',
-    navigationGap: '22px',
+    navigationGap: '24px',
     headerHeight: '56px',
     // Desktop (from 1024px): the navigation is a sidebar of this width.
     sidebarWidth: '217px',

@@ -1,5 +1,6 @@
 import styled from 'styled-components';
-import { colors, motion, radii, sizes } from '../../styles/tokens';
+import { colors, radii, sizes } from '../../styles/tokens';
+import { pressable } from './glass';
 
 // Icon-only button. Always pass an aria-label.
 const IconButton = styled.button.attrs(props => ({
@@ -16,7 +17,7 @@ const IconButton = styled.button.attrs(props => ({
   background-color: transparent;
   color: ${colors.text};
   font-size: 1.5rem;
-  transition: background-color ${motion.fast};
+  ${pressable}
   &:hover {
     background-color: ${colors.surfaceMuted};
   }

@@ -98,8 +98,8 @@ const SURFACES = {
     isDark: true,
     text: '#F5F5F7',
     textMuted: '#A1A1A8',
-    background: '#0A0A0B',
-    backgroundRaised: '#0A0A0B',
+    background: '#07080A',
+    backgroundRaised: '#07080A',
     surface: '#141518',
     surfaceMuted: '#1C1D21',
     surfaceStrong: '#26272C',
@@ -127,6 +127,15 @@ const SURFACES = {
     shadowCard: 'none',
     shadowNavigation: '0 12px 32px rgb(0 0 0 / 60%)',
     glassSolid: '#141518',
+    // V10 "Kinetik-Glas": everything tappable is glass, content sits on calm panels.
+    glassGradient: 'linear-gradient(180deg, rgba(255,255,255,.065), rgba(255,255,255,.018))',
+    glassEdge: 'rgba(255, 255, 255, 0.10)',
+    glassRim: 'rgba(255, 255, 255, 0.18)',
+    panel: 'rgba(18, 19, 23, 0.72)',
+    plateRing: 'rgba(255, 255, 255, 0.14)',
+    sheen: 'rgba(255, 255, 255, 0.07)',
+    sheenStrong: 'rgba(255, 255, 255, 0.28)',
+    shadowGlass: 'inset 0 1px 0 rgba(255,255,255,.18), 0 12px 32px rgba(0,0,0,.35)',
     ...SHARED,
     media: '#000000',
     mediaShade: 'rgb(10 10 11 / 85%)',
@@ -165,6 +174,14 @@ const SURFACES = {
     shadowCard: 'none',
     shadowNavigation: '0 12px 30px rgb(31 56 102 / 12%)',
     glassSolid: '#F6F9FD',
+    glassGradient: 'linear-gradient(180deg, rgba(255,255,255,.82), rgba(255,255,255,.6))',
+    glassEdge: 'rgb(203 216 236 / 90%)',
+    glassRim: 'rgba(255, 255, 255, 0.9)',
+    panel: 'rgb(255 255 255 / 72%)',
+    plateRing: 'rgb(20 36 60 / 14%)',
+    sheen: 'rgba(255, 255, 255, 0.5)',
+    sheenStrong: 'rgba(255, 255, 255, 0.5)',
+    shadowGlass: 'inset 0 1px 0 rgba(255,255,255,.9), 0 8px 24px rgba(31,56,102,.10)',
     ...SHARED,
   },
   white: {
@@ -197,6 +214,14 @@ const SURFACES = {
     shadowCard: '0 6px 20px rgb(17 21 34 / 8%)',
     shadowNavigation: '0 8px 24px rgb(17 21 34 / 14%)',
     glassSolid: '#F8F9FB',
+    glassGradient: 'linear-gradient(180deg, rgba(255,255,255,.95), rgba(246,247,250,.8))',
+    glassEdge: 'rgb(17 21 34 / 12%)',
+    glassRim: 'rgba(255, 255, 255, 1)',
+    panel: 'rgb(246 247 250 / 80%)',
+    plateRing: 'rgb(17 21 34 / 14%)',
+    sheen: 'rgba(255, 255, 255, 0.6)',
+    sheenStrong: 'rgba(255, 255, 255, 0.6)',
+    shadowGlass: 'inset 0 1px 0 rgba(255,255,255,1), 0 6px 20px rgba(17,21,34,.08)',
     ...SHARED,
   },
 };
@@ -240,6 +265,18 @@ export function themeColors(theme = DEFAULT_THEME, accent = DEFAULT_ACCENT) {
       primaryActive = candidate;
     }
   }
+  // Primary action as translucent glass (V10). Bright accents on dark get the
+  // glass look (alpha .74-.86 over the near-black background); other cases stay opaque.
+  const glassy = brightFill && surface.isDark;
+  const alpha = amount => (glassy ? amount : 1);
+  const rgb = value => {
+    const { r, g, b } = parseColor(value);
+    return `${r}, ${g}, ${b}`;
+  };
+  const primaryGlass = `linear-gradient(180deg, rgba(${rgb(mix(primary, '#FFFFFF', 0.45))}, ${alpha(0.86)}), rgba(${rgb(mix(primary, '#FFFFFF', 0.1))}, ${alpha(0.74)}) 55%, rgba(${rgb(mix(primary, '#000000', 0.1))}, ${alpha(0.8)}))`;
+  const primaryGlassShadow = glassy
+    ? `inset 0 1px 0 rgba(255,255,255,.65), inset 0 -3px 8px rgba(60,80,0,.20), 0 10px 30px rgba(${rgb(primary)}, .22), 0 0 0 1px rgba(${rgb(primary)}, .45)`
+    : 'inset 0 1px 0 rgba(255,255,255,.35), 0 6px 16px rgb(0 0 0 / 18%)';
   const { isDark, glassSolid, shadowCard, shadowNavigation, shadowFloating, fonts, ...colors } = surface;
   return {
     ...colors,
@@ -247,6 +284,11 @@ export function themeColors(theme = DEFAULT_THEME, accent = DEFAULT_ACCENT) {
     link,
     primaryHover,
     primaryActive,
+    primaryGlass,
+    primaryGlassShadow,
+    ambient: surface.isDark
+      ? `radial-gradient(120% 60% at 0% 0%, rgba(${rgb(base)}, .10), transparent 60%), radial-gradient(90% 50% at 100% 100%, rgba(52, 220, 255, .10), transparent 60%)`
+      : `radial-gradient(70% 45% at 90% 0%, ${surface.backgroundRaised} 0%, ${surface.background} 75%)`,
     onPrimary,
     secondary: surface.surfaceMuted,
     highlight,

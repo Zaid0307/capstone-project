@@ -364,6 +364,7 @@ Verantwortlich ist die App-Leitung; Helfer-Agenten bekommen den Board-Pfad und i
 | E150 | App · Sonnet-Helfer | Heute nach V9 | Erledigt · Hero mit Vollbild-Medium/Platzhalter, Display-Titel, Pill-CTA; Wochenkarte mit drei Ringen (WeekCard) und Wochentags-Leiste; Ring-Tokens ringMove/ringVolume/ringConsistency; 2 neue Tests |
 | E151 | App · Sonnet-Helfer | Übungen nach V9 | Erledigt · Display-Titel mit Katalog-Eyebrow, große Suche, 6 große Gruppenkarten (MiniFigure mit Gruppenregionen rot, Crop aus muscleGroupCards, `image`-Slot für Renders), Kacheln für Trainingsarten (setzen Typ-Filter, `images`-Slot), Zeilen mit 84×104-Thumbnail (exerciseMarking) und ExerciseRowMeta; Filter/Treffer-Verhalten unverändert |
 | E152 | App · Sonnet-Helfer | Deine Woche ohne Ringe (Tage + Treppe) | Erledigt · Headline „Noch N Training(s)“ / „Wochenziel geschafft“ / „Diese Woche n Trainings“, Treppe zum Ziel (max. 7 Stufen, Haken, Fahne), Tagesstreifen Mo–So mit Hantel (trainiert/geplant/verpasst/Ruhetag, heute umrandet, Health-Aktivitäten zählen), Zeile „X Sätze · Y von 6 Muskelgruppen“; aria-Labels, Reduced-Motion; Ringe (`rings.js`, Ring-Farbtokens) entfernt |
+| E153 | App · Sonnet-Helfer | V10-Bausteine: Glas, Scheiben-Knöpfe, Spiegelung, Navigation | Erledigt · Tokens (glassGradient/Edge/Rim, panel, primaryGlass, ambient), glass.js (glassSurface, sheen, pressable), PlateButton, Button/Chip/ListRow/Nav als Glas, Tests grün |
 
 
 
