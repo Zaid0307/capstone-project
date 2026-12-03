@@ -25,26 +25,26 @@ describe('RestPause', () => {
     vi.useRealTimers();
   });
 
-  it('counts down on a draining bar, changes by 15 seconds and ends with "Keep training"', () => {
+  it('counts down on a draining bar, changes by 15 seconds and ends with "Continue"', () => {
     renderWithProviders(<Harness />);
     expect(screen.queryByRole('region', { name: 'Rest' })).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Set done' }));
     const rest = () => screen.getByRole('region', { name: 'Rest' });
-    expect(rest()).toHaveTextContent('02:00');
+    expect(rest()).toHaveTextContent('2:00');
     expect(screen.getByRole('button', { name: '15 seconds less rest' })).toBeInTheDocument();
     expect(screen.getByText('Up next')).toBeInTheDocument();
     expect(screen.getByText('Set 3 · 12 reps')).toBeInTheDocument();
 
     act(() => vi.advanceTimersByTime(30_000));
-    expect(rest()).toHaveTextContent('01:30');
+    expect(rest()).toHaveTextContent('1:30');
     fireEvent.click(screen.getByRole('button', { name: '15 seconds more rest' }));
-    expect(rest()).toHaveTextContent('01:45');
+    expect(rest()).toHaveTextContent('1:45');
 
     act(() => vi.advanceTimersByTime(105_000));
     expect(rest()).toHaveTextContent('Rest is over');
 
-    fireEvent.click(screen.getByRole('button', { name: 'Keep training' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
     expect(screen.queryByRole('region', { name: 'Rest' })).not.toBeInTheDocument();
   });
 
@@ -56,7 +56,7 @@ describe('RestPause', () => {
 
     act(() => vi.advanceTimersByTime(60_000));
     renderWithProviders(<Harness seconds={90} onFinish={onFinish} />);
-    expect(screen.getByRole('region', { name: 'Rest' })).toHaveTextContent('00:30');
+    expect(screen.getByRole('region', { name: 'Rest' })).toHaveTextContent('0:30');
     fireEvent.click(screen.getByRole('button', { name: /Finish training/ }));
     expect(onFinish).toHaveBeenCalled();
   });

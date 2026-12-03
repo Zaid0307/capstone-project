@@ -2,16 +2,16 @@ import { useEffect, useRef } from 'react';
 import styled from 'styled-components';
 import { MdPlayArrow } from 'react-icons/md';
 import { STEP_SECONDS } from '../../hooks/useRestTimer';
-import { colors, fonts, fontWeights, space } from '../../styles/tokens';
+import { colors, fonts, fontWeights, radii, space } from '../../styles/tokens';
 import { useTranslation } from '../../i18n/LanguageContext';
 import Button from '../ui/Button';
 import PlateButton from '../ui/PlateButton';
 
-const clock = seconds => `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`;
+const clock = seconds => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
 
 // Rest between sets (V10): an overlay with blur over the training, the time left
 // in huge type, a horizontal bar that drains, −15 / +15 plates and the volt
-// button "Keep training". The time is read out only at the start and at the
+// button "Continue". The time is read out only at the start and at the
 // end, not every second.
 // next: text of the next set, or null when every set is done.
 export default function RestPause({ timer, next, onContinue, onFinish }) {
@@ -69,7 +69,7 @@ const Overlay = styled.div`
   z-index: 50;
   display: grid;
   place-items: center;
-  padding: ${space.xl};
+  padding: ${space.xl} 24px;
   background-color: color-mix(in srgb, ${colors.background} 78%, transparent);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
@@ -151,12 +151,21 @@ const Continue = styled(Button)`
   padding: 0 ${space.xl};
 `;
 
+// Plain muted text link: no box, but a real button with a visible focus ring.
 const FinishLink = styled.button`
   border: 0;
-  background: transparent;
+  border-radius: ${radii.small};
+  background: none;
   min-height: 44px;
   padding: 0 ${space.md};
   color: ${colors.textMuted};
   font-weight: ${fontWeights.medium};
   text-decoration: underline;
+  &:hover {
+    color: ${colors.text};
+  }
+  &:focus-visible {
+    outline: 3px solid ${colors.focus};
+    outline-offset: 3px;
+  }
 `;

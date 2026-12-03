@@ -44,16 +44,13 @@ describe('WorkoutPage: progression suggestion (E104)', () => {
     const today = createWorkoutFromPlan(plan, day, '2026-11-23');
     renderWorkout([before, today], today.id);
 
-    expect(screen.getByText('Suggestion: 62.5 kg × 8 reps')).toBeInTheDocument();
-    expect(screen.getByText('All sets reached 12 repetitions: 2.5 kg more, start again at 8.')).toBeInTheDocument();
-    // Not taken over yet: the open set still shows last time's values.
-    expect(screen.getByLabelText('Set 1: kg')).toHaveAttribute('placeholder', '60');
-    expect(screen.getByLabelText('Set 1: Reps')).toHaveAttribute('placeholder', '12');
+    // The big block has the suggestion chip; the list below repeats nothing of it.
+    expect(screen.queryByText('Suggestion: 62.5 kg × 8 reps')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Weight in kg: 60' })).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('button', { name: 'Take over suggestion' }));
-    expect(screen.getByLabelText('Set 1: kg')).toHaveAttribute('placeholder', '62.5');
-    expect(screen.getByLabelText('Set 1: Reps')).toHaveAttribute('placeholder', '8');
-    expect(screen.getByText(/^Taken over/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Weight in kg: 62.5' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Repetitions: 8' })).toBeInTheDocument();
   });
 
   it('shows no suggestion the first time', () => {
@@ -189,5 +186,54 @@ describe('WorkoutPage: training in the V10 look (E154)', () => {
   it('switches last time and average by tapping the chip', async () => {
     runningBench();
     expect(screen.getByRole('button', { name: /^Last time: 60 kg × 12/ })).toBeInTheDocument();
+  });
+});
+
+describe('WorkoutPage: list below the focus (E155)', () => {
+  beforeEach(() => localStorage.clear());
+
+  function runningTwo() {
+    let plan = { ...createEmptyPlan(), nameOfWorkout: 'Push' };
+    const added = addDay(plan, { name: 'A', weekdays: ['monday'] });
+    const bench = createEntry({ exerciseId: 'barbell_bench_press' });
+    const row = createEntry({ exerciseId: 'barbell_row' });
+    plan = addEntry(addEntry(added.plan, added.day.id, bench), added.day.id, row);
+    plan = updateAllSets(plan, added.day.id, bench.id, { weight: 60 });
+    const today = createWorkoutFromPlan(plan, plan.days[0], '2026-11-23');
+    function Page() {
+      const [workouts, setWorkouts] = useState([today]);
+      return <WorkoutPage workouts={workouts} onUpdateWorkout={next => setWorkouts([next])} />;
+    }
+    renderWithProviders(
+      <UndoProvider>
+        <Routes>
+          <Route path="/diary/:workoutId" element={<Page />} />
+        </Routes>
+      </UndoProvider>,
+      { route: `/diary/${today.id}` }
+    );
+  }
+
+  it('shows an upcoming exercise as a compact row that opens its sets on tap', async () => {
+    runningTwo();
+    const open = screen.getByRole('button', { name: /^Show sets: / });
+    expect(open).toHaveAttribute('aria-expanded', 'false');
+    const name = open.getAttribute('aria-label').replace('Show sets: ', '');
+    expect(screen.queryByRole('heading', { name })).not.toBeInTheDocument();
+
+    await userEvent.click(open);
+    expect(screen.getByRole('heading', { name })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: `Hide sets: ${name}` })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: `Hide sets: ${name}` }));
+    expect(screen.getByRole('button', { name: `Show sets: ${name}` })).toBeInTheDocument();
+  });
+
+  it('shows the state of a set by shape and in the accessible name', async () => {
+    runningTwo();
+    expect(screen.getByRole('button', { name: /^Set 1 · .*Active/ })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: /^Confirm set/ }));
+    const done = screen.getByRole('button', { name: /^Set 1 · .*confirmed/i });
+    expect(done).toHaveAttribute('data-state', 'done');
+    expect(screen.getByRole('button', { name: /^Set 2 · / })).toHaveAttribute('data-state', 'active');
   });
 });
