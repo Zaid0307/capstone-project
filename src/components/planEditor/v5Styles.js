@@ -1,5 +1,6 @@
 import styled, { css } from 'styled-components';
 import { colors, fontWeights, radii, sizes, space } from '../../styles/tokens';
+import { glassSurface as tappableGlass, pressable, primaryGlassSurface, sheen } from '../ui/glass';
 
 // Look of the Figma page "V7 · Studio & Glass" (design-handoff/figma-heute/v7)
 // for the plan pages, analysis and exercises: white glass cards (72 % white,
@@ -35,7 +36,7 @@ export const selectedChip = css`
   font-weight: ${fontWeights.bold};
 `;
 
-// Flat pill chip (filters, weekdays, day tabs). Use with aria-pressed.
+// Glass pill chip, volt glass when pressed (filters, weekdays, day tabs). Use with aria-pressed.
 export const chip = css`
   display: inline-flex;
   justify-content: center;
@@ -43,13 +44,15 @@ export const chip = css`
   gap: ${space.xs};
   min-height: ${sizes.touchTarget};
   padding: 0 ${space.md};
-  border: 1px solid ${colors.line};
   border-radius: ${radii.pill};
-  background-color: ${colors.glass};
   color: ${colors.text};
   font-weight: ${fontWeights.medium};
+  ${tappableGlass}
+  ${sheen()}
+  ${pressable}
   &[aria-pressed='true'] {
-    ${selectedChip}
+    ${primaryGlassSurface}
+    font-weight: ${fontWeights.bold};
   }
 `;
 

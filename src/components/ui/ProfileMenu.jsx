@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import styled from 'styled-components';
 import Avatar from './Avatar';
-import { floatingGlass } from './glass';
+import { floatingGlass, glassSurface, pressable, sheen } from './glass';
 import { useAuth } from '../../auth/AuthContext';
 import { useTranslation } from '../../i18n/LanguageContext';
 import { routes } from '../../routes';
@@ -154,7 +154,9 @@ const MenuButton = styled.button`
   height: ${sizes.touchTarget};
   padding: 0;
   border-radius: 50%;
-  ${floatingGlass}
+  ${glassSurface}
+  ${sheen()}
+  ${pressable}
 `;
 
 const Menu = styled.div`

@@ -19,6 +19,7 @@ import { activityTitle } from '../components/analysis/format';
 import { countsForWeek } from '../utils/analysis/activity';
 import { recordCountsByWorkout } from '../components/workout/workoutRecords';
 import { colors, fontSizes, fontWeights, radii, sizes, space } from '../styles/tokens';
+import { glassSurface, pressable, primaryGlassSurface, sheen } from '../components/ui/glass';
 import { useTranslation } from '../i18n/LanguageContext';
 import { routes } from '../routes';
 import {
@@ -358,13 +359,13 @@ const FilterRow = styled.div`
 const FilterChip = styled.button`
   min-height: ${sizes.touchTarget};
   padding: 0 ${space.md};
-  border: 1px solid ${colors.border};
   border-radius: ${radii.pill};
-  background-color: ${colors.surface};
+  color: ${colors.text};
+  ${glassSurface}
+  ${sheen()}
+  ${pressable}
   &[aria-pressed='true'] {
-    border-color: ${colors.primary};
-    background-color: ${colors.primary};
-    color: ${colors.onPrimary};
+    ${primaryGlassSurface}
     font-weight: ${fontWeights.medium};
   }
 `;

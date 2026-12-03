@@ -1,5 +1,5 @@
 import styled from 'styled-components';
-import { glassCard } from '../ui/glass';
+import { glassCard, glassSurface, pressable, primaryGlassSurface, sheen } from '../ui/glass';
 import { colors, fontSizes, fontWeights, radii, sizes, space } from '../../styles/tokens';
 
 // Shared building blocks of the calendar and analysis pages, in the look of the
@@ -52,14 +52,13 @@ export const ChipRow = styled.div`
 export const Chip = styled.button.attrs({ type: 'button' })`
   min-height: ${sizes.touchTarget};
   padding: 0 ${space.md};
-  border: 1px solid ${colors.border};
   border-radius: ${radii.pill};
-  background-color: ${colors.surface};
   color: ${colors.text};
+  ${glassSurface}
+  ${sheen()}
+  ${pressable}
   &[aria-pressed='true'] {
-    border-color: ${colors.primary};
-    background-color: ${colors.primary};
-    color: ${colors.onPrimary};
+    ${primaryGlassSurface}
     font-weight: ${fontWeights.medium};
   }
 `;

@@ -1,4 +1,4 @@
-import { ACCENTS, DEFAULT_ACCENT, DEFAULT_THEME, THEMES, contrast, glassBackdrop, isValidAccent, mix, themeColors, themeFonts, themeShadows } from './themes';
+import { ACCENTS, DEFAULT_ACCENT, DEFAULT_THEME, THEMES, contrast, glassBackdrop, isValidAccent, mix, parseColor, themeColors, toHex, themeFonts, themeShadows } from './themes';
 import { appearanceVariables } from './tokens';
 
 // WCAG 2.2: 4.5:1 for text, 3:1 for borders of controls, focus rings and large text.
@@ -62,7 +62,7 @@ describe('themes', () => {
     expect(DEFAULT_THEME).toBe('dark');
     expect(DEFAULT_ACCENT).toBe('volt');
     const c = themeColors();
-    expect(c.background).toBe('#0A0A0B');
+    expect(c.background).toBe('#07080A');
     expect(c.primary).toBe('#D4FF3A');
     expect(c.onPrimary).toBe('#0A0A0B');
     expect(c.link).toBe('#D4FF3A');
@@ -84,6 +84,18 @@ describe('themes', () => {
       '--color-media': '#000000',
       '--shadow-floating': expect.any(String),
       '--font-heading': expect.stringContaining('Barlow Condensed'),
+    });
+  });
+
+  it('keeps dark text on the translucent volt glass at 4.5:1 over the dark background', () => {
+    const c = themeColors('dark', 'volt');
+    const bg = parseColor(c.background);
+    // Every stop of the gradient (rgba) blended over the background.
+    const stops = [...c.primaryGlass.matchAll(/rgba\((\d+), (\d+), (\d+), ([\d.]+)\)/g)];
+    expect(stops).toHaveLength(3);
+    stops.forEach(([, r, g, b, a]) => {
+      const blend = toHex({ r: r * a + bg.r * (1 - a), g: g * a + bg.g * (1 - a), b: b * a + bg.b * (1 - a) });
+      expect(contrast(c.onPrimary, blend)).toBeGreaterThanOrEqual(4.5);
     });
   });
 });
