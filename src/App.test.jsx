@@ -426,6 +426,8 @@ describe('App', () => {
 
       expect(await screen.findByRole('heading', { level: 1, name: 'Training' }, pageLoad)).toBeInTheDocument();
       expect(screen.getByText(/^Push · Monday · Exercise 1 of \d+$/)).toBeInTheDocument();
+      // The current set is a compact row; tapping it opens its fields.
+      await userEvent.click(screen.getByRole('button', { name: /^Set 1 ·/ }));
       await userEvent.clear(screen.getByLabelText('Set 1: kg'));
       await userEvent.type(screen.getByLabelText('Set 1: kg'), '62.5');
       // A set counts as done as soon as its repetitions are entered; no extra button.
@@ -466,6 +468,7 @@ describe('App', () => {
       fireEvent.change(screen.getByLabelText('Date'), { target: { value: '2026-11-16' } });
       await userEvent.click(screen.getByRole('button', { name: 'Start training' }));
       expect(await screen.findByText('0 of 4 sets', {}, pageLoad)).toBeInTheDocument();
+      await userEvent.click(screen.getByRole('button', { name: /^Set 1 ·/ }));
       await userEvent.type(screen.getByLabelText('Set 1: kg'), '60');
       await userEvent.type(screen.getByLabelText('Set 1: Reps'), '8');
       const [workout] = readWorkouts();
@@ -474,8 +477,7 @@ describe('App', () => {
       cleanup();
       await renderApp(`/diary/${workout.id}`);
       expect(await screen.findByText('1 of 4 sets', {}, pageLoad)).toBeInTheDocument();
-      expect(screen.getByText('Set 1 · 8 reps')).toBeInTheDocument();
-      expect(screen.getByText('Confirmed · 60 kg')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Set 1 · 8 reps · Confirmed · 60 kg' })).toBeInTheDocument();
       expect(screen.getByRole('button', { name: /^Confirm set/ })).toBeInTheDocument();
       expect(readWorkouts()).toHaveLength(1);
       expect(readWorkouts()[0].finishedAt).toBeNull();
@@ -504,14 +506,15 @@ describe('App', () => {
 
       const row = plan.days[0].entries.find(entry => entry.exerciseId === 'one_arm_dumbbell_row');
       expect(row).toBeDefined();
-      const card = within((await screen.findByRole('heading', { name: 'One-arm dumbbell row' }, pageLoad)).closest('li'));
-      // Sets of an exercise that is not the current one open when tapped.
+      // An upcoming exercise is a compact row; tapping it shows its sets, tapping a set its fields.
+      await userEvent.click(await screen.findByRole('button', { name: 'Show sets: One-arm dumbbell row' }, pageLoad));
+      const card = within(screen.getByRole('heading', { name: 'One-arm dumbbell row' }).closest('li'));
       await userEvent.click(card.getByRole('button', { name: /^Set 1 ·/ }));
       await userEvent.type(card.getByLabelText('Set 1 left: Reps'), '12');
       await userEvent.type(card.getByLabelText('Set 1 right: Reps'), '10');
       // Typing does not start the rest; "Confirm set" does (it confirms set 1 first).
       await userEvent.click(screen.getByRole('button', { name: /^Confirm set/ }));
-      await userEvent.click(screen.getByRole('button', { name: 'Keep training' }));
+      await userEvent.click(screen.getByRole('button', { name: 'Continue' }));
       const sets = within(screen.getByRole('heading', { name: 'One-arm dumbbell row' }).closest('li'));
       await userEvent.click(sets.getByRole('button', { name: /^Set 3 ·/ }));
       await userEvent.click(sets.getByRole('button', { name: 'Remove set 3' }));

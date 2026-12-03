@@ -1,40 +1,122 @@
 import styled from 'styled-components';
-import { colors, fontWeights, space } from '../../styles/tokens';
+import { MdCheck } from 'react-icons/md';
+import { colors, fonts, fontWeights } from '../../styles/tokens';
+import { glassSurface, pressable } from '../ui/glass';
 
-// The open set of a training: a V7 List Row (radius 22, title 16 bold,
-// description 12 grey) that also holds the fields of the set below the text.
-// The shared ListRow (components/ui) is text only, so the open set has its own.
-export default function SetRowCard({ title, description, isActive = false, children }) {
+// A set of the training below the big block (V10): one compact glass row
+// "(1) 60 kg × 12 ✓". The state shows by shape, not by words:
+// done = filled number plate with a check, suggested = dashed plate,
+// active = outlined plate, open = plain plate.
+// `label` is the full accessible name (set, amount and state in words).
+function SetHead({ number, summary, state }) {
   return (
-    <Card $isActive={isActive}>
-      <Title>{title}</Title>
-      {description && <Description>{description}</Description>}
+    <>
+      <NumberPlate data-state={state} aria-hidden="true">
+        {number}
+      </NumberPlate>
+      <Summary aria-hidden="true">{summary}</Summary>
+      {state === 'done' && <MdCheck className="check" aria-hidden="true" />}
+    </>
+  );
+}
+
+// Collapsed set: tap opens its fields.
+export function SetRowButton({ number, summary, state, label, onClick }) {
+  return (
+    <RowButton type="button" aria-expanded="false" aria-label={label} data-state={state} onClick={onClick}>
+      <SetHead number={number} summary={summary} state={state} />
+    </RowButton>
+  );
+}
+
+// Open set: the same head with the fields (and the extra controls) below it.
+export default function SetRowCard({ number, summary, state, label, children }) {
+  return (
+    <Card role="group" aria-label={label} data-state={state}>
+      <Head>
+        <SetHead number={number} summary={summary} state={state} />
+      </Head>
       {children}
     </Card>
   );
 }
 
+const row = `
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 56px;
+  padding: 8px 16px 8px 10px;
+  border-radius: 20px;
+  color: ${colors.text};
+  text-align: left;
+  .check {
+    margin-left: auto;
+    color: ${colors.accent};
+    font-size: 1.375rem;
+  }
+`;
+
+const RowButton = styled.button`
+  ${row}
+  ${glassSurface}
+  ${pressable}
+  &[data-state='active'] {
+    border-color: ${colors.accent};
+  }
+`;
+
 const Card = styled.div`
   display: grid;
   gap: 6px;
-  width: 100%;
-  min-height: 76px;
-  padding: 14px 18px;
-  border: 1px solid ${props => (props.$isActive ? colors.link : colors.line)};
-  border-radius: 22px;
-  background-color: ${colors.glass};
+  padding: 8px 16px 14px 10px;
+  border: 1px solid ${colors.line};
+  border-radius: 20px;
+  background-color: ${colors.panel};
   color: ${colors.text};
-  overflow-wrap: anywhere;
+  &[data-state='active'] {
+    border-color: ${colors.accent};
+  }
 `;
 
-const Title = styled.span`
-  font-size: 1rem;
-  font-weight: ${fontWeights.bold};
-  line-height: 1.35;
+const Head = styled.div`
+  ${row}
+  min-height: 44px;
+  padding: 0;
 `;
 
-const Description = styled.span`
-  margin-bottom: ${space.xs};
-  color: ${colors.textMuted};
-  font-size: 0.75rem;
+const NumberPlate = styled.i`
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border: 1.5px solid ${colors.line};
+  border-radius: 50%;
+  font-family: ${fonts.heading};
+  font-size: 1.125rem;
+  font-style: normal;
+  font-weight: ${fontWeights.display};
+  &[data-state='done'] {
+    border-color: ${colors.accent};
+    background-color: ${colors.accent};
+    color: ${colors.onPrimary};
+  }
+  &[data-state='suggested'] {
+    border-style: dashed;
+    border-color: ${colors.link};
+    color: ${colors.link};
+  }
+  &[data-state='active'] {
+    border: 2px solid ${colors.accent};
+    color: ${colors.accent};
+  }
+`;
+
+const Summary = styled.span`
+  font-family: ${fonts.heading};
+  font-size: 1.375rem;
+  font-weight: ${fontWeights.display};
+  font-variant-numeric: tabular-nums;
 `;

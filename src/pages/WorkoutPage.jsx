@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import styled from 'styled-components';
-import { BiPlusCircle } from 'react-icons/bi';
-import { MdCheck, MdClose, MdEditNote, MdExpandLess, MdOutlineDeleteForever, MdSkipNext } from 'react-icons/md';
+import { BiChevronRight, BiPlusCircle } from 'react-icons/bi';
+import { MdCheck, MdClose, MdEditNote, MdExpandLess, MdFitnessCenter, MdInfoOutline, MdOutlineDeleteForever, MdSkipNext } from 'react-icons/md';
 import PageLayout from '../components/layout/PageLayout';
 import ExercisePicker from '../components/planEditor/ExercisePicker';
 import { Field, FormCard, Input, Label, Select, Textarea } from '../components/planEditor/formStyles';
@@ -15,7 +15,10 @@ import RestPause from '../components/workout/RestPause';
 import TrainingActionBar from '../components/workout/TrainingActionBar';
 import ListRow from '../components/ui/ListRow';
 import MediaPanel from '../components/ui/MediaPanel';
-import SetRowCard from '../components/workout/SetRowCard';
+import SetRowCard, { SetRowButton } from '../components/workout/SetRowCard';
+import { glassSurface, panelSurface, pressable, primaryGlassSurface, sheen } from '../components/ui/glass';
+import { exerciseMediaOf, useTestAssets } from '../assets/testAssets';
+import useFigure from '../hooks/useFigure';
 import { FAST_ENTRY_SCOPE, fastEntryProps, focusNextField, selectOnFocus } from '../components/workout/fastEntry';
 import FinishDialog from '../components/workout/FinishDialog';
 import EditModeBanner from '../components/workout/EditModeBanner';
@@ -30,7 +33,7 @@ import IconButton from '../components/ui/IconButton';
 import Message from '../components/ui/Message';
 import PageTitle from '../components/ui/PageTitle';
 import { useUndo } from '../components/ui/UndoProvider';
-import { colors, desktopQuery, fontSizes, fontWeights, radii, sizes, space } from '../styles/tokens';
+import { colors, desktopQuery, fonts, fontSizes, fontWeights, radii, sizes, space } from '../styles/tokens';
 import { useTranslation } from '../i18n/LanguageContext';
 import { routes } from '../routes';
 import {
@@ -74,6 +77,32 @@ const toNumber = value => (value === '' ? null : Number(String(value).replace(',
 const hasValue = value => value !== null && value !== undefined;
 const asText = value => (value === null || value === undefined ? '' : String(value));
 
+// Under the sets of the current exercise: the clip (only when there is one) and
+// a glass row to the technique page.
+function ExerciseAside({ exercise, name }) {
+  const { t } = useTranslation();
+  const [figure] = useFigure();
+  const assets = useTestAssets();
+  const hasMedia = Boolean(exerciseMediaOf(assets, exercise.exerciseId, figure));
+  if (!hasMedia && !exercise.exerciseId) return null;
+  return (
+    <Aside>
+      {hasMedia && (
+        <MediaPanel height="228px" title={name}>
+          <ExerciseMedia exerciseId={exercise.exerciseId} name={name} />
+        </MediaPanel>
+      )}
+      {exercise.exerciseId && (
+        <ListRow
+          to={routes.exerciseDetail(exercise.exerciseId)}
+          leading={<MdInfoOutline />}
+          title={t('workout.detailsRow.title')}
+        />
+      )}
+    </Aside>
+  );
+}
+
 // One entry of the training diary: filled in during the training and editable later.
 // Every change is saved right away.
 export default function WorkoutPage({ workouts, onUpdateWorkout }) {
@@ -91,6 +120,8 @@ export default function WorkoutPage({ workouts, onUpdateWorkout }) {
   const [pendingSetId, setPendingSetId] = useState(null);
   // Exercises whose note field was opened; a note with text stays open anyway.
   const [openNotes, setOpenNotes] = useState([]);
+  // Upcoming exercises opened from their compact row.
+  const [openExercises, setOpenExercises] = useState([]);
   const focusNoteId = useRef(null);
   useEffect(() => {
     if (!focusNoteId.current) return;
@@ -113,7 +144,7 @@ export default function WorkoutPage({ workouts, onUpdateWorkout }) {
     const field = document.querySelector(`[data-set-id="${focusSetId.current}"]`);
     focusSetId.current = null;
     field?.focus();
-  }, [workout]);
+  }, [workout, openMore]);
   // E109: the screen stays on only while a training runs (if not switched off).
   const [alerts] = useTrainingAlerts();
   useWakeLock(Boolean(workout && isWorkoutRunning(workout)) && alerts.keepAwake);
@@ -319,7 +350,8 @@ export default function WorkoutPage({ workouts, onUpdateWorkout }) {
           const suggestion = prefillOf(currentExercise).suggestions[currentSet.id];
           // Without a suggestion there is nothing to take over: go to its fields.
           if (!suggestion) {
-            document.querySelector(`[data-set-id="${currentSet.id}"]`)?.focus();
+            focusSetId.current = currentSet.id;
+            setOpenMore(currentSet.id);
             return;
           }
           takeOver(currentExercise, currentSet, suggestion, amountKeyOf(currentExercise, currentSet), usesWeight(currentExercise.exerciseId));
@@ -369,18 +401,32 @@ export default function WorkoutPage({ workouts, onUpdateWorkout }) {
   // suggestion, else the plan's target.
   function amountText(set, suggestion, amountKey) {
     const unit = count => t(amountKey === 'seconds' ? 'workout.row.seconds' : 'workout.row.reps', { count });
+    return unit(amountValue(set, suggestion, amountKey));
+  }
+
+  // The bare amount: "12", "L 12 / R 10", "30"; done, else suggested, else planned, else "–".
+  function amountValue(set, suggestion, amountKey) {
     const of = (values, suggested) => values?.[amountKey] ?? suggested?.[amountKey] ?? null;
     if (set.sides) {
       const left = of(set.sides.left, suggestion?.left);
       const right = of(set.sides.right, suggestion?.right);
       if (left !== null || right !== null) {
-        return unit(`${t('workout.sidesShort.left')} ${left ?? '–'} / ${t('workout.sidesShort.right')} ${right ?? '–'}`);
+        return `${t('workout.sidesShort.left')} ${left ?? '–'} / ${t('workout.sidesShort.right')} ${right ?? '–'}`;
       }
     } else {
       const amount = of(set, suggestion);
-      if (amount !== null) return unit(format(amount));
+      if (amount !== null) return format(amount);
     }
-    return set.planned ? unit(formatDose(set.planned.dose).replace(' s', '')) : unit('–');
+    return set.planned ? formatDose(set.planned.dose).replace(' s', '') : '–';
+  }
+
+  // "60 kg × 12", "12", "30 s": the one line of a set row.
+  function rowSummaryOf(set, suggestion, amountKey, hasWeight) {
+    const first = values => values?.weight ?? null;
+    const weight = (set.sides ? first(set.sides.left) ?? first(suggestion?.left) : first(set) ?? first(suggestion)) ?? set.planned?.weight ?? null;
+    const amount = amountValue(set, suggestion, amountKey);
+    const text = amountKey === 'seconds' ? `${amount} s` : amount;
+    return hasWeight && weight ? `${format(weight)} kg × ${text}` : text;
   }
 
   // "Confirmed · 62.5 kg" / "Confirmed · Bodyweight", "Active · suggestion",
@@ -402,7 +448,7 @@ export default function WorkoutPage({ workouts, onUpdateWorkout }) {
   // Date, status and note: on top when a finished training is edited, below the
   // exercises while training (the sets come first).
   const details = (
-      <FormCard aria-label={t('workout.details')}>
+      <DetailsPanel aria-label={t('workout.details')}>
           <Fields>
             <Field>
               <Label htmlFor="workoutDate">{t('diary.date')}</Label>
@@ -437,7 +483,7 @@ export default function WorkoutPage({ workouts, onUpdateWorkout }) {
               onChange={event => change(item => updateWorkout(item, { note: event.target.value }))}
             />
           </Field>
-        </FormCard>
+        </DetailsPanel>
   );
 
   const finishDialog = isConfirmingFinish && (
@@ -600,6 +646,39 @@ export default function WorkoutPage({ workouts, onUpdateWorkout }) {
               const name = loggedExerciseName(exercise, language);
               const { previous, average, prefillKey, prefillMode, suggestions, progression } = prefillOf(exercise);
               const plannedWorking = exercise.sets.filter(set => set.type === 'working' && set.planned);
+              // The current exercise shows only its sets (the big block above has the rest);
+              // the upcoming ones are compact rows that open on tap.
+              const isCurrent = isRunning && exercise.id === focus?.exercise.id;
+              const isCollapsed = isRunning && !isCurrent && !exercise.skipped && !openExercises.includes(exercise.id);
+              const removeExercise = () => {
+                const index = workout.exercises.indexOf(exercise);
+                change(item => removeLoggedExercise(item, exercise.id));
+                showUndo(t('workout.exerciseRemoved', { name }), () =>
+                  onUpdateWorkout(insertLoggedExercise(latest.current, exercise, index))
+                );
+              };
+              if (isCollapsed) {
+                const working = exercise.sets.filter(set => set.type !== 'warmup');
+                return (
+                  <ExerciseCard key={exercise.id} aria-label={superset ? `${superset.label} ${name}` : undefined}>
+                    <ExerciseRow
+                      type="button"
+                      aria-expanded="false"
+                      aria-label={t('workout.exercise.open', { name })}
+                      onClick={() => setOpenExercises(current => [...current, exercise.id])}
+                    >
+                      <span className="icon" aria-hidden="true">
+                        {working.length > 0 && working.every(isSetDone) ? <MdCheck /> : <MdFitnessCenter />}
+                      </span>
+                      <b>{name}</b>
+                      <span className="dose" aria-hidden="true">
+                        {plannedWorking.length > 0 ? `${plannedWorking.length}×${formatDose(plannedWorking[0].planned.dose)}` : ''}
+                      </span>
+                      <BiChevronRight aria-hidden="true" />
+                    </ExerciseRow>
+                  </ExerciseCard>
+                );
+              }
               return (
                 <ExerciseCard
                   key={exercise.id}
@@ -623,67 +702,89 @@ export default function WorkoutPage({ workouts, onUpdateWorkout }) {
                       </span>
                     </SupersetLine>
                   )}
-                  <Header>
-                    <div>
-                      <Name>{name}</Name>
-                      <Goal>
-                        {[
-                          plannedWorking.length > 0 ? goalText(plannedWorking) : muscleLabel(exercise.muscle, t),
-                          exercise.restSeconds !== null ? t('workout.chip.rest', { time: clock(exercise.restSeconds) }) : null,
-                          exercise.skipped ? t('workout.skipped') : null,
-                          // Set counter of the V7 design sample: "2/3 sets".
-                          !exercise.skipped && isRunning
-                            ? t('workout.setsCount', {
-                                done: exercise.sets.filter(item => item.type !== 'warmup' && isSetDone(item)).length,
-                                total: exercise.sets.filter(item => item.type !== 'warmup').length,
-                              })
-                            : null,
-                        ]
-                          .filter(Boolean)
-                          .join(' · ')}
-                      </Goal>
-                    </div>
-                    <Tools>
-                      <SideToggle
-                        type="button"
-                        aria-label={t('workout.perSide', { name })}
-                        title={t('workout.perSide', { name })}
-                        aria-pressed={exercise.perSide}
-                        onClick={() => change(item => setExercisePerSide(item, exercise.id, !exercise.perSide))}
-                      >
-                        L/R
-                      </SideToggle>
-                      <IconButton
-                        aria-label={t(exercise.skipped ? 'workout.unskip' : 'workout.skip', { name })}
-                        title={t(exercise.skipped ? 'workout.unskip' : 'workout.skip', { name })}
-                        aria-pressed={exercise.skipped}
-                        onClick={() => change(item => setExerciseSkipped(item, exercise.id, !exercise.skipped))}
-                      >
-                        <MdSkipNext />
-                      </IconButton>
-                      {/* Planned exercises are skipped, not deleted, so the comparison with the plan stays complete. */}
-                      {exercise.plannedEntryId === null && (
-                        <IconButton
-                          aria-label={t('workout.removeExercise', { name })}
-                          title={t('workout.removeExercise', { name })}
-                          onClick={() => {
-                            const index = workout.exercises.indexOf(exercise);
-                            change(item => removeLoggedExercise(item, exercise.id));
-                            showUndo(t('workout.exerciseRemoved', { name }), () =>
-                              onUpdateWorkout(insertLoggedExercise(latest.current, exercise, index))
-                            );
-                          }}
+                  {isCurrent ? (
+                    <>
+                      <ScreenReaderOnly as="h2">{name}</ScreenReaderOnly>
+                      <Toolbar>
+                        <PlateButton
+                          aria-label={t('workout.perSide', { name })}
+                          title={t('workout.perSide', { name })}
+                          aria-pressed={exercise.perSide}
+                          $variant={exercise.perSide ? 'volt' : undefined}
+                          onClick={() => change(item => setExercisePerSide(item, exercise.id, !exercise.perSide))}
                         >
-                          <MdOutlineDeleteForever />
+                          <b>L/R</b>
+                        </PlateButton>
+                        <PlateButton
+                          aria-label={t('workout.skip', { name })}
+                          title={t('workout.skip', { name })}
+                          aria-pressed={false}
+                          onClick={() => change(item => setExerciseSkipped(item, exercise.id, true))}
+                        >
+                          <MdSkipNext aria-hidden="true" />
+                        </PlateButton>
+                        {/* Planned exercises are skipped, not deleted, so the comparison with the plan stays complete. */}
+                        {exercise.plannedEntryId === null && (
+                          <PlateButton aria-label={t('workout.removeExercise', { name })} title={t('workout.removeExercise', { name })} onClick={removeExercise}>
+                            <MdOutlineDeleteForever aria-hidden="true" />
+                          </PlateButton>
+                        )}
+                      </Toolbar>
+                    </>
+                  ) : (
+                    <Header>
+                      <div>
+                        <Name>{name}</Name>
+                        <Goal>
+                          {[
+                            plannedWorking.length > 0 ? goalText(plannedWorking) : muscleLabel(exercise.muscle, t),
+                            exercise.restSeconds !== null ? t('workout.chip.rest', { time: clock(exercise.restSeconds) }) : null,
+                            exercise.skipped ? t('workout.skipped') : null,
+                          ]
+                            .filter(Boolean)
+                            .join(' · ')}
+                        </Goal>
+                      </div>
+                      <Tools>
+                        <SideToggle
+                          type="button"
+                          aria-label={t('workout.perSide', { name })}
+                          title={t('workout.perSide', { name })}
+                          aria-pressed={exercise.perSide}
+                          onClick={() => change(item => setExercisePerSide(item, exercise.id, !exercise.perSide))}
+                        >
+                          L/R
+                        </SideToggle>
+                        <IconButton
+                          aria-label={t(exercise.skipped ? 'workout.unskip' : 'workout.skip', { name })}
+                          title={t(exercise.skipped ? 'workout.unskip' : 'workout.skip', { name })}
+                          aria-pressed={exercise.skipped}
+                          onClick={() => change(item => setExerciseSkipped(item, exercise.id, !exercise.skipped))}
+                        >
+                          <MdSkipNext />
                         </IconButton>
-                      )}
-                    </Tools>
-                  </Header>
+                        {exercise.plannedEntryId === null && (
+                          <IconButton aria-label={t('workout.removeExercise', { name })} title={t('workout.removeExercise', { name })} onClick={removeExercise}>
+                            <MdOutlineDeleteForever />
+                          </IconButton>
+                        )}
+                        {isRunning && !exercise.skipped && (
+                          <IconButton
+                            aria-label={t('workout.exercise.close', { name })}
+                            title={t('workout.exercise.close', { name })}
+                            onClick={() => setOpenExercises(current => current.filter(id => id !== exercise.id))}
+                          >
+                            <MdExpandLess />
+                          </IconButton>
+                        )}
+                      </Tools>
+                    </Header>
+                  )}
 
                   {!exercise.skipped && (
                     <>
                       {/* E104: the progression suggestion at the first set, taken over only on request. */}
-                      {progression && progression.action !== 'start' && (
+                      {!isCurrent && progression && progression.action !== 'start' && (
                         <ProgressionBox aria-label={t('workout.progression.title')}>
                           <strong>
                             {t('workout.progression.value', { value: progressionText(progression) })}
@@ -701,7 +802,7 @@ export default function WorkoutPage({ workouts, onUpdateWorkout }) {
                           )}
                         </ProgressionBox>
                       )}
-                      {!progression && previous?.suggestion && (
+                      {!isCurrent && !progression && previous?.suggestion && (
                         <Hint>
                           {t('workout.hint.increase', {
                             step: format(previous.suggestion.to - previous.suggestion.from),
@@ -748,18 +849,21 @@ export default function WorkoutPage({ workouts, onUpdateWorkout }) {
                           const setDone = isSetDone(set);
                           const isActive = set.id === currentSet?.id;
                           // Finished trainings show every set with its fields; while
-                          // training, the active set and the one tapped open.
-                          const isExpanded = !isRunning || isActive || openMore === set.id;
+                          // training, only the set tapped open.
+                          const isExpanded = !isRunning || openMore === set.id;
                           const rows = exercise.perSide ? SIDES : [null];
                           const rowTitle = t('workout.row.title', { set: label, amount: amountText(set, suggestion, amountKey) });
-                          const rowStatus = statusText(set, suggestion, { isActive, hasWeight });
+                          const rowLabel = `${rowTitle} · ${statusText(set, suggestion, { isActive, hasWeight })}`;
+                          const rowSummary = rowSummaryOf(set, suggestion, amountKey, hasWeight);
+                          const rowState = setDone ? 'done' : isActive ? 'active' : suggestion ? 'suggested' : 'open';
                           if (!isExpanded) {
                             return (
                               <li key={set.id}>
-                                <ListRow
-                                  title={rowTitle}
-                                  description={rowStatus}
-                                  aria-expanded="false"
+                                <SetRowButton
+                                  number={isWarmup ? 'W' : number}
+                                  summary={rowSummary}
+                                  state={rowState}
+                                  label={rowLabel}
                                   onClick={() => setOpenMore(set.id)}
                                 />
                               </li>
@@ -767,7 +871,7 @@ export default function WorkoutPage({ workouts, onUpdateWorkout }) {
                           }
                           return (
                             <li key={set.id}>
-                              <SetRowCard title={rowTitle} description={rowStatus} isActive={isActive}>
+                              <SetRowCard number={isWarmup ? 'W' : number} summary={rowSummary} state={rowState} label={rowLabel}>
                                 {rows.map((side, rowIndex) => {
                                   const values = side ? set.sides[side] : set;
                                   const suggested = side ? suggestion?.[side] : suggestion;
@@ -910,18 +1014,7 @@ export default function WorkoutPage({ workouts, onUpdateWorkout }) {
                         })}
                       </SetList>
                       {isRunning && exercise.id === currentExercise?.id && (
-                        <Aside>
-                          <MediaPanel height="228px" title={name} subtitle={muscleLabel(exercise.muscle, t)}>
-                            <ExerciseMedia exerciseId={exercise.exerciseId} name={name} />
-                          </MediaPanel>
-                          {exercise.exerciseId && (
-                            <ListRow
-                              to={routes.exerciseDetail(exercise.exerciseId)}
-                              title={t('workout.detailsRow.title')}
-                              description={t('workout.detailsRow.text')}
-                            />
-                          )}
-                        </Aside>
+                        <ExerciseAside exercise={exercise} name={name} />
                       )}
                       </ExerciseBody>
                       {exercise.sets.some(set => set.type === 'warmup') && <Muted>{t('workout.warmupHint')}</Muted>}
@@ -940,69 +1033,72 @@ export default function WorkoutPage({ workouts, onUpdateWorkout }) {
                           />
                         );
                       })()}
-                      <SetButtons>
-                        <Button
-                          $variant="secondary"
-                          onClick={() => {
-                            const updated = addLoggedSet(workout, exercise.id);
-                            const sets = updated.exercises.find(item => item.id === exercise.id).sets;
-                            focusSetId.current = sets[sets.length - 1].id;
-                            onUpdateWorkout(updated);
-                          }}
-                        >
-                          <BiPlusCircle aria-hidden="true" />
-                          {t('planEditor.set.add')}
-                        </Button>
-                        <Button
-                          $variant="secondary"
-                          aria-label={t('workout.warmupAddLabel', { name })}
-                          onClick={() => {
-                            const updated = addWarmupSet(workout, exercise.id);
-                            const sets = updated.exercises.find(item => item.id === exercise.id).sets;
-                            focusSetId.current = sets.filter(set => set.type === 'warmup').at(-1).id;
-                            onUpdateWorkout(updated);
-                          }}
-                        >
-                          <BiPlusCircle aria-hidden="true" />
-                          {t('workout.warmupAdd')}
-                        </Button>
-                      </SetButtons>
                       {/* Note on this exercise; opened by the button, open while it has text. */}
                       {(() => {
                         const noteId = `note-${exercise.id}`;
                         const isOpen = Boolean(exercise.note) || openNotes.includes(exercise.id);
                         const noteLabel = t('workout.exerciseNote.label', { name });
-                        return isOpen ? (
-                          <Field>
-                            <Label htmlFor={noteId}>{noteLabel}</Label>
-                            <Textarea
-                              id={noteId}
-                              maxLength={300}
-                              value={exercise.note ?? ''}
-                              // Stays open while it is edited, even when the text is deleted.
-                              onFocus={() =>
-                                setOpenNotes(current => (current.includes(exercise.id) ? current : [...current, exercise.id]))
-                              }
-                              onChange={event =>
-                                change(item => updateLoggedExercise(item, exercise.id, { note: event.target.value }))
-                              }
-                            />
-                          </Field>
-                        ) : (
-                          <div>
-                            <Button
-                              $variant="secondary"
-                              aria-label={noteLabel}
-                              aria-expanded="false"
-                              onClick={() => {
-                                setOpenNotes(current => [...current, exercise.id]);
-                                focusNoteId.current = noteId;
-                              }}
-                            >
-                              <MdEditNote aria-hidden="true" />
-                              {t('workout.exerciseNote.toggle')}
-                            </Button>
-                          </div>
+                        return (
+                          <>
+                            <SetButtons>
+                              <GlassButton
+                                type="button"
+                                onClick={() => {
+                                  const updated = addLoggedSet(workout, exercise.id);
+                                  const sets = updated.exercises.find(item => item.id === exercise.id).sets;
+                                  focusSetId.current = sets[sets.length - 1].id;
+                                  onUpdateWorkout(updated);
+                                }}
+                              >
+                                <BiPlusCircle aria-hidden="true" />
+                                {t('planEditor.set.add')}
+                              </GlassButton>
+                              <GlassButton
+                                type="button"
+                                aria-label={t('workout.warmupAddLabel', { name })}
+                                onClick={() => {
+                                  const updated = addWarmupSet(workout, exercise.id);
+                                  const sets = updated.exercises.find(item => item.id === exercise.id).sets;
+                                  focusSetId.current = sets.filter(set => set.type === 'warmup').at(-1).id;
+                                  onUpdateWorkout(updated);
+                                }}
+                              >
+                                <BiPlusCircle aria-hidden="true" />
+                                {t('workout.warmupAdd')}
+                              </GlassButton>
+                              {!isOpen && (
+                                <GlassButton
+                                  type="button"
+                                  aria-label={noteLabel}
+                                  aria-expanded="false"
+                                  onClick={() => {
+                                    setOpenNotes(current => [...current, exercise.id]);
+                                    focusNoteId.current = noteId;
+                                  }}
+                                >
+                                  <MdEditNote aria-hidden="true" />
+                                  {t('workout.exerciseNote.toggle')}
+                                </GlassButton>
+                              )}
+                            </SetButtons>
+                            {isOpen && (
+                              <Field>
+                                <Label htmlFor={noteId}>{noteLabel}</Label>
+                                <Textarea
+                                  id={noteId}
+                                  maxLength={300}
+                                  value={exercise.note ?? ''}
+                                  // Stays open while it is edited, even when the text is deleted.
+                                  onFocus={() =>
+                                    setOpenNotes(current => (current.includes(exercise.id) ? current : [...current, exercise.id]))
+                                  }
+                                  onChange={event =>
+                                    change(item => updateLoggedExercise(item, exercise.id, { note: event.target.value }))
+                                  }
+                                />
+                              </Field>
+                            )}
+                          </>
                         );
                       })()}
                     </>
@@ -1030,27 +1126,32 @@ export default function WorkoutPage({ workouts, onUpdateWorkout }) {
             </div>
           )}
 
-          <FormCard aria-labelledby="workoutSummaryTitle">
-            <SectionTitle id="workoutSummaryTitle">{t('workout.summary')}</SectionTitle>
-            <p>
-              {[
-                t('diary.setsDone', { done: summary.doneSets, planned: summary.plannedSets }),
-                summary.volume ? `${format(summary.volume)} kg` : null,
-                summary.bodyweightReps ? t('workout.bodyweightReps', { count: summary.bodyweightReps }) : null,
-                summary.seconds ? t('workout.holdTime', { time: `${Math.floor(summary.seconds / 60)}:${String(summary.seconds % 60).padStart(2, '0')}` }) : null,
-                summary.adherence !== null ? t('diary.adherence', { percent: Math.round(summary.adherence * 100) }) : null,
-              ]
-                .filter(Boolean)
-                .join(' · ')}
-            </p>
-          </FormCard>
+          <Stats aria-labelledby="workoutSummaryTitle">
+            <ScreenReaderOnly as="h2" id="workoutSummaryTitle">
+              {t('workout.summary')}
+            </ScreenReaderOnly>
+            {[
+              [`${summary.doneSets}/${summary.plannedSets}`, t('workout.stat.sets')],
+              summary.volume ? [format(summary.volume), 'kg'] : null,
+              summary.bodyweightReps ? [format(summary.bodyweightReps), t('workout.stat.reps')] : null,
+              summary.seconds ? [clock(summary.seconds), t('workout.stat.time')] : null,
+              summary.adherence !== null ? [`${Math.round(summary.adherence * 100)} %`, t('workout.stat.adherence')] : null,
+            ]
+              .filter(Boolean)
+              .map(([value, label]) => (
+                <div key={label}>
+                  <b>{value}</b>
+                  <span>{label}</span>
+                </div>
+              ))}
+          </Stats>
         </>
       )}
 
       <div>
-        <Button onClick={handleFinish}>
+        <FinishPrimary type="button" onClick={handleFinish}>
           {t(isSkipped ? 'workout.finish' : isRunning ? 'workout.finishTraining' : 'workout.edit.done')}
-        </Button>
+        </FinishPrimary>
       </div>
       {isRunning && details}
       {isRunning && <TrainingActionBar confirm={confirm} />}
@@ -1061,10 +1162,6 @@ export default function WorkoutPage({ workouts, onUpdateWorkout }) {
     </PageLayout>
   );
 }
-
-const SectionTitle = styled.h2`
-  font-size: ${fontSizes.section};
-`;
 
 const Fields = styled.div`
   display: grid;
@@ -1309,3 +1406,113 @@ const Subtitle = styled.p`
 `;
 
 
+
+// Compact toolbar of the current exercise: L/R, skip, remove as plates.
+const Toolbar = styled.div`
+  display: flex;
+  gap: ${space.md};
+  b {
+    font-family: ${fonts.heading};
+    font-size: 1.125rem;
+    font-weight: ${fontWeights.display};
+  }
+`;
+
+// An upcoming exercise: icon, name, "3×8–12", chevron.
+const ExerciseRow = styled.button`
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 60px;
+  padding: 8px 16px 8px 10px;
+  border-radius: 20px;
+  color: ${colors.text};
+  text-align: left;
+  ${glassSurface}
+  ${pressable}
+  .icon {
+    display: grid;
+    flex-shrink: 0;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 14px;
+    background-color: ${colors.accentSoft};
+    color: ${colors.accent};
+    font-size: 1.25rem;
+  }
+  b {
+    flex: 1 1 0;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .dose {
+    color: ${colors.textMuted};
+    font-family: ${fonts.heading};
+    font-size: 1.25rem;
+    font-weight: ${fontWeights.display};
+  }
+  & > svg {
+    flex-shrink: 0;
+    color: ${colors.textMuted};
+    font-size: 1.375rem;
+  }
+`;
+
+// Short glass buttons below the sets: icon and one word.
+const GlassButton = styled.button`
+  display: inline-flex;
+  align-items: center;
+  gap: ${space.xs};
+  min-height: ${sizes.touchTarget};
+  padding: 0 ${space.lg};
+  border-radius: ${radii.pill};
+  color: ${colors.text};
+  font-weight: ${fontWeights.bold};
+  ${glassSurface}
+  ${pressable}
+`;
+
+const FinishPrimary = styled.button`
+  min-height: 56px;
+  padding: 0 ${space.xl};
+  border-radius: ${radii.pill};
+  font-weight: ${fontWeights.bold};
+  ${primaryGlassSurface}
+  ${sheen(true)}
+  ${pressable}
+`;
+
+// The summary as big figures with tiny labels.
+const Stats = styled.section`
+  display: flex;
+  flex-wrap: wrap;
+  gap: ${space.lg} ${space.xl};
+  padding: ${space.lg};
+  border-radius: 22px;
+  ${panelSurface}
+  div {
+    display: grid;
+    gap: 2px;
+  }
+  b {
+    font-family: ${fonts.heading};
+    font-size: 2rem;
+    font-weight: ${fontWeights.display};
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+  }
+  span {
+    color: ${colors.textMuted};
+    font-size: 0.75rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+`;
+
+const DetailsPanel = styled(FormCard)`
+  ${panelSurface}
+`;
