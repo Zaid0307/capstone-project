@@ -7,6 +7,9 @@ import PageLayout from '../components/layout/PageLayout';
 import ExercisePicker from '../components/planEditor/ExercisePicker';
 import { Field, FormCard, Input, Label, Select, Textarea } from '../components/planEditor/formStyles';
 import Button from '../components/ui/Button';
+import PlateButton from '../components/ui/PlateButton';
+import ScreenReaderOnly from '../components/ui/ScreenReaderOnly';
+import SetFocus from '../components/workout/SetFocus';
 import DecimalInput from '../components/ui/DecimalInput';
 import RestPause from '../components/workout/RestPause';
 import TrainingActionBar from '../components/workout/TrainingActionBar';
@@ -17,9 +20,7 @@ import { FAST_ENTRY_SCOPE, fastEntryProps, focusNextField, selectOnFocus } from 
 import FinishDialog from '../components/workout/FinishDialog';
 import EditModeBanner from '../components/workout/EditModeBanner';
 import PrefillToggle from '../components/workout/PrefillToggle';
-import AppIcon from '../components/ui/AppIcon';
 import ExerciseMedia from '../components/ui/ExerciseMedia';
-import Icon from '../components/ui/icons/Icon';
 import { usePrefillChoice } from '../components/workout/prefillChoice';
 import WorkoutProgress from '../components/workout/WorkoutProgress';
 import useRestTimer from '../hooks/useRestTimer';
@@ -66,7 +67,7 @@ import {
   workoutSummary,
 } from '../utils/workoutLog';
 import { formatDose, muscleLabel, supersetLabels } from '../utils/workoutPlan';
-import { suggestProgression } from '../utils/progression';
+import { suggestProgression, weightStepFor } from '../utils/progression';
 import { usesWeight } from '../data/exerciseLibrary';
 
 const toNumber = value => (value === '' ? null : Number(String(value).replace(',', '.')));
@@ -299,7 +300,6 @@ export default function WorkoutPage({ workouts, onUpdateWorkout }) {
 
   // The next open set while training (mockup V5): "Exercise 2 of 6 · Set 2 of 3"
   // in the head and "Confirm set 2" in the action bar.
-  const trainedExercises = workout.exercises.filter(item => !item.skipped);
   // In supersets and circuits the exercises take turns (E111).
   const next = isRunning ? nextOpenSet(workout) : null;
   const currentExercise = next?.exercise ?? null;
@@ -326,6 +326,12 @@ export default function WorkoutPage({ workouts, onUpdateWorkout }) {
         },
       }
     : null;
+
+  // The set shown big (V10): a typed-in set waits for its confirmation, else the next open set.
+  const focus = isRunning ? (pending ?? (currentSet ? { exercise: currentExercise, set: currentSet } : null)) : null;
+  const lastSaved = workout.exercises
+    .flatMap(exercise => exercise.sets.filter(set => set.completedAt).map(set => ({ exercise, set })))
+    .sort((a, b) => b.set.completedAt.localeCompare(a.set.completedAt))[0];
 
   const clock = secondsTotal => `${Math.floor(secondsTotal / 60)}:${String(secondsTotal % 60).padStart(2, '0')}`;
 
@@ -442,77 +448,146 @@ export default function WorkoutPage({ workouts, onUpdateWorkout }) {
     />
   );
 
-  // While a rest runs, the training shows the rest screen (Figma V7 18-66): which
-  // set was saved, the ring, what comes next.
-  if (isRunning && restTimer.isRunning) {
-    // The set saved last: the one with the newest completedAt.
-    const saved = workout.exercises
-      .flatMap(exercise => exercise.sets.filter(set => set.completedAt).map(set => ({ exercise, set })))
-      .sort((a, b) => b.set.completedAt.localeCompare(a.set.completedAt))[0];
-    const nextText =
-      currentSet &&
-      [
-        currentExercise !== saved?.exercise ? loggedExerciseName(currentExercise, language) : null,
-        setLabelOf(currentExercise, currentSet),
-        amountText(currentSet, prefillOf(currentExercise).suggestions[currentSet.id], amountKeyOf(currentExercise, currentSet)),
-      ]
-        .filter(Boolean)
-        .join(' · ');
+  // While a rest runs, the rest overlay (V10) covers the training.
+  const isResting = isRunning && restTimer.isRunning;
+  const restNext =
+    isResting && focus
+      ? [
+          focus.exercise !== lastSaved?.exercise ? loggedExerciseName(focus.exercise, language) : null,
+          setLabelOf(focus.exercise, focus.set),
+          amountText(focus.set, prefillOf(focus.exercise).suggestions[focus.set.id], amountKeyOf(focus.exercise, focus.set)),
+        ]
+          .filter(Boolean)
+          .join(' · ')
+      : null;
+
+  // The big block of the current set (V10): values come from the set, else the
+  // suggestion, else the plan; − / + and typing write both values to the set.
+  function renderFocus() {
+    if (!focus) return null;
+    const { exercise, set } = focus;
+    const hasWeight = usesWeight(exercise.exerciseId);
+    const amountKey = amountKeyOf(exercise, set);
+    const { previous, average, prefillKey, prefillMode, suggestions, progression } = prefillOf(exercise);
+    const suggestion = suggestions[set.id];
+    const values = exercise.perSide ? set.sides.left : set;
+    const suggested = exercise.perSide ? suggestion?.left : suggestion;
+    const shownWeight = values.weight ?? suggested?.weight ?? set.planned?.weight ?? null;
+    const shownAmount = values[amountKey] ?? suggested?.[amountKey] ?? set.planned?.dose?.min ?? null;
+    const apply = changes => {
+      const result = {
+        ...(hasWeight && hasValue(shownWeight) ? { weight: shownWeight } : {}),
+        ...(hasValue(shownAmount) ? { [amountKey]: shownAmount } : {}),
+        ...changes,
+      };
+      setPendingSetId(set.id);
+      change(item =>
+        exercise.perSide
+          ? SIDES.reduce((acc, side) => updateLoggedSide(acc, exercise.id, set.id, side, result), item)
+          : updateLoggedSet(item, exercise.id, set.id, result)
+      );
+    };
+    const working = exercise.sets.filter(item => item.type !== 'warmup');
+    const mode = average ? prefillMode : 'last';
+    const lastSet = previous?.sets[0];
+    const lastValues = mode === 'average' && average ? average.overall : lastSet;
+    const lastText = lastValues ? formatValues(lastValues) : null;
+    const lastWeight = lastSet && !('left' in lastSet) ? lastSet.weight : null;
+    const delta = progression?.weight && lastWeight ? Math.round((progression.weight - lastWeight) * 100) / 100 : 0;
+    const showSuggest = progression && progression.action !== 'start' && !acceptedProgressions.includes(exercise.id);
+    const nextExercise = workout.exercises
+      .slice(workout.exercises.indexOf(exercise) + 1)
+      .find(item => !item.skipped && item.sets.some(entry => entry.type !== 'warmup' && !isSetDone(entry)));
+    const nextPlanned = nextExercise?.sets.filter(item => item.type === 'working' && item.planned) ?? [];
     return (
-      <PageLayout hideNavigation>
-        <TopBar>
-          <TitleBlock>
-            <PageTitle>{t('workout.pause.title')}</PageTitle>
-            {saved && (
-              <Subtitle>
-                {t('workout.pause.saved', {
-                  exercise: loggedExerciseName(saved.exercise, language),
-                  set: setLabelOf(saved.exercise, saved.set),
-                })}
-              </Subtitle>
-            )}
-          </TitleBlock>
-          <BackLink to={routes.today} aria-label={t('workout.back')} title={t('workout.back')}>
-            <AppIcon id="actions/back" fallback={<Icon name="back" size={22} />} />
-          </BackLink>
-        </TopBar>
-        <RestPause timer={restTimer} next={nextText || null} onContinue={restTimer.stop} onFinish={handleFinish} />
-        {finishDialog}
-      </PageLayout>
+      <SetFocus
+        name={loggedExerciseName(exercise, language)}
+        sets={exercise.sets.map(item => ({
+          id: item.id,
+          number: item.type === 'warmup' ? 'W' : working.indexOf(item) + 1,
+          state: isSetDone(item) ? 'done' : item.id === set.id ? 'cur' : 'open',
+        }))}
+        current={set.type === 'warmup' ? 0 : working.indexOf(set) + 1}
+        total={working.length}
+        last={
+          lastText
+            ? {
+                text: lastText,
+                label: t(mode === 'average' ? 'workout.v10.averageChip' : 'workout.v10.lastChip', { values: lastText }),
+                onToggle: average ? () => prefill.choose(prefillKey, mode === 'average' ? 'last' : 'average') : undefined,
+              }
+            : null
+        }
+        weight={
+          hasWeight
+            ? {
+                value: shownWeight,
+                step: weightStepFor(exercise.exerciseId, shownWeight ?? 0),
+                onChange: weight => apply({ weight }),
+              }
+            : null
+        }
+        amount={{
+          key: amountKey,
+          value: shownAmount,
+          step: amountKey === 'seconds' ? 5 : 1,
+          onChange: amount => apply({ [amountKey]: amount }),
+        }}
+        suggest={
+          showSuggest
+            ? {
+                label: t('workout.progression.apply'),
+                text: `${delta ? `${delta > 0 ? '+' : '−'}${format(Math.abs(delta))} kg` : progressionText(progression)} ${t('workout.v10.takeOver')}`,
+                onApply: () => setAcceptedProgressions(current => [...current, exercise.id]),
+              }
+            : null
+        }
+        next={
+          nextExercise
+            ? {
+                name: loggedExerciseName(nextExercise, language),
+                dose: nextPlanned.length ? `${nextPlanned.length}×${formatDose(nextPlanned[0].planned.dose)}` : '',
+              }
+            : null
+        }
+      />
     );
   }
 
   return (
     <PageLayout hideNavigation={isRunning} isWide={isRunning}>
-      {/* Figma V7 18-44: title, plan and exercise below it (full width); no
-          navigation while training, so the buttons at the top right finish the
-          training (V7 design sample) or lead back. */}
-      <Head>
-        <TopBar>
-          <PageTitle>{t('workout.pageTitle')}</PageTitle>
-          {isRunning && (
-            <HeadActions>
-              <FinishButton type="button" onClick={handleFinish}>
-                {t('workout.finishShort')}
-              </FinishButton>
-              <BackLink to={routes.today} aria-label={t('workout.back')} title={t('workout.back')}>
-                <AppIcon id="actions/back" fallback={<Icon name="back" size={22} />} />
-              </BackLink>
-            </HeadActions>
-          )}
-        </TopBar>
-        <Subtitle>
-          {currentExercise
-            ? t('workout.v7.subtitle', {
-                plan: title,
-                position: trainedExercises.indexOf(currentExercise) + 1,
-                count: trainedExercises.length,
-              })
-            : title}
-        </Subtitle>
-      </Head>
+      {isRunning ? (
+        <>
+          <ScreenReaderOnly as="h1">{t('workout.pageTitle')}</ScreenReaderOnly>
+          <ScreenReaderOnly as="p">
+            {focus
+              ? t('workout.v7.subtitle', {
+                  plan: title,
+                  position: workout.exercises.filter(item => !item.skipped).indexOf(focus.exercise) + 1,
+                  count: workout.exercises.filter(item => !item.skipped).length,
+                })
+              : title}
+          </ScreenReaderOnly>
+          <RunningTop>
+            <PlateButton as={Link} to={routes.today} aria-label={t('workout.back')} title={t('workout.back')}>
+              <MdClose aria-hidden="true" />
+            </PlateButton>
+            <WorkoutProgress workout={workout} currentId={focus?.exercise.id ?? null} />
+            <FinishButton type="button" onClick={handleFinish}>
+              {t('workout.finishShort')}
+            </FinishButton>
+          </RunningTop>
+          {renderFocus()}
+        </>
+      ) : (
+        <Head>
+          <TopBar>
+            <PageTitle>{t('workout.pageTitle')}</PageTitle>
+          </TopBar>
+          <Subtitle>{title}</Subtitle>
+        </Head>
+      )}
       {isEditing && <EditModeBanner workout={workout} />}
-      {isRunning && <WorkoutProgress workout={workout} />}
       {!isRunning && details}
 
 
@@ -616,7 +691,7 @@ export default function WorkoutPage({ workouts, onUpdateWorkout }) {
                           <Muted>{t(progression.reasonKey, formatReasonValues(progression.reasonValues))}</Muted>
                           {acceptedProgressions.includes(exercise.id) ? (
                             <Muted>{t('workout.progression.applied')}</Muted>
-                          ) : (
+                          ) : exercise.id === focus?.exercise.id ? null : (
                             <Button
                               $variant="secondary"
                               onClick={() => setAcceptedProgressions(current => [...current, exercise.id])}
@@ -642,7 +717,7 @@ export default function WorkoutPage({ workouts, onUpdateWorkout }) {
                           })}
                         </Muted>
                       )}
-                      {isRunning && previous && (
+                      {isRunning && previous && exercise.id !== focus?.exercise.id && (
                         <PrefillToggle
                           name={name}
                           mode={average ? prefillMode : 'last'}
@@ -979,6 +1054,9 @@ export default function WorkoutPage({ workouts, onUpdateWorkout }) {
       </div>
       {isRunning && details}
       {isRunning && <TrainingActionBar confirm={confirm} />}
+      {isResting && (
+        <RestPause timer={restTimer} next={restNext || null} onContinue={restTimer.stop} onFinish={handleFinish} />
+      )}
       {finishDialog}
     </PageLayout>
   );
@@ -1049,7 +1127,7 @@ const Header = styled.div`
 
 // Exercise name and its target below (Figma V7: 24 bold, 13 grey).
 const Name = styled.h2`
-  font-size: 1.5rem;
+  font-size: 1.125rem;
   font-weight: ${fontWeights.bold};
   line-height: 1.25;
 `;
@@ -1194,12 +1272,6 @@ const Head = styled.div`
   gap: ${space.xs};
 `;
 
-const HeadActions = styled.div`
-  display: flex;
-  flex-shrink: 0;
-  align-items: center;
-  gap: ${space.sm};
-`;
 
 const FinishButton = styled.button`
   min-height: ${sizes.touchTarget};
@@ -1214,6 +1286,13 @@ const FinishButton = styled.button`
   }
 `;
 
+// Close plate, exercise segments and the finish button in one line (V10).
+const RunningTop = styled.div`
+  display: flex;
+  align-items: center;
+  gap: ${space.md};
+`;
+
 const TopBar = styled.div`
   display: flex;
   align-items: flex-start;
@@ -1222,17 +1301,6 @@ const TopBar = styled.div`
   min-width: 0;
 `;
 
-const BackLink = styled(Link)`
-  display: grid;
-  flex-shrink: 0;
-  place-items: center;
-  width: ${sizes.touchTarget};
-  height: ${sizes.touchTarget};
-  border: 1px solid ${colors.line};
-  border-radius: ${radii.small};
-  background-color: ${colors.glass};
-  color: ${colors.text};
-`;
 
 const Subtitle = styled.p`
   margin-top: ${space.xs};
@@ -1240,8 +1308,4 @@ const Subtitle = styled.p`
   font-size: 0.8125rem;
 `;
 
-const TitleBlock = styled.div`
-  min-width: 0;
-  overflow-wrap: anywhere;
-`;
 
