@@ -4,11 +4,11 @@ import styled from 'styled-components';
 import { MdEventBusy } from 'react-icons/md';
 import { useTranslation } from '../../i18n/LanguageContext';
 import { routes } from '../../routes';
-import { colors, fontSizes, fontWeights, sizes, space } from '../../styles/tokens';
+import { colors, fontSizes, fontWeights, radii, sizes, space } from '../../styles/tokens';
 import { dayTitle } from '../../utils/workoutPlan';
 import SkipDialog from '../diary/SkipDialog';
 import Button from '../ui/Button';
-import GlassCard from '../ui/GlassCard';
+import { panelSurface } from '../ui/glass';
 
 // Planned trainings of this week that were missed so far (E108): each can be
 // caught up today (it then counts as moved and covers its planned day), done on
@@ -41,7 +41,6 @@ export default function MissedTrainings({ sessions, plans, onCatchUp, onSkip }) 
       <Title id="missedTitle" ref={headingRef} tabIndex={-1}>
         {t('missed.title')}
       </Title>
-      <Hint>{t('missed.hint')}</Hint>
       <List>
         {items.map(item => (
           <li key={`${item.session.planId}-${item.session.dayId}-${item.session.date}`}>
@@ -72,9 +71,12 @@ export default function MissedTrainings({ sessions, plans, onCatchUp, onSkip }) 
   );
 }
 
-const Card = styled(GlassCard).attrs({ as: 'section' })`
+const Card = styled.section`
   display: grid;
-  gap: ${space.sm};
+  gap: ${space.md};
+  padding: ${space.lg};
+  border-radius: ${radii.large};
+  ${panelSurface}
 `;
 
 const Title = styled.h2`

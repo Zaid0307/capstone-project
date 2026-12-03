@@ -1,4 +1,5 @@
 import { screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import WeekCard from './WeekCard';
 import { renderWithProviders } from '../../test-utils';
 
@@ -78,7 +79,7 @@ describe('WeekCard (E152)', () => {
 
   it('marks each day as trained, missed, rest or planned, and today', () => {
     const card = renderCard([training('w1', '2026-11-09', 'mon'), activity]);
-    const days = within(card).getAllByRole('listitem');
+    const days = within(card).getAllByRole('button');
     expect(days).toHaveLength(7);
     expect(days[0]).toHaveAccessibleName('Monday: trained');
     // Health activities count as trained.
@@ -91,10 +92,29 @@ describe('WeekCard (E152)', () => {
 
   it('marks a planned day that is still ahead', () => {
     const card = renderCard([], { today: '2026-11-10' });
-    const days = within(card).getAllByRole('listitem');
+    const days = within(card).getAllByRole('button');
     expect(days[0]).toHaveAccessibleName('Monday: missed');
     expect(days[2]).toHaveAccessibleName('Wednesday: planned');
     expect(days[1]).toHaveAccessibleName('Tuesday: rest day, today');
+  });
+
+  it('shows the info of the tapped day, today first', async () => {
+    const card = renderCard([training('w1', '2026-11-09', 'mon')]);
+    const info = within(card).getByText('Rest day').closest('p');
+    expect(info).toHaveAttribute('aria-live', 'polite');
+    const days = within(card).getAllByRole('button');
+    expect(days[4]).toHaveAttribute('aria-pressed', 'true');
+    await userEvent.click(days[0]);
+    expect(days[0]).toHaveAttribute('aria-pressed', 'true');
+    expect(info).toHaveTextContent('Day · 2 sets');
+    await userEvent.click(days[2]);
+    expect(info).toHaveTextContent('Missed · Lower');
+  });
+
+  it('names a planned day that is still ahead', async () => {
+    const card = renderCard([], { today: '2026-11-10' });
+    await userEvent.click(within(card).getAllByRole('button')[2]);
+    expect(within(card).getByText('Planned · Lower')).toBeInTheDocument();
   });
 
   it('counts sets and muscle groups of the week', () => {
@@ -107,6 +127,6 @@ describe('WeekCard (E152)', () => {
     expect(within(card).getByText('Noch')).toBeInTheDocument();
     expect(within(card).getByText('1 Training')).toBeInTheDocument();
     expect(within(card).getByRole('img', { name: '1 von 2 Trainings' })).toBeInTheDocument();
-    expect(within(card).getAllByRole('listitem')[0]).toHaveAccessibleName('Montag: trainiert');
+    expect(within(card).getAllByRole('button')[0]).toHaveAccessibleName('Montag: trainiert');
   });
 });
