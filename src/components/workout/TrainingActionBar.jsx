@@ -1,7 +1,8 @@
 import { useRef } from 'react';
 import styled from 'styled-components';
+import { MdCheck } from 'react-icons/md';
 import { useTranslation } from '../../i18n/LanguageContext';
-import { colors, space } from '../../styles/tokens';
+import { space } from '../../styles/tokens';
 import PrimaryAction from '../ui/PrimaryAction';
 import ScreenReaderOnly from '../ui/ScreenReaderOnly';
 
@@ -27,20 +28,25 @@ export default function TrainingActionBar({ confirm, now = () => Date.now() }) {
 
   return (
     <Bar>
-      <PrimaryAction type="button" onClick={handleClick}>
+      <Action type="button" onClick={handleClick}>
+        <MdCheck aria-hidden="true" size={26} />
         {t('workout.confirmSetButton')}
         <ScreenReaderOnly>{` (${confirm.setLabel})`}</ScreenReaderOnly>
-      </PrimaryAction>
+      </Action>
     </Bar>
   );
 }
+
+// V10: the volt glass button, 64 high and full width.
+const Action = styled(PrimaryAction)`
+  min-height: 64px;
+  border-radius: 24px;
+  font-size: 1.125rem;
+`;
 
 const Bar = styled.div`
   position: sticky;
   bottom: ${space.lg};
   z-index: 4;
   display: grid;
-  border-radius: 20px;
-  background-color: ${colors.background};
-  box-shadow: 0 12px 30px rgb(31 56 102 / 12%);
 `;

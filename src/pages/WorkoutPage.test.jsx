@@ -123,3 +123,71 @@ describe('WorkoutPage: supersets (E111)', () => {
     vi.useRealTimers();
   });
 });
+
+describe('WorkoutPage: training in the V10 look (E154)', () => {
+  beforeEach(() => localStorage.clear());
+
+  function runningBench() {
+    const { plan, day } = benchPlan();
+    let before = createWorkoutFromPlan(plan, day, '2026-11-16');
+    const [bench] = before.exercises;
+    bench.sets.forEach(set => {
+      before = updateLoggedSet(before, bench.id, set.id, { weight: 60, reps: 12 });
+    });
+    before = finishWorkout(before);
+    const today = createWorkoutFromPlan(plan, day, '2026-11-23');
+    function Page() {
+      const [workouts, setWorkouts] = useState([before, today]);
+      return (
+        <WorkoutPage
+          workouts={workouts}
+          onUpdateWorkout={next => setWorkouts(list => list.map(item => (item.id === next.id ? next : item)))}
+        />
+      );
+    }
+    renderWithProviders(
+      <UndoProvider>
+        <Routes>
+          <Route path="/diary/:workoutId" element={<Page />} />
+        </Routes>
+      </UndoProvider>,
+      { route: `/diary/${today.id}` }
+    );
+  }
+
+  it('changes the weight by the equipment step and the reps by one with the plates', async () => {
+    runningBench();
+    // Barbell: 2.5 kg step; the shown value starts at last time's 60 kg x 12.
+    expect(screen.getByRole('button', { name: 'Weight in kg: 60' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: '2.5 kg more' }));
+    expect(screen.getByRole('button', { name: 'Weight in kg: 62.5' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: '2.5 kg less' }));
+    await userEvent.click(screen.getByRole('button', { name: '2.5 kg less' }));
+    expect(screen.getByRole('button', { name: 'Weight in kg: 57.5' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: '1 rep less' }));
+    expect(screen.getByRole('button', { name: 'Repetitions: 11' })).toBeInTheDocument();
+  });
+
+  it('lets a number be typed after tapping it', async () => {
+    runningBench();
+    await userEvent.click(screen.getByRole('button', { name: 'Weight in kg: 60' }));
+    const field = screen.getByRole('textbox', { name: 'Weight in kg' });
+    await userEvent.clear(field);
+    await userEvent.type(field, '72,5');
+    expect(field).toHaveValue('72,5');
+  });
+
+  it('takes the progression suggestion over with the chip', async () => {
+    runningBench();
+    expect(screen.getByRole('button', { name: 'Weight in kg: 60' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Take over suggestion' }));
+    expect(screen.getByRole('button', { name: 'Weight in kg: 62.5' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Repetitions: 8' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Take over suggestion' })).not.toBeInTheDocument();
+  });
+
+  it('switches last time and average by tapping the chip', async () => {
+    runningBench();
+    expect(screen.getByRole('button', { name: /^Last time: 60 kg × 12/ })).toBeInTheDocument();
+  });
+});
