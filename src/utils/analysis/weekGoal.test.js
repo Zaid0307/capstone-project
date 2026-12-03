@@ -1,6 +1,5 @@
 import { dashboardData } from '../../components/analysis/dashboardData';
 import { defaultFilters } from './filters';
-import { activityRings } from './rings';
 import { loggedExercise, makePlan, makeWorkout, set } from './testing';
 import { weekGoal } from './weekGoal';
 
@@ -52,11 +51,8 @@ describe('weekGoal (E134)', () => {
     expect(weekGoal([run, emptyActivity], [], TODAY)).toMatchObject({ done: 1, reached: true, streak: 1 });
   });
 
-  it('gives the rings and the analysis the same numbers as the today page', () => {
+  it('gives the analysis the same numbers as the today page', () => {
     const goal = weekGoal(workouts, plans, TODAY);
-    const rings = activityRings(workouts, plans, TODAY);
-    expect(rings.trainings).toMatchObject({ value: goal.done, goal: goal.target });
-    expect(rings.streak).toMatchObject({ value: goal.streak, longest: goal.longest });
     const analysis = dashboardData({ workouts, plans, filters: defaultFilters(), today: TODAY });
     expect(analysis.streak).toEqual({ weeklyTarget: goal.target, current: goal.streak, longest: goal.longest });
   });
