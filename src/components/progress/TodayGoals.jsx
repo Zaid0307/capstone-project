@@ -1,14 +1,14 @@
 import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import styled from 'styled-components';
-import GlassCard from '../ui/GlassCard';
+import { panelSurface } from '../ui/glass';
 import ListRow from '../ui/ListRow';
 import { goalName } from './GoalsCard';
 import useSyncedEntries from './useSyncedEntries';
 import { useIsGuest } from '../../auth/useAccess';
 import { evaluateGoal } from '../../utils/goals';
 import { routes } from '../../routes';
-import { colors, fontSizes, fontWeights, sizes, space } from '../../styles/tokens';
+import { colors, fontSizes, fontWeights, radii, sizes, space } from '../../styles/tokens';
 import { useTranslation } from '../../i18n/LanguageContext';
 
 const MAX_GOALS = 2;
@@ -38,7 +38,7 @@ export default function TodayGoals({ plans, workouts, today }) {
     return goals.entries.length === 0 ? <Hint to={routes.progress}>{t('today.goals.set')}</Hint> : null;
   }
   return (
-    <GlassCard aria-labelledby="today-goals-title">
+    <Card aria-labelledby="today-goals-title">
       <Heading id="today-goals-title">{t('today.goals.title')}</Heading>
       <List>
         {shown.map(({ goal, result }) => (
@@ -51,9 +51,17 @@ export default function TodayGoals({ plans, workouts, today }) {
           </li>
         ))}
       </List>
-    </GlassCard>
+    </Card>
   );
 }
+
+const Card = styled.section`
+  display: grid;
+  gap: ${space.md};
+  padding: ${space.lg};
+  border-radius: ${radii.large};
+  ${panelSurface}
+`;
 
 const Heading = styled.h2`
   font-size: ${fontSizes.section};

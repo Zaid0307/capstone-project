@@ -17,7 +17,21 @@ const plan = {
   description: '',
   schedule: { type: 'weekdays', startDate: '2026-11-01' },
   days: [
-    { id: 'mon', name: 'Upper', weekday: 'monday', weekdays: ['monday'], entries: [] },
+    {
+      id: 'mon',
+      name: 'Upper',
+      weekday: 'monday',
+      weekdays: ['monday'],
+      entries: [
+        {
+          id: 'en1',
+          exerciseId: 'barbell_squat',
+          exercise: 'Barbell squat',
+          muscle: 'quads',
+          sets: [1, 2, 3, 4].map(n => ({ id: `s${n}`, type: 'working', dose: { unit: 'repetitions', min: 5, max: 10 }, weight: null })),
+        },
+      ],
+    },
     { id: 'wed', name: 'Lower', weekday: 'wednesday', weekdays: ['wednesday'], entries: [] },
   ],
 };
@@ -145,7 +159,7 @@ describe('TodayPage: hero (E150)', () => {
     const onAddWorkout = renderToday([]);
     const hero = screen.getByRole('region', { name: 'Your next training' });
     expect(within(hero).getByRole('heading', { name: 'Upper' })).toBeInTheDocument();
-    expect(within(hero).getByText(/TRAINING 1 OF/)).toBeInTheDocument();
+    expect(within(hero).getByText('DUE TODAY')).toBeInTheDocument();
     await userEvent.click(within(hero).getByRole('button', { name: /Start training/ }));
     expect(onAddWorkout).toHaveBeenCalledWith(expect.objectContaining({ date: '2026-11-09', plan: expect.objectContaining({ planId: 'p1', dayId: 'mon' }) }));
     expect(screen.getByRole('heading', { name: 'Training page' })).toBeInTheDocument();
@@ -156,6 +170,29 @@ describe('TodayPage: hero (E150)', () => {
     const card = screen.getByRole('region', { name: 'Your week' });
     expect(within(card).getByText('2 workouts')).toBeInTheDocument();
     expect(within(card).getByRole('img', { name: '0 of 2 workouts' })).toBeInTheDocument();
-    expect(within(card).getAllByRole('listitem')).toHaveLength(7);
+    expect(within(card).getAllByRole('button')).toHaveLength(7);
+  });
+
+  it('shows the facts as numbers and a calendar button for another day', async () => {
+    renderToday([]);
+    const hero = screen.getByRole('region', { name: 'Your next training' });
+    expect(within(hero).getByRole('img', { name: '1 exercises' })).toHaveTextContent('1');
+    expect(within(hero).getByRole('img', { name: '4 sets' })).toHaveTextContent('4');
+    expect(within(hero).queryByText('Other day')).not.toBeInTheDocument();
+    expect(within(hero).getByRole('button', { name: 'Other day' })).toBeInTheDocument();
+  });
+
+  it('lists the exercises of today as chips linking to the detail', () => {
+    renderToday([]);
+    const section = screen.getByRole('region', { name: 'Today in your plan' });
+    const chip = within(section).getByRole('link');
+    expect(chip).toHaveAttribute('href', '/exercises/detail/barbell_squat');
+    expect(chip).toHaveTextContent('4×5–10');
+  });
+
+  it('hides the chips on a day without a plan', () => {
+    vi.setSystemTime(new Date('2026-11-10T08:00:00'));
+    renderToday([]);
+    expect(screen.queryByRole('region', { name: 'Today in your plan' })).not.toBeInTheDocument();
   });
 });

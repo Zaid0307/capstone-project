@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import styled from 'styled-components';
 import { colors, fonts, fontWeights, radii, space } from '../../styles/tokens';
+import { panelSurface, pressable } from '../ui/glass';
+import { dayTitle } from '../../utils/workoutPlan';
 import { useTranslation } from '../../i18n/LanguageContext';
 import { MUSCLE_GROUP_NAMES } from '../../data/muscleGroups';
 import { tCount } from '../analysis/format';
@@ -36,7 +38,7 @@ export function dayStates(plans, workouts, today) {
     if (trained.has(date)) state = 'done';
     else if (planned.some(session => session.state === 'upcoming')) state = 'planned';
     else if (planned.some(session => session.state === 'open' || session.state === 'missed')) state = 'missed';
-    return { date, state, isToday: date === today };
+    return { date, state, isToday: date === today, planned };
   });
 }
 
@@ -115,11 +117,32 @@ export default function WeekCard({ plans, workouts, today }) {
   const shortNames = new Intl.DateTimeFormat(language, { weekday: 'short', timeZone: 'UTC' });
   const longNames = new Intl.DateTimeFormat(language, { weekday: 'long', timeZone: 'UTC' });
   const todayIndex = weekdayIndex(today);
+  const [selected, setSelected] = useState(todayIndex);
 
   const monday = mondayOf(today);
   const weekRows = toSetRows(workouts.filter(workout => workout.date >= monday && workout.date <= today));
   const sets = countSets(weekRows);
   const groups = Object.values(effectiveSets(weekRows)).filter(value => value >= 1).length;
+
+  // One line for the tapped day: what was trained, what is planned, or rest.
+  function dayInfo(day) {
+    const nameOf = session => {
+      const plan = plans.find(item => item.id === session.planId);
+      const planDay = plan?.days.find(item => item.id === session.dayId);
+      return planDay ? planDay.name || dayTitle(planDay, plan.schedule, t) : plan?.nameOfWorkout ?? '';
+    };
+    if (day.state === 'done') {
+      const trained = workouts.filter(workout => workout.date === day.date && countsForWeek(workout));
+      const daySets = countSets(toSetRows(trained));
+      const name = trained.map(workout => workout.plan?.dayName || workout.plan?.planName).find(Boolean);
+      return daySets > 0 && name ? t('today.week.info.done', { name, sets: daySets }) : t('today.week.info.doneNoSets');
+    }
+    if (day.state === 'planned' || day.state === 'missed') {
+      const names = day.planned.map(nameOf).filter(Boolean).join(', ');
+      return t(`today.week.info.${day.state}`, { name: names });
+    }
+    return t('today.week.info.rest');
+  }
 
   let headline;
   if (!hasGoal) {
@@ -144,7 +167,7 @@ export default function WeekCard({ plans, workouts, today }) {
         </Head>
         {hasGoal && <Stairs done={done} goal={target} label={t('today.week.stairs', { done, goal: target })} />}
       </Top>
-      <Strip role="list" aria-label={t('today.week.days')}>
+      <Strip role="group" aria-label={t('today.week.days')}>
         {days.map((day, index) => {
           const label = [
             `${longNames.format(new Date(`${day.date}T12:00:00Z`))}: ${t(`today.week.day.${day.state}`)}`,
@@ -153,13 +176,26 @@ export default function WeekCard({ plans, workouts, today }) {
             .filter(Boolean)
             .join(', ');
           return (
-            <Day key={day.date} role="listitem" aria-label={label} $state={day.state} $today={index === todayIndex}>
+            <Day
+              key={day.date}
+              type="button"
+              aria-label={label}
+              aria-pressed={index === selected}
+              onClick={() => setSelected(index)}
+              $state={day.state}
+              $today={index === todayIndex}
+              $selected={index === selected}
+            >
               <DayGlyph state={day.state} />
               <b aria-hidden="true">{shortNames.format(new Date(`${day.date}T12:00:00Z`))}</b>
             </Day>
           );
         })}
       </Strip>
+      <Info aria-live="polite">
+        <DayGlyph state={days[selected].state} />
+        <span>{dayInfo(days[selected])}</span>
+      </Info>
       <Small>
         {t('today.week.summary', { sets, groups, total: MUSCLE_GROUP_NAMES.length })}
       </Small>
@@ -171,9 +207,8 @@ const Card = styled.section`
   display: grid;
   gap: ${space.lg};
   padding: ${space.xl} ${space.lg};
-  border: 1px solid ${colors.line};
   border-radius: ${radii.xl};
-  background: ${colors.surface};
+  ${panelSurface}
 `;
 
 const Top = styled.div`
@@ -216,14 +251,18 @@ const Strip = styled.div`
   gap: 6px;
 `;
 
-const Day = styled.div`
+const Day = styled.button`
   display: grid;
   justify-items: center;
   gap: ${space.xs};
+  min-width: 0;
   padding: ${space.sm} 0;
+  border: 0;
   border-radius: 14px;
-  outline: ${props => (props.$today ? `2px solid ${colors.text}` : 'none')};
+  font: inherit;
+  outline: ${props => (props.$selected ? `2px solid ${colors.text}` : 'none')};
   outline-offset: -2px;
+  ${pressable}
   background: ${props => (props.$state === 'done' ? colors.accentSoft : colors.surfaceMuted)};
   color: ${props => (props.$state === 'done' ? colors.accent : props.$state === 'planned' ? colors.text : colors.textMuted)};
   svg {
@@ -231,8 +270,29 @@ const Day = styled.div`
     height: 28px;
   }
   b {
-    color: ${props => (props.$today ? colors.text : colors.textMuted)};
+    color: ${props => (props.$today || props.$selected ? colors.text : colors.textMuted)};
     font-size: 0.75rem;
+  }
+`;
+
+const Info = styled.p`
+  display: flex;
+  align-items: center;
+  gap: ${space.sm};
+  min-height: 24px;
+  margin-top: -${space.xs};
+  color: ${colors.textMuted};
+  font-size: 0.8125rem;
+  font-weight: ${fontWeights.medium};
+  i {
+    flex-shrink: 0;
+    margin: 0 5px;
+  }
+  svg {
+    flex-shrink: 0;
+    width: 18px;
+    height: 18px;
+    color: ${colors.accent};
   }
 `;
 

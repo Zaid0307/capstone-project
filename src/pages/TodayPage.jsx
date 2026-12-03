@@ -1,8 +1,8 @@
 import { lazy, Suspense } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useLocalStorage } from 'usehooks-ts';
-import styled from 'styled-components';
-import { BiPlayCircle, BiPlusCircle } from 'react-icons/bi';
+import styled, { css } from 'styled-components';
+import { BiBody, BiCalendar, BiCog, BiDumbbell, BiListUl, BiPlayCircle, BiPlusCircle, BiRun, BiTimeFive } from 'react-icons/bi';
 import PageLayout from '../components/layout/PageLayout';
 import Button from '../components/ui/Button';
 import ExerciseMedia from '../components/ui/ExerciseMedia';
@@ -14,7 +14,10 @@ import MissedTrainings from '../components/workout/MissedTrainings';
 import RunningWorkoutBanner from '../components/workout/RunningWorkoutBanner';
 import useStartWorkout from '../components/workout/useStartWorkout';
 import WeekCard from '../components/progress/WeekCard';
+import PlateButton from '../components/ui/PlateButton';
 import PrimaryAction from '../components/ui/PrimaryAction';
+import { glassSurface, panelSurface, pressable, sheen } from '../components/ui/glass';
+import { EQUIPMENT } from '../data/equipment';
 import { colors, desktopQuery, fontSizes, fonts, fontWeights, radii, sizes, space } from '../styles/tokens';
 import { useTranslation } from '../i18n/LanguageContext';
 import { routes } from '../routes';
@@ -33,7 +36,17 @@ import {
   toDateKey,
   weekdayOf,
 } from '../utils/workoutLog';
-import { WEEKDAYS, dayTitle, dayWeekdays, entryName, isPlanActive, migratePlan, orderedDays } from '../utils/workoutPlan';
+import {
+  WEEKDAYS,
+  dayTitle,
+  dayWeekdays,
+  entryName,
+  isPlanActive,
+  libraryExercise,
+  migratePlan,
+  orderedDays,
+  summarizeSets,
+} from '../utils/workoutPlan';
 
 // Remembered on this device once the introduction was done or skipped.
 const ONBOARDING_KEY = 'onboardingDone';
@@ -66,6 +79,38 @@ function todayOf(plan, today, workouts) {
   const nearest = item => Math.min(...dayWeekdays(item).map(distance));
   const next = [...plan.days].filter(item => dayWeekdays(item).length).sort((a, b) => nearest(a) - nearest(b))[0];
   return { day: null, next, isRestDay: true, doneToday };
+}
+
+const KIND_ICONS = { free_weight: BiDumbbell, machine: BiCog, cardio_machine: BiRun };
+
+// Icon of the first equipment of an exercise (bodyweight and unknown: the body).
+function EquipmentIcon({ exerciseId }) {
+  const first = libraryExercise(exerciseId)?.equipment?.[0];
+  const Icon = KIND_ICONS[EQUIPMENT[first]?.kind] ?? BiBody;
+  return <Icon aria-hidden="true" />;
+}
+
+// "4×5–10": sets and dose of an entry, without weights.
+const entryDose = entry => (entry.sets?.length ? summarizeSets(entry.sets).split(' · ')[0].replace(/ × /, '×') : '');
+
+// Minutes, exercises and sets as small glass chips: icon and number only, the
+// full meaning goes to the aria-label.
+function Facts({ day, minutes, t }) {
+  const facts = [
+    minutes ? { Icon: BiTimeFive, text: `${minutes}′`, label: t('today.fact.minutes', { n: minutes }) } : null,
+    { Icon: BiDumbbell, text: day.entries.length, label: t('today.fact.exercises', { n: day.entries.length }) },
+    { Icon: BiListUl, text: daySetCount(day), label: t('today.fact.sets', { n: daySetCount(day) }) },
+  ].filter(Boolean);
+  return (
+    <FactList>
+      {facts.map(({ Icon, text, label }) => (
+        <Fact key={label} role="img" aria-label={label}>
+          <Icon aria-hidden="true" />
+          {text}
+        </Fact>
+      ))}
+    </FactList>
+  );
 }
 
 // "Good morning" until 11, "Hello" during the day, "Good evening" from 18.
@@ -132,26 +177,48 @@ export default function TodayPage({ plans, workouts, onAddWorkout, onAddPlan, on
           </HeroMedia>
           <HeroBody>
             <Eyebrow>
-              {done >= target && target > 0
-                ? t('today.hero.eyebrowDone')
-                : t('today.hero.eyebrow', { n: Math.min(done + 1, target || done + 1), total: target || done + 1 })}
+              {done >= target && target > 0 ? t('today.hero.eyebrowDone') : t('today.hero.eyebrow')}
               {activePlans.length > 1 && ` · ${firstDue.plan.nameOfWorkout}`}
             </Eyebrow>
             <HeroTitle>{firstDue.day.name || dayTitle(firstDue.day, firstDue.plan.schedule, t)}</HeroTitle>
-            <HeroMeta>
-              {heroMinutes
-                ? t('today.next.size', { exercises: firstDue.day.entries.length, minutes: heroMinutes, sets: daySetCount(firstDue.day) })
-                : t('today.next.sizeShort', { exercises: firstDue.day.entries.length, sets: daySetCount(firstDue.day) })}
-            </HeroMeta>
-            <HeroAction onClick={() => start(() => createWorkoutFromPlan(firstDue.plan, firstDue.day, today, workouts))}>
-              {t('diary.start')}
-              <BiPlayCircle aria-hidden="true" />
-            </HeroAction>
-            <TextButton type="button" onClick={() => navigate(routes.diaryForPlan(firstDue.plan.id))}>
-              {t('today.otherDay')}
-            </TextButton>
+            <Facts day={firstDue.day} minutes={heroMinutes} t={t} />
+            <Actions>
+              <HeroAction onClick={() => start(() => createWorkoutFromPlan(firstDue.plan, firstDue.day, today, workouts))}>
+                <BiPlayCircle aria-hidden="true" />
+                {t('diary.start')}
+              </HeroAction>
+              <PlateButton $size="lg" aria-label={t('today.otherDay')} onClick={() => navigate(routes.diaryForPlan(firstDue.plan.id))}>
+                <BiCalendar aria-hidden="true" />
+              </PlateButton>
+            </Actions>
           </HeroBody>
         </Hero>
+      )}
+
+      {firstDue && firstDue.day.entries.length > 0 && (
+        <section aria-label={t('today.plan.title')}>
+          <SectionTitle>{t('today.plan.title')}</SectionTitle>
+          <Scroller>
+            {firstDue.day.entries.map(entry => {
+              const content = (
+                <>
+                  <ChipIcon>
+                    <EquipmentIcon exerciseId={entry.exerciseId} />
+                  </ChipIcon>
+                  <b>{entryName(entry, language)}</b>
+                  <span>{entryDose(entry)}</span>
+                </>
+              );
+              return entry.exerciseId ? (
+                <ExerciseChip key={entry.id} to={routes.exerciseDetail(entry.exerciseId)}>
+                  {content}
+                </ExerciseChip>
+              ) : (
+                <PlainChip key={entry.id}>{content}</PlainChip>
+              );
+            })}
+          </Scroller>
+        </section>
       )}
 
       {showOnboarding ? (
@@ -200,17 +267,16 @@ export default function TodayPage({ plans, workouts, onAddWorkout, onAddPlan, on
                 ) : (
                   <>
                     <DayName>{day.name || dayTitle(day, plan.schedule, t)}</DayName>
-                    <Meta>
-                      {minutes
-                        ? t('today.next.size', { exercises: day.entries.length, minutes, sets: daySetCount(day) })
-                        : t('today.next.sizeShort', { exercises: day.entries.length, sets: daySetCount(day) })}
-                    </Meta>
-                    <PrimaryAction onClick={() => start(() => createWorkoutFromPlan(plan, day, today, workouts))}>
-                      {t('diary.start')}
-                    </PrimaryAction>
-                    <TextButton type="button" onClick={() => navigate(routes.diaryForPlan(plan.id))}>
-                      {t('today.otherDay')}
-                    </TextButton>
+                    <Facts day={day} minutes={minutes} t={t} />
+                    <Actions>
+                      <PrimaryAction onClick={() => start(() => createWorkoutFromPlan(plan, day, today, workouts))}>
+                        <BiPlayCircle aria-hidden="true" />
+                        {t('diary.start')}
+                      </PrimaryAction>
+                      <PlateButton aria-label={t('today.otherDay')} onClick={() => navigate(routes.diaryForPlan(plan.id))}>
+                        <BiCalendar aria-hidden="true" />
+                      </PlateButton>
+                    </Actions>
                   </>
                 )}
               </li>
@@ -337,16 +403,44 @@ const HeroTitle = styled.h2`
   }
 `;
 
-const HeroMeta = styled.p`
-  color: ${colors.onMedia};
-  font-size: 0.9375rem;
-  font-weight: ${fontWeights.medium};
+const FactList = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  gap: ${space.sm};
 `;
 
-// Big pill (V9): primary fill, dark text, at least 54 px high.
+// Small glass chip: an icon in the accent color and one number.
+const Fact = styled.span`
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 38px;
+  padding: 0 12px;
+  border-radius: 14px;
+  color: ${colors.text};
+  font-size: 0.9375rem;
+  font-weight: ${fontWeights.bold};
+  ${glassSurface}
+  svg {
+    width: 17px;
+    height: 17px;
+    color: ${colors.accent};
+  }
+`;
+
+// Volt glass "Start" next to the round calendar button.
+const Actions = styled.div`
+  display: flex;
+  align-items: center;
+  gap: ${space.md};
+  margin-top: ${space.sm};
+  & > :first-child {
+    flex: 1;
+  }
+`;
+
 const HeroAction = styled(PrimaryAction)`
-  margin-top: ${space.md};
-  min-height: 56px;
+  min-height: 64px;
   border-radius: ${radii.pill};
   font-family: ${fonts.heading};
   font-size: 1.375rem;
@@ -354,26 +448,94 @@ const HeroAction = styled(PrimaryAction)`
   letter-spacing: 0.02em;
   text-transform: uppercase;
   svg {
-    width: 22px;
-    height: 22px;
-  }
-  @media ${desktopQuery} {
-    width: auto;
-    min-width: 300px;
-    justify-self: start;
+    width: 24px;
+    height: 24px;
   }
 `;
 
+const SectionTitle = styled.h2`
+  margin-bottom: ${space.sm};
+  font-size: ${fontSizes.section};
+  font-weight: ${fontWeights.bold};
+`;
+
+// Horizontal scroller that bleeds to the screen edge on the phone.
+const Scroller = styled.div`
+  display: flex;
+  gap: ${space.sm};
+  margin: 0 calc(${space.lg} * -1);
+  padding: 0 ${space.lg} 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+  @media ${desktopQuery} {
+    margin: 0;
+    padding-inline: 0;
+  }
+`;
+
+const chipLayout = css`
+  display: grid;
+  flex: 0 0 150px;
+  align-content: start;
+  gap: 10px;
+  padding: 14px;
+  border-radius: 22px;
+  color: ${colors.text};
+  text-align: left;
+  text-decoration: none;
+  b {
+    font-size: 0.9375rem;
+    line-height: 1.15;
+    overflow-wrap: anywhere;
+  }
+  span {
+    color: ${colors.textMuted};
+    font-family: ${fonts.heading};
+    font-size: 1.25rem;
+    font-weight: ${fontWeights.display};
+  }
+`;
+
+const ExerciseChip = styled(Link)`
+  ${chipLayout}
+  ${glassSurface}
+  ${sheen()}
+  ${pressable}
+`;
+
+const PlainChip = styled.div`
+  ${chipLayout}
+  ${panelSurface}
+`;
+
+const ChipIcon = styled.span`
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 14px;
+  background: ${colors.accentSoft};
+  color: ${colors.accent};
+  svg {
+    width: 22px;
+    height: 22px;
+  }
+`;
+
+// Further plans as calm panels.
 const PlanList = styled.ul`
   display: grid;
-  gap: ${space.xl};
+  gap: ${space.md};
   list-style: none;
   li {
     display: grid;
     gap: ${space.sm};
-  }
-  li > button:first-of-type {
-    margin-top: ${space.md};
+    padding: ${space.lg};
+    border-radius: ${radii.large};
+    ${panelSurface}
   }
 `;
 
@@ -392,17 +554,6 @@ const DayName = styled.h2`
 const Meta = styled.p`
   color: ${colors.textMuted};
   font-size: 0.8125rem;
-`;
-
-// "Other day" as a quiet text button below the main action.
-const TextButton = styled.button`
-  justify-self: center;
-  min-height: ${sizes.touchTarget};
-  padding: 0 ${space.md};
-  border: 0;
-  background: transparent;
-  color: ${colors.link};
-  font-weight: ${fontWeights.medium};
 `;
 
 const Footer = styled.div`
