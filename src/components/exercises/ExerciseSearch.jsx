@@ -3,11 +3,12 @@ import styled from 'styled-components';
 import { BiSearch } from 'react-icons/bi';
 import ListRow from '../ui/ListRow';
 import { EQUIPMENT } from '../../data/equipment';
-import { EXERCISES, exerciseGroups } from '../../data/exerciseLibrary';
+import { EXERCISES } from '../../data/exerciseLibrary';
 import useTrainingEquipment, { availableFromSetting } from './useTrainingEquipment';
 import { exerciseFitsEquipment } from '../../utils/workoutPlan';
 import { MUSCLE_GROUP_NAMES } from '../../data/muscleGroups';
 import ExerciseFilterBar from './ExerciseFilterBar';
+import ExerciseRowMeta from './ExerciseRowMeta';
 import ExerciseThumb from './ExerciseThumb';
 import { colors, fontSizes, fontWeights, sizes, space } from '../../styles/tokens';
 import { useTranslation } from '../../i18n/LanguageContext';
@@ -47,14 +48,6 @@ export default function ExerciseSearch({ idle }) {
   const counts = filterCounts(filters, MUSCLE_GROUP_NAMES, language, library);
   const isFiltering = hasActiveFilters(filters);
   const chooseKind = kind => setFilters({ ...filters, kinds: [kind] });
-  const describe = exercise =>
-    [
-      exercise.equipment.length ? equipmentName(exercise.equipment[0]) : t('exercisesPage.bodyweight'),
-      exerciseGroups(exercise)[0] ? t(`muscle.${exerciseGroups(exercise)[0]}`) : null,
-    ]
-      .filter(Boolean)
-      .join(' · ');
-
   return (
     <Wrapper role="search">
       <Label htmlFor={`${id}-query`}>{t('exercisesPage.search')}</Label>
@@ -82,7 +75,7 @@ export default function ExerciseSearch({ idle }) {
               <ListRow
                 to={routes.exerciseDetail(exercise.id)}
                 title={name(exercise)}
-                description={describe(exercise)}
+                description={<ExerciseRowMeta exercise={exercise} />}
                 leading={<ExerciseThumb exercise={exercise} />}
               />
             </li>

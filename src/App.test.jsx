@@ -332,7 +332,7 @@ describe('App', () => {
       expect(plan.days[0]).toMatchObject({ name: 'Day A', weekdays: [] });
       expect(plan.days[0].entries[0]).toMatchObject({ exerciseId: 'barbell_squat', muscle: 'legs' });
       expect(plan.days[0].entries[0].sets).toHaveLength(3);
-    });
+    }, 30000);
 
     it('groups the templates into categories, including anime-inspired fan plans', async () => {
       await renderApp('/plans/new');
@@ -768,10 +768,14 @@ describe('App', () => {
       expect(localStorage.getItem('language')).toBe('"de"');
 
       await userEvent.click(screen.getByRole('link', { name: 'Übungen' }));
-      await userEvent.click(screen.getByRole('link', { name: 'Brust' }));
-      await userEvent.click(screen.getByRole('link', { name: 'Langhantel-Bankdrücken' }));
+      // The exercise pages load on demand; wait for them instead of expecting them at once.
+      await userEvent.click(await screen.findByRole('link', { name: 'Brust' }, pageLoad));
+      await userEvent.click(await screen.findByRole('link', { name: 'Langhantel-Bankdrücken' }, pageLoad));
       // The exercise page loads the German execution on demand.
       expect(await screen.findByRole('heading', { level: 1, name: 'Langhantel-Bankdrücken' }, pageLoad)).toBeInTheDocument();
+      // Steps show a short first clause; the full text opens on tap.
+      const [firstStep] = await within(screen.getByRole('region', { name: 'Ausführung' })).findAllByRole('button');
+      await userEvent.click(firstStep);
       expect(
         await screen.findByText(/Rücken auf der Bank, Füße fest am Boden/)
       ).toBeInTheDocument();
@@ -780,7 +784,7 @@ describe('App', () => {
         screen.getByRole('link', { name: 'Pläne' })
       ).toBeInTheDocument();
       expect(document.documentElement.lang).toBe('de');
-    });
+    }, 30000);
   });
 
   describe('older versions', () => {

@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
-import { Link } from 'react-router-dom';
 import styled from 'styled-components';
+import { BiTargetLock } from 'react-icons/bi';
 import { panelSurface } from '../ui/glass';
 import ListRow from '../ui/ListRow';
 import { goalName } from './GoalsCard';
@@ -8,7 +8,7 @@ import useSyncedEntries from './useSyncedEntries';
 import { useIsGuest } from '../../auth/useAccess';
 import { evaluateGoal } from '../../utils/goals';
 import { routes } from '../../routes';
-import { colors, fontSizes, fontWeights, radii, sizes, space } from '../../styles/tokens';
+import { fontSizes, fontWeights, radii, space } from '../../styles/tokens';
 import { useTranslation } from '../../i18n/LanguageContext';
 
 const MAX_GOALS = 2;
@@ -35,7 +35,7 @@ export default function TodayGoals({ plans, workouts, today }) {
   const date = value => new Date(`${value}T12:00:00`).toLocaleDateString(language, { day: 'numeric', month: 'numeric' });
 
   if (shown.length === 0) {
-    return goals.entries.length === 0 ? <Hint to={routes.progress}>{t('today.goals.set')}</Hint> : null;
+    return goals.entries.length === 0 ? <ListRow to={routes.progress} title={t('today.goals.set')} leading={<BiTargetLock />} /> : null;
   }
   return (
     <Card aria-labelledby="today-goals-title">
@@ -73,13 +73,4 @@ const List = styled.ul`
   gap: ${space.sm};
   padding: 0;
   list-style: none;
-`;
-
-const Hint = styled(Link)`
-  display: inline-flex;
-  align-items: center;
-  min-height: ${sizes.touchTarget};
-  color: ${colors.link};
-  font-size: ${fontSizes.body};
-  font-weight: ${fontWeights.medium};
 `;
