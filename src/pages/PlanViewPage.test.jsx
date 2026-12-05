@@ -107,4 +107,16 @@ describe('PlanViewPage', () => {
     expect(screen.getByRole('list', { name: 'Exercises of Monday' })).toHaveTextContent('Bench');
     expect(screen.queryByRole('region', { name: 'Notes from the template' })).not.toBeInTheDocument();
   });
+
+  it('shows days per week and minutes of a plan card as chips with accessible text', () => {
+    renderWithProviders(
+      <UndoProvider>
+        <WorkoutPlanCard plan={templatePlan()} />
+      </UndoProvider>
+    );
+
+    expect(screen.getByText('3 trainings per week')).toBeInTheDocument();
+    expect(screen.getByText(/^about \d+ minutes per training$/)).toBeInTheDocument();
+    expect(screen.getByText(/^\d+ exercises$/)).toBeInTheDocument();
+  });
 });

@@ -1,14 +1,13 @@
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import styled from 'styled-components';
-import { BiPlus, BiPlusCircle } from 'react-icons/bi';
+import { BiGridAlt, BiPlus } from 'react-icons/bi';
 import PageLayout from '../components/layout/PageLayout';
 import WorkoutPlanCard from '../components/workoutPlans/WorkoutPlanCard';
 import PlanFileImport from '../components/workoutPlans/PlanFileImport';
-import PrimaryAction from '../components/ui/PrimaryAction';
-import Message from '../components/ui/Message';
-import PageTitle, { PageSubtitle } from '../components/ui/PageTitle';
-import { colors, fontSizes, fontWeights, radii, shadows, sizes, space } from '../styles/tokens';
-import { BottomActions } from '../components/planEditor/v5Styles';
+import PageTitle from '../components/ui/PageTitle';
+import { colors, fontWeights, fonts, radii, sizes, space } from '../styles/tokens';
+import { glassSurface, pressable, sheen } from '../components/ui/glass';
+import GlassRow from '../components/ui/GlassRow';
 import { useTranslation } from '../i18n/LanguageContext';
 import { routes } from '../routes';
 import { useExerciseLibrary } from '../data/exerciseLibraryLoader';
@@ -63,26 +62,12 @@ export default function WorkoutPlansPage({
     />
   );
 
-  const createButton = (
-    <PrimaryAction onClick={() => navigate(routes.newPlan)}>
-      <BiPlusCircle aria-hidden="true" />
-      {t('plans.create')}
-    </PrimaryAction>
-  );
-
-  // Figma "Pläne": active plan, own plans and templates as cards, the two
-  // actions at the bottom (create, then view the active plan).
-  // Figma V7 "Deine Pläne" (18-110): one row per plan, the large card "+ Your next
-  // plan" and the main button. Plan actions stay in each row's ⋮ menu.
+  // V10: no explanations. A big glass tile "+ New plan" and two glass rows
+  // (template, load from file). The plans are dark panels with a cover.
   return (
     <PageLayout>
       <PageTitle>{t('plans.title')}</PageTitle>
-      <PageSubtitle>{t('plansPage.subtitle')}</PageSubtitle>
-      {isEmpty ? (
-        <Message>
-          <p>{t('plans.empty')}</p>
-        </Message>
-      ) : (
+      {!isEmpty && (
         <>
           <PlanList aria-label={t('plans.active')}>
             {activePlans.map(plan => (
@@ -101,58 +86,56 @@ export default function WorkoutPlansPage({
           )}
         </>
       )}
-      <NextPlan to={routes.newPlan}>
+      <NextPlan type="button" onClick={() => navigate(routes.newPlan)}>
         <BiPlus aria-hidden="true" />
-        <NextTitle>{t('plansPage.nextTitle')}</NextTitle>
-        <Muted>{t('plansPage.nextText')}</Muted>
+        <NextTitle>{t('plansPage.newPlan')}</NextTitle>
       </NextPlan>
-      <BottomActions>
-        {createButton}
+      <Rows>
+        <GlassRow type="button" onClick={() => navigate(routes.newPlan)}>
+          <BiGridAlt aria-hidden="true" />
+          {t('plansPage.template')}
+        </GlassRow>
         <PlanFileImport onImport={onDuplicatePlan} />
-      </BottomActions>
+      </Rows>
     </PageLayout>
   );
 }
 
-
-
-
-
-
-// The large glass card "+ Your next plan" (Figma: 342 × 211, radius 32).
-const NextPlan = styled(Link)`
+// The big glass tile "+ New plan".
+const NextPlan = styled.button`
   display: flex;
   flex-direction: column;
+  justify-content: center;
+  align-items: center;
   gap: ${space.sm};
-  min-height: 12rem;
+  min-height: 10rem;
   padding: ${space.xl};
-  border: 1px solid ${colors.glassBorder};
   border-radius: ${radii.xl};
-  background-color: ${colors.glass};
-  box-shadow: ${shadows.card};
   color: ${colors.text};
-  text-decoration: none;
+  ${glassSurface}
+  ${sheen()}
+  ${pressable}
   svg {
-    color: ${colors.textMuted};
-    font-size: 1.75rem;
-  }
-  &:hover {
-    border-color: ${colors.link};
+    position: relative;
+    z-index: 1;
+    color: ${colors.accent};
+    font-size: 3rem;
   }
 `;
 
 const NextTitle = styled.span`
-  margin-top: auto;
+  position: relative;
+  z-index: 1;
+  font-family: ${fonts.heading};
   font-size: 1.5rem;
-  font-weight: ${fontWeights.bold};
+  font-weight: ${fontWeights.display};
+  text-transform: uppercase;
 `;
 
-const Muted = styled.p`
-  color: ${colors.textMuted};
-  font-size: ${fontSizes.caption};
-  font-variant-numeric: tabular-nums;
+const Rows = styled.div`
+  display: grid;
+  gap: ${space.sm};
 `;
-
 
 const PlanList = styled.ul`
   display: grid;

@@ -8,7 +8,7 @@ import PlanSetupFields from './PlanSetupFields';
 import QuickExercisePicker from './QuickExercisePicker';
 import { ErrorText, Field, FormCard, Input, Label, Select } from './formStyles';
 import Button from '../ui/Button';
-import IconButton from '../ui/IconButton';
+import PlateButton from '../ui/PlateButton';
 import usePlanDraft, { clearPlanDraft } from '../../hooks/usePlanDraft';
 import {
   colors,
@@ -18,7 +18,8 @@ import {
   sizes,
   space,
 } from '../../styles/tokens';
-import { chip, glassSurface } from './v5Styles';
+import { chip } from './v5Styles';
+import { glassSurface as tappableGlass, panelSurface } from '../ui/glass';
 import { useTranslation } from '../../i18n/LanguageContext';
 import {
   addDay,
@@ -169,18 +170,18 @@ export default function PlanEditor({ initialPlan, draftKey, isNew, otherPlans = 
   return (
     <Layout>
       <TopBar>
-        <IconButton aria-label={t('planEditor.back')} title={t('planEditor.back')} onClick={handleBack}>
-          <MdArrowBack />
-        </IconButton>
+        <PlateButton aria-label={t('planEditor.back')} title={t('planEditor.back')} onClick={handleBack}>
+          <MdArrowBack aria-hidden="true" />
+        </PlateButton>
         <TopTitle>{t(isNew ? 'planEditor.createTitle' : 'planEditor.editTitle')}</TopTitle>
-        <IconButton
+        <PlateButton
           aria-label={t('planEditor.undo')}
           title={t('planEditor.undo')}
           disabled={past.length === 0}
           onClick={undo}
         >
-          <MdUndo />
-        </IconButton>
+          <MdUndo aria-hidden="true" />
+        </PlateButton>
         <Button onClick={handleSave}>{t(isNew ? 'planEditor.create' : 'planEditor.save')}</Button>
       </TopBar>
 
@@ -556,7 +557,7 @@ const HeaderCard = styled.section`
   gap: ${space.sm};
   padding: ${space.md};
   border-radius: ${radii.large};
-  ${glassSurface}
+  ${panelSurface}
 `;
 
 const HeaderRow = styled.div`
@@ -621,12 +622,14 @@ const DetailsPanel = styled.div`
   border-top: 1px solid ${colors.surfaceMuted};
 `;
 
+// Day tabs: a glass segmented control that scrolls sideways.
 const DayTabs = styled.div`
   display: flex;
-  gap: ${space.sm};
-  margin: calc(-1 * ${space.sm});
-  padding: ${space.sm};
+  gap: ${space.xs};
+  padding: ${space.xs};
   overflow-x: auto;
+  border-radius: ${radii.pill};
+  ${tappableGlass}
   & > * {
     flex-shrink: 0;
   }

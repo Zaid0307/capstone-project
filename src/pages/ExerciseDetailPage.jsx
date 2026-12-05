@@ -82,7 +82,7 @@ export default function ExerciseDetailPage({ exerciseId: exerciseIdProp }) {
         </PlateButton>
       </TopBar>
       <Title>{name}</Title>
-      <MediaPanel>
+      <Media>
         <ExerciseMedia
           exerciseId={exercise.id}
           name={name}
@@ -92,7 +92,7 @@ export default function ExerciseDetailPage({ exerciseId: exerciseIdProp }) {
             </MediaPlaceholder>
           }
         />
-      </MediaPanel>
+      </Media>
 
       <Chips role="group" aria-label={t('exercisesPage.muscles')}>
         {chipGroups.map(([role, names]) => {
@@ -223,9 +223,17 @@ const Title = styled.h1`
   overflow-wrap: anywhere;
 `;
 
+// Picture area: calm panel surface with a subtle glass edge (no bright border).
+const Media = styled(MediaPanel)`
+  border: 1px solid ${colors.glassEdge};
+  border-radius: ${radii.large};
+  background-color: ${colors.panel};
+`;
+
 const Chips = styled.div`
   display: flex;
-  flex-wrap: wrap;
+  flex-flow: row wrap;
+  align-items: center;
   gap: 6px;
 `;
 
@@ -241,6 +249,8 @@ const Dot = styled.span`
 
 const MuscleChip = styled.button`
   display: inline-flex;
+  flex: 0 0 auto;
+  width: auto;
   align-items: center;
   gap: 6px;
   min-height: 36px;

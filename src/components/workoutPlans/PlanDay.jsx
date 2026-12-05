@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import styled from 'styled-components';
 import ItemHeader from '../ui/ItemHeader';
-import ToggleButton from '../ui/ToggleButton';
+import PlateButton from '../ui/PlateButton';
+import { BiHide, BiShow } from 'react-icons/bi';
+import { panelSurface } from '../ui/glass';
 import { colors, fontSizes, fontWeights, radii, space } from '../../styles/tokens';
 import { cardHeading } from '../planEditor/v5Styles';
 import { useTranslation } from '../../i18n/LanguageContext';
@@ -45,11 +47,13 @@ export default function PlanDay({ day, schedule, defaultExpanded = false }) {
           </>
         }
         actions={
-          <ToggleButton
-            name={title}
-            isExpanded={isExpanded}
-            onToggle={() => setIsExpanded(!isExpanded)}
-          />
+          <PlateButton
+            aria-label={t(isExpanded ? 'common.hide' : 'common.show', { name: title })}
+            aria-expanded={isExpanded}
+            onClick={() => setIsExpanded(!isExpanded)}
+          >
+            {isExpanded ? <BiHide aria-hidden="true" /> : <BiShow aria-hidden="true" />}
+          </PlateButton>
         }
       />
       {isExpanded && (
@@ -103,9 +107,8 @@ const Card = styled.li`
   flex-direction: column;
   gap: ${space.md};
   padding: ${space.md} ${space.lg};
-  border: 1px solid ${colors.line};
-  border-radius: 22px;
-  background-color: ${colors.glass};
+  border-radius: ${radii.large};
+  ${panelSurface}
 `;
 
 const Title = styled.h3`
@@ -130,8 +133,9 @@ const EntryList = styled.ol`
 const Entry = styled.li`
   padding: ${space.sm} ${space.md};
   border-left: ${props => (props.$superset ? `4px solid ${colors.primary}` : 'none')};
+  border: 1px solid ${colors.line};
   border-radius: ${radii.small};
-  background-color: ${colors.glass};
+  background-color: ${colors.surfaceMuted};
 `;
 
 const SupersetTag = styled.span`

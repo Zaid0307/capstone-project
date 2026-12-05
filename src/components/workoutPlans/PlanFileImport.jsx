@@ -2,7 +2,7 @@ import { useId, useRef, useState } from 'react';
 import styled from 'styled-components';
 import { MdUploadFile } from 'react-icons/md';
 import { parsePlanFile } from './planFile';
-import Button from '../ui/Button';
+import GlassRow from '../ui/GlassRow';
 import { colors, fontSizes, space } from '../../styles/tokens';
 import { useTranslation } from '../../i18n/LanguageContext';
 
@@ -38,10 +38,10 @@ export default function PlanFileImport({ onImport }) {
         onChange={handleFile}
         aria-label={t('planFile.import')}
       />
-      <Button $variant="secondary" onClick={() => input.current?.click()}>
+      <GlassRow onClick={() => input.current?.click()}>
         <MdUploadFile aria-hidden="true" />
         {t('planFile.import')}
-      </Button>
+      </GlassRow>
       <Status role={message.isError ? 'alert' : 'status'} $isError={message.isError}>
         {message.text}
       </Status>

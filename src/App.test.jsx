@@ -92,11 +92,9 @@ describe('App', () => {
   });
 
   describe('workout plans page', () => {
-    it('shows a hint when there are no plans', async () => {
+    it('offers a new plan when there are no plans', async () => {
       await renderApp('/plans');
-      expect(
-        screen.getByText(/you have no workout plans yet/i)
-      ).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'New plan' })).toBeInTheDocument();
     });
 
     it('shows a plan with its days and exercises', async () => {
@@ -159,8 +157,9 @@ describe('App', () => {
 
       const cards = within(screen.getByRole('list', { name: 'Active plans' })).getAllByRole('article');
       expect(cards.map(card => within(card).getByRole('heading', { level: 2 }).textContent)).toEqual(['Legacy', 'Push']);
-      expect(cards[0]).toHaveTextContent('Tue Fri · 2 days');
-      expect(cards[0]).toHaveTextContent('1 exercise · last: today');
+      expect(cards[0]).toHaveTextContent('Tue Fri · last: today');
+      expect(cards[0]).toHaveTextContent('2 trainings per week');
+      expect(cards[0]).toHaveTextContent('1 exercises');
       expect(cards[1]).toHaveTextContent('never trained');
     });
 
@@ -304,9 +303,7 @@ describe('App', () => {
       await userEvent.click(
         screen.getByRole('link', { name: /back to my workout plans/i })
       );
-      expect(
-        screen.getByText(/you have no workout plans yet/i)
-      ).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'New plan' })).toBeInTheDocument();
     });
   });
 
@@ -392,14 +389,14 @@ describe('App', () => {
       await userEvent.click(screen.getByRole('button', { name: 'Back to plans' }));
       await userEvent.click(screen.getByRole('button', { name: 'Keep draft' }));
       // Pages load on demand, so wait for the plan list.
-      await userEvent.click(await screen.findByRole('button', { name: 'New workout plan' }));
+      await userEvent.click(await screen.findByRole('button', { name: 'New plan' }));
 
       expect(await screen.findByText('Your unsaved changes have been restored.')).toBeInTheDocument();
       expect(screen.getByLabelText('Name of the plan')).toHaveValue('Unfinished');
 
       await userEvent.click(screen.getByRole('button', { name: 'Back to plans' }));
       await userEvent.click(screen.getByRole('button', { name: 'Discard and leave' }));
-      await userEvent.click(await screen.findByRole('button', { name: 'New workout plan' }));
+      await userEvent.click(await screen.findByRole('button', { name: 'New plan' }));
       expect(await screen.findByRole('button', { name: 'Empty plan' })).toBeInTheDocument();
       // Many steps across lazily loaded pages: allow more time than the default.
     }, 40000);
@@ -799,7 +796,7 @@ describe('App', () => {
 
     it.each([
       ['/home', 'link', 'Chest'],
-      ['/Workoutplans', 'button', /new workout plan/i],
+      ['/Workoutplans', 'button', /^new plan$/i],
       ['/Create_Plan', 'button', /empty plan/i],
     ])('redirects %s to the new page', async (path, role, name) => {
       await renderApp(path);

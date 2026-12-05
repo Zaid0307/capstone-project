@@ -12,7 +12,8 @@ import Message from '../components/ui/Message';
 import PageTitle from '../components/ui/PageTitle';
 import { tCount } from '../components/analysis/format';
 import { colors, fontSizes, radii, sizes, space } from '../styles/tokens';
-import { BottomActions, cardHeading, glassSurface } from '../components/planEditor/v5Styles';
+import { BottomActions, cardHeading } from '../components/planEditor/v5Styles';
+import { glassSurface, panelSurface, pressable } from '../components/ui/glass';
 import { useTranslation } from '../i18n/LanguageContext';
 import { isPlanActive, migratePlan, orderedDays } from '../utils/workoutPlan';
 import { routes } from '../routes';
@@ -123,7 +124,13 @@ const BackLink = styled(Link)`
   align-items: center;
   gap: ${space.sm};
   min-height: ${sizes.touchTarget};
+  padding: 0 ${space.lg} 0 ${space.md};
+  border-radius: ${radii.pill};
   color: ${colors.text};
+  font-weight: 600;
+  text-decoration: none;
+  ${glassSurface}
+  ${pressable}
 `;
 
 const Summary = styled.p`
@@ -152,7 +159,7 @@ const GlassSection = styled.section`
   min-width: 0;
   padding: ${space.lg};
   border-radius: ${radii.large};
-  ${glassSurface}
+  ${panelSurface}
 `;
 
 const SectionTitle = styled.h2`

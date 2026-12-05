@@ -17,18 +17,22 @@ import { scheduleText } from './planSummary';
 import SharePlanPanel from './SharePlanPanel';
 import { planFileData, planFileName } from './planFile';
 import { downloadJson } from '../../storage/accountExport';
-import IconButton from '../ui/IconButton';
+import PlateButton from '../ui/PlateButton';
+import { BiCalendar, BiHide, BiShow, BiDumbbell, BiPlay, BiTimeFive } from 'react-icons/bi';
+import { estimateDayMinutes } from '../../utils/workoutLog';
+import { dayWeekdays } from '../../utils/workoutPlan';
+import { glassSurface as glassBlock, panelSurface, pressable, primaryGlassSurface, sheen } from '../ui/glass';
 import { useUndo } from '../ui/UndoProvider';
-import ToggleButton from '../ui/ToggleButton';
 import {
   colors,
   fontSizes,
   fontWeights,
+  fonts,
   radii,
   sizes,
   space,
 } from '../../styles/tokens';
-import { cardHeading, floatingSurface, glassSurface } from '../planEditor/v5Styles';
+import { floatingSurface } from '../planEditor/v5Styles';
 import { useTranslation } from '../../i18n/LanguageContext';
 import { copyPlan, setArchived } from '../../utils/planEditing';
 import { isPlanActive, migratePlan, orderedDays } from '../../utils/workoutPlan';
@@ -36,7 +40,6 @@ import { toDateKey } from '../../utils/workoutLog';
 import { routes } from '../../routes';
 import { useIsGuest } from '../../auth/useAccess';
 import { useAuth } from '../../auth/AuthContext';
-import { tCount } from '../analysis/format';
 
 function daysBetween(from, to) {
   const [a, b] = [from, to].map(key => {
@@ -133,21 +136,38 @@ export default function WorkoutPlanCard({
 
   const archiveLabel = t(isActive ? 'plans.archivePlan' : 'plans.unarchivePlan', { name });
 
+  const trainingDays = plan.days.filter(day => day.entries.length > 0);
+  const minuteList = trainingDays.map(estimateDayMinutes).filter(Boolean);
+  const minutes = minuteList.length ? Math.round(minuteList.reduce((a, b) => a + b, 0) / minuteList.length / 5) * 5 || 5 : null;
+  const perWeek =
+    plan.schedule.type === 'rotation'
+      ? plan.schedule.daysPerWeek ?? Math.max(1, Math.min(7, plan.days.length))
+      : new Set(plan.days.flatMap(dayWeekdays)).size || plan.days.length;
+  const facts = [
+    { Icon: BiCalendar, text: t('plans.fact.perWeekShort', { n: perWeek }), label: t('plans.fact.perWeek', { n: perWeek }) },
+    minutes ? { Icon: BiTimeFive, text: `${minutes}′`, label: t('plans.fact.minutes', { n: minutes }) } : null,
+    { Icon: BiDumbbell, text: exerciseCount, label: t('plans.fact.exercises', { n: exerciseCount }) },
+  ].filter(Boolean);
+  const lastText = lastTrainedText(lastTrained, toDateKey(), t, language);
+
   return (
     <Card>
+      <Cover>
+        <Title>
+          <TitleLink to={routes.planView(plan.id)}>{name}</TitleLink>
+        </Title>
+        <FactList>
+          {facts.map(({ Icon, text, label }) => (
+            <Fact key={label}>
+              <VisuallyHidden>{label}</VisuallyHidden>
+              <Icon aria-hidden="true" />
+              <span aria-hidden="true">{text}</span>
+            </Fact>
+          ))}
+        </FactList>
+        <Summary>{[schedule, lastText].filter(Boolean).join(' · ')}</Summary>
+      </Cover>
       <Head>
-        <TitleBlock>
-          <Title>
-            <TitleLink to={routes.planView(plan.id)}>{name}</TitleLink>
-          </Title>
-          <Summary>
-            {[schedule, tCount(t, 'plans.summary.days', plan.days.length)].filter(Boolean).join(' · ')}
-          </Summary>
-          <Summary>
-            {tCount(t, 'plans.summary.exercises', exerciseCount)} ·{' '}
-            {lastTrainedText(lastTrained, toDateKey(), t, language)}
-          </Summary>
-        </TitleBlock>
         <Actions>
           {isActive && !isGuest && (
             <TrainButton
@@ -155,10 +175,11 @@ export default function WorkoutPlanCard({
               aria-label={t('plans.train', { name })}
               onClick={() => navigate(routes.diaryForPlan(plan.id))}
             >
-              {t('plans.trainShort')}
+              <BiPlay aria-hidden="true" />
+              {t('plans.startShort')}
             </TrainButton>
           )}
-          <IconButton
+          <PlateButton
             ref={menuButtonRef}
             aria-label={t('plans.more', { name })}
             title={t('plans.more', { name })}
@@ -166,9 +187,15 @@ export default function WorkoutPlanCard({
             aria-controls={`${id}-menu`}
             onClick={() => setIsMenuOpen(open => !open)}
           >
-            <MdMoreVert />
-          </IconButton>
-          <ToggleButton name={name} isExpanded={isExpanded} onToggle={() => setIsExpanded(!isExpanded)} />
+            <MdMoreVert aria-hidden="true" />
+          </PlateButton>
+          <PlateButton
+            aria-label={t(isExpanded ? 'common.hide' : 'common.show', { name })}
+            aria-expanded={isExpanded}
+            onClick={() => setIsExpanded(!isExpanded)}
+          >
+            {isExpanded ? <BiHide aria-hidden="true" /> : <BiShow aria-hidden="true" />}
+          </PlateButton>
         </Actions>
         {isMenuOpen && (
           <Menu id={`${id}-menu`} ref={menuRef}>
@@ -249,31 +276,37 @@ export default function WorkoutPlanCard({
   );
 }
 
-// A plan as a V7 list row (radius 22, glass, line edge); opening it shows the days.
+// A plan is a dark panel (V10): cover with name and fact chips, then actions.
 const Card = styled.article`
   display: flex;
   flex-direction: column;
   gap: ${space.md};
-  padding: ${space.md} ${space.lg};
-  border-radius: 22px;
-  ${glassSurface}
-  border-color: ${colors.line};
+  padding: ${space.md};
+  border-radius: ${radii.large};
+  ${panelSurface}
+`;
+
+const Cover = styled.div`
+  display: grid;
+  gap: ${space.sm};
+  padding: ${space.md};
+  border-radius: ${radii.small};
+  background: linear-gradient(135deg, ${colors.glassEdge}, transparent 70%);
 `;
 
 const Head = styled.div`
   position: relative;
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: ${space.sm};
 `;
 
-const TitleBlock = styled.div`
-  flex: 1 1 auto;
-  min-width: 0;
-`;
-
 const Title = styled.h2`
-  ${cardHeading}
+  font-family: ${fonts.heading};
+  font-size: 1.75rem;
+  font-weight: ${fontWeights.display};
+  line-height: 1.05;
+  text-transform: uppercase;
 `;
 
 // Long names: at most two lines. The link fills the touch height of the row.
@@ -283,13 +316,12 @@ const TitleLink = styled(Link)`
   overflow: hidden;
   color: inherit;
   overflow-wrap: anywhere;
-  text-decoration: underline;
-  text-decoration-color: ${colors.border};
-  text-underline-offset: 0.2em;
+  text-decoration: none;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
-  &:hover {
-    text-decoration-color: currentColor;
+  &:focus-visible {
+    outline: 3px solid ${colors.focus};
+    outline-offset: 3px;
   }
 `;
 
@@ -299,25 +331,57 @@ const Summary = styled.p`
   font-variant-numeric: tabular-nums;
 `;
 
+const FactList = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  gap: ${space.sm};
+`;
+
+const Fact = styled.span`
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 38px;
+  padding: 0 12px;
+  border-radius: 14px;
+  color: ${colors.text};
+  font-size: 0.9375rem;
+  font-weight: ${fontWeights.bold};
+  ${glassBlock}
+  svg {
+    width: 17px;
+    height: 17px;
+    color: ${colors.accent};
+  }
+`;
+
 const Actions = styled.div`
   display: flex;
-  flex-shrink: 0;
+  flex: 1;
   align-items: center;
-  gap: ${space.xs};
+  gap: ${space.sm};
+  min-width: 0;
 `;
 
 const TrainButton = styled.button`
   display: flex;
+  flex: 1;
   justify-content: center;
   align-items: center;
-  min-height: ${sizes.touchTarget};
+  gap: ${space.xs};
+  min-height: 52px;
   padding: 0 ${space.md};
-  border: none;
   border-radius: ${radii.pill};
-  background-color: ${colors.primary};
-  box-shadow: 0 6px 20px ${colors.accentGlow};
-  color: ${colors.onPrimary};
   font-weight: ${fontWeights.bold};
+  ${primaryGlassSurface}
+  ${sheen(true)}
+  ${pressable}
+  svg {
+    position: relative;
+    z-index: 1;
+    font-size: 1.5rem;
+  }
 `;
 
 const Menu = styled.ul`
