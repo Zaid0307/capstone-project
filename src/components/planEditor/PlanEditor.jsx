@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import styled from 'styled-components';
 import { BiPlus } from 'react-icons/bi';
-import { MdArrowBack, MdTune, MdUndo } from 'react-icons/md';
+import { MdArrowBack, MdCheck, MdTune, MdUndo } from 'react-icons/md';
 import DayEditor from './DayEditor';
 import PlanAnalysis from './PlanAnalysis';
 import PlanSetupFields from './PlanSetupFields';
@@ -9,11 +9,13 @@ import QuickExercisePicker from './QuickExercisePicker';
 import { ErrorText, Field, FormCard, Input, Label, Select } from './formStyles';
 import Button from '../ui/Button';
 import PlateButton from '../ui/PlateButton';
+import ScreenReaderOnly from '../ui/ScreenReaderOnly';
 import usePlanDraft, { clearPlanDraft } from '../../hooks/usePlanDraft';
 import {
   colors,
   fontSizes,
   fontWeights,
+  fonts,
   radii,
   sizes,
   space,
@@ -173,7 +175,7 @@ export default function PlanEditor({ initialPlan, draftKey, isNew, otherPlans = 
         <PlateButton aria-label={t('planEditor.back')} title={t('planEditor.back')} onClick={handleBack}>
           <MdArrowBack aria-hidden="true" />
         </PlateButton>
-        <TopTitle>{t(isNew ? 'planEditor.createTitle' : 'planEditor.editTitle')}</TopTitle>
+        <ScreenReaderOnly as="h1">{t(isNew ? 'planEditor.createTitle' : 'planEditor.editTitle')}</ScreenReaderOnly>
         <PlateButton
           aria-label={t('planEditor.undo')}
           title={t('planEditor.undo')}
@@ -182,7 +184,13 @@ export default function PlanEditor({ initialPlan, draftKey, isNew, otherPlans = 
         >
           <MdUndo aria-hidden="true" />
         </PlateButton>
-        <Button onClick={handleSave}>{t(isNew ? 'planEditor.create' : 'planEditor.save')}</Button>
+        <SaveButton
+          aria-label={t(isNew ? 'planEditor.create' : 'planEditor.save')}
+          onClick={handleSave}
+        >
+          <MdCheck aria-hidden="true" />
+          {t('planEditor.saveShort')}
+        </SaveButton>
       </TopBar>
 
       {isLeaving && (
@@ -219,40 +227,36 @@ export default function PlanEditor({ initialPlan, draftKey, isNew, otherPlans = 
 
         <HeaderCard aria-label={t('planEditor.details')}>
           <HeaderRow>
-            <NameField>
-              <SmallLabel htmlFor="planName">{t('planEditor.name')}</SmallLabel>
-              <Input
-                id="planName"
-                type="text"
-                maxLength={100}
-                required
-                aria-invalid={nameMissing || undefined}
-                aria-describedby={nameMissing ? 'planNameError' : undefined}
-                value={plan.nameOfWorkout}
-                onChange={event => edit(current => updatePlanDetails(current, { nameOfWorkout: event.target.value }))}
-              />
-            </NameField>
-            <DetailsToggle
-              type="button"
+            <NameInput
+              id="planName"
+              type="text"
+              maxLength={100}
+              required
+              aria-label={t('planEditor.name')}
+              placeholder={t('planEditor.name')}
+              aria-invalid={nameMissing || undefined}
+              aria-describedby={nameMissing ? 'planNameError' : undefined}
+              value={plan.nameOfWorkout}
+              onChange={event => edit(current => updatePlanDetails(current, { nameOfWorkout: event.target.value }))}
+            />
+            <PlateButton
+              aria-label={`${t('planEditor.detailsToggle')}: ${scheduleSummary}`}
+              title={t('planEditor.detailsToggle')}
               aria-expanded={showDetails}
               aria-controls="planDetails"
-              title={t('planEditor.detailsToggle')}
               onClick={() => setShowDetails(open => !open)}
             >
               <MdTune aria-hidden="true" />
-              <ToggleText>
-                <VisuallyHidden>{t('planEditor.detailsToggle')}: </VisuallyHidden>
-                {scheduleSummary}
-              </ToggleText>
-            </DetailsToggle>
+            </PlateButton>
           </HeaderRow>
           {nameMissing && <ErrorText id="planNameError">{t('planEditor.problem.name')}</ErrorText>}
           {showDetails && (
             <DetailsPanel id="planDetails">
               <Field>
-                <Label htmlFor="planDescription">{t('planEditor.description')}</Label>
+                <Label htmlFor="planDescription">{t('planEditor.descriptionShort')}</Label>
                 <Input
                   id="planDescription"
+                  aria-label={t('planEditor.description')}
                   type="text"
                   maxLength={300}
                   value={plan.description}
@@ -275,7 +279,7 @@ export default function PlanEditor({ initialPlan, draftKey, isNew, otherPlans = 
                     </Segment>
                   ))}
                 </Segments>
-                <Muted id="scheduleHint">{t(`planEditor.schedule.${plan.schedule.type}Hint`)}</Muted>
+                <ScreenReaderOnly id="scheduleHint">{t(`planEditor.schedule.${plan.schedule.type}Hint`)}</ScreenReaderOnly>
               </Fieldset>
               <PlanSetupFields plan={plan} edit={edit} />
               <Dates>
@@ -414,13 +418,37 @@ const TopBar = styled.div`
   }
 `;
 
-const TopTitle = styled.h1`
-  flex: 1 1 0;
+const SaveButton = styled(Button)`
+  min-height: ${sizes.touchTarget};
+  margin-left: auto;
+  padding: 0 ${space.lg};
+  svg {
+    position: relative;
+    z-index: 1;
+    font-size: 1.25rem;
+  }
+`;
+
+// The plan's name is the big heading of the panel.
+const NameInput = styled(Input)`
+  flex: 1 1 auto;
   min-width: 0;
-  overflow: hidden;
-  font-size: ${fontSizes.lead};
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  min-height: ${sizes.touchTarget};
+  padding: 0 ${space.xs};
+  border: 0;
+  border-bottom: 2px solid ${colors.line};
+  border-radius: 0;
+  background: transparent;
+  font-family: ${fonts.heading};
+  font-size: ${fontSizes.section};
+  font-weight: ${fontWeights.bold};
+  &:focus-visible {
+    border-bottom-color: ${colors.primary};
+  }
+  &[aria-invalid='true'] {
+    border: 0;
+    border-bottom: 2px solid ${colors.error};
+  }
 `;
 
 const LeavePanel = styled.div`
@@ -562,56 +590,8 @@ const HeaderCard = styled.section`
 
 const HeaderRow = styled.div`
   display: flex;
-  align-items: end;
-  gap: ${space.sm};
-`;
-
-const NameField = styled(Field)`
-  flex: 1 1 auto;
-  min-width: 0;
-`;
-
-const SmallLabel = styled(Label)`
-  font-size: ${fontSizes.caption};
-`;
-
-const DetailsToggle = styled.button`
-  display: inline-flex;
-  flex: 0 1 auto;
   align-items: center;
-  gap: ${space.xs};
-  min-width: ${sizes.touchTarget};
-  max-width: 45%;
-  min-height: ${sizes.touchTarget};
-  padding: 0 ${space.sm};
-  border: 1px solid ${colors.glassBorder};
-  border-radius: ${radii.small};
-  background-color: ${colors.glass};
-  color: ${colors.text};
-  font-size: ${fontSizes.caption};
-  svg {
-    flex-shrink: 0;
-    font-size: 1.25rem;
-  }
-  &[aria-expanded='true'] {
-    border-color: ${colors.primary};
-    background-color: ${colors.highlight};
-  }
-`;
-
-const ToggleText = styled.span`
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-`;
-
-const VisuallyHidden = styled.span`
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
+  gap: ${space.sm};
 `;
 
 const DetailsPanel = styled.div`

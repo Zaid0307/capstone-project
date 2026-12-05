@@ -1,4 +1,7 @@
+import { useId, useState } from 'react';
 import styled from 'styled-components';
+import { MdExpandLess, MdExpandMore, MdOutlineShield } from 'react-icons/md';
+import GlassRow from '../ui/GlassRow';
 import { colors, fontSizes, radii, space } from '../../styles/tokens';
 import { useTranslation } from '../../i18n/LanguageContext';
 
@@ -10,12 +13,27 @@ export function SafetyHint({ hints }) {
   if (!hints?.safety && !hints?.medicalClearance) {
     return null;
   }
+  return <SafetyRow hints={hints} t={t} />;
+}
+
+// One compact glass row (shield + one word); the full text opens on tap.
+function SafetyRow({ hints, t }) {
+  const [open, setOpen] = useState(false);
+  const id = useId();
   return (
-    <Safety>
-      <Heading>{t('plans.hints.safety')}</Heading>
-      {hints.safety && <p>{hints.safety}</p>}
-      {hints.medicalClearance && <p>{t('plans.hints.medicalClearance')}</p>}
-    </Safety>
+    <SafetyBox>
+      <GlassRow aria-expanded={open} aria-controls={id} onClick={() => setOpen(value => !value)}>
+        <MdOutlineShield aria-hidden="true" />
+        <Word>{t('plans.hints.safety')}</Word>
+        {open ? <MdExpandLess aria-hidden="true" /> : <MdExpandMore aria-hidden="true" />}
+      </GlassRow>
+      {open && (
+        <Safety id={id}>
+          {hints.safety && <p>{hints.safety}</p>}
+          {hints.medicalClearance && <p>{t('plans.hints.medicalClearance')}</p>}
+        </Safety>
+      )}
+    </SafetyBox>
   );
 }
 
@@ -51,6 +69,16 @@ const Section = styled.section`
   display: flex;
   flex-direction: column;
   gap: ${space.xs};
+`;
+
+const SafetyBox = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: ${space.xs};
+`;
+
+const Word = styled.span`
+  flex: 1 1 auto;
 `;
 
 const Safety = styled(Section)`

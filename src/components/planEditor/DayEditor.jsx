@@ -128,11 +128,10 @@ export default function DayEditor({ plan, day, problems, edit, onSelectDay }) {
 
       <Fields>
         <Field>
-          <Label htmlFor={`${id}-name`}>
-            {t(isRotation ? 'planEditor.day.name' : 'planEditor.day.nameOptional')}
-          </Label>
+          <Label htmlFor={`${id}-name`}>{t('planEditor.day.nameShort')}</Label>
           <Input
             id={`${id}-name`}
+            aria-label={t(isRotation ? 'planEditor.day.name' : 'planEditor.day.nameOptional')}
             type="text"
             maxLength={60}
             placeholder={t('planEditor.day.namePlaceholder')}
@@ -182,15 +181,16 @@ export default function DayEditor({ plan, day, problems, edit, onSelectDay }) {
           {has('noWeekday') ? (
             <ErrorText id={`${id}-weekdayError`}>{t('planEditor.problem.noWeekday')}</ErrorText>
           ) : (
-            <Hint id={`${id}-weekdaysHint`}>{t('planEditor.day.weekdaysHint')}</Hint>
+            <ScreenReaderOnly id={`${id}-weekdaysHint`}>{t('planEditor.day.weekdaysHint')}</ScreenReaderOnly>
           )}
         </Field>
       )}
 
       <Field>
-        <Label htmlFor={`${id}-note`}>{t('planEditor.day.note')}</Label>
+        <Label htmlFor={`${id}-note`}>{t('planEditor.day.noteShort')}</Label>
         <Input
           id={`${id}-note`}
+          aria-label={t('planEditor.day.note')}
           type="text"
           maxLength={300}
           value={day.note ?? ''}

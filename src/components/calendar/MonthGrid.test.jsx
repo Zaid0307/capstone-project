@@ -39,4 +39,31 @@ describe('MonthGrid', () => {
     await userEvent.keyboard('{Enter}');
     expect(onSelect).toHaveBeenLastCalledWith('2026-03-31');
   });
+
+  it('exposes the state of a day in its name and marks it with a glyph', () => {
+    const weeks = calendarMonth([], [], '2026-03', '2026-03-15');
+    const states = { '2026-03-02': 'onPlan', '2026-03-03': 'planned', '2026-03-04': 'missed' };
+    const marked = weeks.map(week => ({
+      ...week,
+      days: week.days.map(day => (states[day.date] ? { ...day, status: states[day.date] } : day)),
+    }));
+    const names = { onPlan: 'trained', planned: 'planned', missed: 'missed' };
+    renderWithProviders(
+      <>
+        <h2 id="title">March 2026</h2>
+        <MonthGrid
+          weeks={marked}
+          focusDate="2026-03-02"
+          selectedDate={null}
+          onSelect={vi.fn()}
+          labelOf={day => `${day.date}, ${names[day.status] ?? 'rest'}`}
+          titleId="title"
+        />
+      </>
+    );
+    for (const [date, status] of Object.entries(states)) {
+      const cell = screen.getByRole('button', { name: `${date}, ${names[status]}` });
+      expect(cell.querySelector(`svg[data-status="${status}"]`)).toBeInTheDocument();
+    }
+  });
 });

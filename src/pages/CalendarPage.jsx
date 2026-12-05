@@ -9,7 +9,10 @@ import Message from '../components/ui/Message';
 import PrimaryAction from '../components/ui/PrimaryAction';
 import PageTitle, { PageSubtitle } from '../components/ui/PageTitle';
 import { useTranslation } from '../i18n/LanguageContext';
-import { colors, fontWeights, radii, sizes, space } from '../styles/tokens';
+import { colors, fonts, fontWeights, radii, sizes, space } from '../styles/tokens';
+import PlateButton from '../components/ui/PlateButton';
+import ScreenReaderOnly from '../components/ui/ScreenReaderOnly';
+import { glassSurface, panelSurface, pressable, primaryGlassSurface } from '../components/ui/glass';
 import {
   addDays,
   calendarMonth,
@@ -31,7 +34,7 @@ import { migratePlan } from '../utils/workoutPlan';
 import memoizeLast from '../utils/memoizeLast';
 import { tCount, useFormat, workoutTitle } from '../components/analysis/format';
 import PlanChips, { planChoices } from '../components/analysis/PlanChips';
-import { Card, CardTitle, Muted } from '../components/analysis/styles';
+import { Card as BaseCard, CardTitle as BaseCardTitle, Muted } from '../components/analysis/styles';
 import MonthGrid from '../components/calendar/MonthGrid';
 import DayDetails, { sessionTitle } from '../components/calendar/DayDetails';
 import MonthList from '../components/calendar/MonthList';
@@ -182,17 +185,15 @@ export default function CalendarPage({ plans = [], workouts = [], today: todayPr
 
   const monthHeader = (
     <MonthHeader>
-      <Button $variant="secondary" aria-label={t('calendar.previousMonth', { month: format.month(previous) })} onClick={() => update({ month: previous, day: null })}>
+      <PlateButton aria-label={t('calendar.previousMonth', { month: format.month(previous) })} onClick={() => update({ month: previous, day: null })}>
         <MdChevronLeft aria-hidden="true" />
-        <span aria-hidden="true">{format.monthShort(previous)}</span>
-      </Button>
+      </PlateButton>
       <CardTitle id="calendarMonthTitle" aria-live="polite">
         {format.month(month)}
       </CardTitle>
-      <Button $variant="secondary" aria-label={t('calendar.nextMonth', { month: format.month(next) })} onClick={() => update({ month: next, day: null })}>
-        <span aria-hidden="true">{format.monthShort(next)}</span>
+      <PlateButton aria-label={t('calendar.nextMonth', { month: format.month(next) })} onClick={() => update({ month: next, day: null })}>
         <MdChevronRight aria-hidden="true" />
-      </Button>
+      </PlateButton>
     </MonthHeader>
   );
 
@@ -244,7 +245,7 @@ export default function CalendarPage({ plans = [], workouts = [], today: todayPr
               labelOf={labelOf}
               titleId="calendarMonthTitle"
             />
-            <Muted>{t('calendar.keyboardHint')}</Muted>
+            <ScreenReaderOnly>{t('calendar.keyboardHint')}</ScreenReaderOnly>
             <CalendarLegend />
           </Card>
           {details}
@@ -260,9 +261,9 @@ export default function CalendarPage({ plans = [], workouts = [], today: todayPr
         <>
           <Card aria-labelledby="calendarWeekTitle">
             <MonthHeader>
-              <Button $variant="secondary" aria-label={t('calendar.previousWeek')} onClick={() => moveWeek(-1)}>
+              <PlateButton aria-label={t('calendar.previousWeek')} onClick={() => moveWeek(-1)}>
                 <MdChevronLeft aria-hidden="true" />
-              </Button>
+              </PlateButton>
               <CardTitle id="calendarWeekTitle" aria-live="polite">
                 {t('calendar.weekTitle', {
                   number: Number.parseInt(weekKeyOf(shownWeek.days[0].date).slice(6), 10),
@@ -270,9 +271,9 @@ export default function CalendarPage({ plans = [], workouts = [], today: todayPr
                   to: format.dateShort(shownWeek.days[6].date),
                 })}
               </CardTitle>
-              <Button $variant="secondary" aria-label={t('calendar.nextWeek')} onClick={() => moveWeek(1)}>
+              <PlateButton aria-label={t('calendar.nextWeek')} onClick={() => moveWeek(1)}>
                 <MdChevronRight aria-hidden="true" />
-              </Button>
+              </PlateButton>
             </MonthHeader>
             {!shownWeek.days.some(day => day.isToday) && (
               <div>
@@ -317,21 +318,35 @@ const ViewSwitch = styled.div`
   grid-template-columns: repeat(3, 1fr);
   gap: ${space.xs};
   padding: ${space.xs};
-  border-radius: ${radii.large};
-  background-color: ${colors.surfaceMuted};
+  border-radius: ${radii.pill};
+  ${glassSurface}
   button {
     min-height: ${sizes.touchTarget};
-    border: 1px solid transparent;
-    border-radius: ${radii.small};
-    background-color: transparent;
+    border: 0;
+    border-radius: ${radii.pill};
+    background: transparent;
     color: ${colors.text};
     font-weight: ${fontWeights.medium};
+    ${pressable}
   }
   button[aria-pressed='true'] {
-    border-color: ${colors.primary};
-    background-color: ${colors.surface};
+    ${primaryGlassSurface}
     font-weight: ${fontWeights.bold};
   }
+`;
+
+// Calendar content sits on a calm dark panel (V10).
+const Card = styled(BaseCard)`
+  ${panelSurface}
+`;
+
+// Month or week name: big, in the display font.
+const CardTitle = styled(BaseCardTitle)`
+  font-family: ${fonts.heading};
+  font-size: 2rem;
+  font-weight: ${fontWeights.display};
+  line-height: 1;
+  text-transform: uppercase;
 `;
 
 const MonthHeader = styled.div`
@@ -345,13 +360,8 @@ const MonthHeader = styled.div`
     min-width: 0;
     text-align: center;
   }
-  button {
-    flex-shrink: 0;
-    min-width: ${sizes.touchTarget};
-    padding: ${space.sm};
-  }
 `;
 
-const ListTitle = styled(CardTitle)`
+const ListTitle = styled(BaseCardTitle)`
   margin-bottom: ${space.md};
 `;

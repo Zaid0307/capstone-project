@@ -1,24 +1,45 @@
 import styled from 'styled-components';
-import { MdCancel, MdChangeCircle, MdCheckCircle, MdCircle, MdRadioButtonUnchecked } from 'react-icons/md';
 import { useTranslation } from '../../i18n/LanguageContext';
 import { colors, fontSizes, space } from '../../styles/tokens';
 import { DAY_STATUSES } from '../../utils/analysis';
+import { DUMBBELL } from '../progress/dumbbell';
 
-// Day status symbols (spec 4.6). Every symbol has a text: in the legend, in the
-// cell's name and in the day details, so status never depends on color.
-const ICONS = {
-  onPlan: MdCheckCircle,
-  deviated: MdChangeCircle,
-  other: MdCircle,
-  missed: MdCancel,
-  planned: MdRadioButtonUnchecked,
-  rest: null,
-};
+// Day status glyphs in the visual language of the week card (V10): trained =
+// filled dumbbell, planned = dashed outline, missed = muted dashed outline with
+// an x, other training (e.g. from Health) = small dot in a second colour. Every
+// symbol has a text: in the legend, in the cell's name and in the day details,
+// so status never depends on colour or shape alone.
+const ICON_STATUSES = ['onPlan', 'deviated', 'other', 'missed', 'planned'];
 
 export default function StatusIcon({ status }) {
-  const Icon = ICONS[status];
-  return Icon ? <Icon aria-hidden="true" /> : null;
+  if (!ICON_STATUSES.includes(status)) return null;
+  return (
+    <Glyph viewBox="0 0 24 24" aria-hidden="true" data-status={status} $status={status}>
+      {(status === 'onPlan' || status === 'deviated') && <path d={DUMBBELL} fill="currentColor" />}
+      {status === 'deviated' && <circle cx="20" cy="4" r="3" fill={colors.text} />}
+      {status === 'other' && <circle cx="12" cy="12" r="5" fill="currentColor" />}
+      {(status === 'planned' || status === 'missed') && (
+        <path d={DUMBBELL} fill="none" stroke="currentColor" strokeWidth="1.4" strokeDasharray="2 2" />
+      )}
+      {status === 'missed' && <path d="m8.5 8.5 7 7m0-7-7 7" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />}
+    </Glyph>
+  );
 }
+
+const GLYPH_COLORS = {
+  onPlan: colors.accent,
+  deviated: colors.accent,
+  other: colors.muscleHighlight,
+  planned: colors.text,
+  missed: colors.textMuted,
+};
+
+const Glyph = styled.svg`
+  flex-shrink: 0;
+  width: 1em;
+  height: 1em;
+  color: ${props => GLYPH_COLORS[props.$status]};
+`;
 
 // Status symbol with its text, e.g. in the day details.
 export function StatusText({ status }) {
@@ -36,7 +57,7 @@ export function CalendarLegend() {
   const { t } = useTranslation();
   return (
     <Legend aria-label={t('calendar.legend')}>
-      {DAY_STATUSES.filter(status => ICONS[status]).map(status => (
+      {DAY_STATUSES.filter(status => ICON_STATUSES.includes(status)).map(status => (
         <li key={status}>
           <StatusText status={status} />
         </li>
@@ -56,8 +77,6 @@ const Labelled = styled.span`
   align-items: center;
   gap: ${space.xs};
   svg {
-    flex-shrink: 0;
-    color: ${colors.link};
     font-size: 1.25rem;
   }
 `;
@@ -77,7 +96,7 @@ const TodayMark = styled.span`
   width: 1.25rem;
   height: 1.25rem;
   border: 2px solid ${colors.text};
-  border-radius: 4px;
+  border-radius: 50%;
   font-size: ${fontSizes.caption};
   line-height: 1;
 `;

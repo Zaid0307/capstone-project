@@ -97,6 +97,18 @@ describe('CalendarPage', () => {
     expect(within(details).queryByRole('link', { name: 'Open workout' })).not.toBeInTheDocument();
   });
 
+  it('names the state of every day cell and marks it with a glyph', () => {
+    renderCalendar();
+    for (const [name, status] of [
+      [/, Missed/, 'missed'],
+      [/, Planned/, 'planned'],
+      [/, (On plan|With deviations)/, /onPlan|deviated/],
+    ]) {
+      const cell = within(grid()).getAllByRole('button', { name })[0];
+      expect(cell.querySelector('svg[data-status]').getAttribute('data-status')).toMatch(status);
+    }
+  });
+
   it('says when the list of a month is empty', () => {
     renderCalendar({ plans: [], workouts: [], route: '/calendar?view=list' });
     expect(screen.getByText('No entries in November 2026.')).toBeInTheDocument();

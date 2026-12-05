@@ -3,7 +3,11 @@ import { Link } from 'react-router-dom';
 import styled from 'styled-components';
 import { MdAdd, MdArrowUpward, MdCancel, MdCheckCircle, MdChangeCircle, MdEventBusy, MdOutlineDeleteForever } from 'react-icons/md';
 import { useTranslation } from '../../i18n/LanguageContext';
-import { colors, fontSizes, fontWeights, radii, space } from '../../styles/tokens';
+import { BiDumbbell, BiTimeFive } from 'react-icons/bi';
+import { MdOutlineFlag, MdOutlineScale } from 'react-icons/md';
+import { colors, fonts, fontSizes, fontWeights, radii, space } from '../../styles/tokens';
+import { glassSurface, panelSurface } from '../ui/glass';
+import ScreenReaderOnly from '../ui/ScreenReaderOnly';
 import { setOutcome, workoutStatus } from '../../utils/analysis';
 import { createSkippedWorkout, workoutSummary } from '../../utils/workoutLog';
 import { dayTitle, entryName, formatDose } from '../../utils/workoutPlan';
@@ -12,7 +16,7 @@ import { formatDuration } from '../workout/workoutText';
 import { useUndo } from '../ui/UndoProvider';
 import SkipDialog from '../diary/SkipDialog';
 import { paths, useFormat, workoutTitle } from '../analysis/format';
-import { Card, Muted, PlainList, SubTitle, Table, TableBox } from '../analysis/styles';
+import { Card as BaseCard, Muted, PlainList, SubTitle as BaseSubTitle, Table, TableBox } from '../analysis/styles';
 import { StatusText } from './StatusIcon';
 
 const OUTCOME_ICONS = {
@@ -173,6 +177,8 @@ function WorkoutDetails({ workout, format, t, language, actual, targetText, onDe
   const status = workoutStatus(workout);
   const summary = workoutSummary(workout);
   const skipped = workout.status === 'skipped';
+  const durationMs = workout.startedAt && workout.finishedAt ? Date.parse(workout.finishedAt) - Date.parse(workout.startedAt) : 0;
+  const duration = durationMs > 0 ? formatDuration(durationMs, t) : '';
   // Imported other training (E112): type, minutes and source, no sets and no workout page.
   if (workout.kind === 'activity') {
     return (
@@ -205,15 +211,35 @@ function WorkoutDetails({ workout, format, t, language, actual, targetText, onDe
         workout.note && <p>{t('calendar.reason', { reason: workout.note })}</p>
       ) : (
         <>
-          <Muted>
-            {[
-              summary.adherence !== null ? t('calendar.adherence', { percent: format.percent(summary.adherence) }) : null,
-              t('calendar.sets', { done: summary.doneSets, planned: summary.plannedSets }),
-              summary.volume ? t('calendar.volume', { volume: format.kg(summary.volume) }) : null,
-            ]
-              .filter(Boolean)
-              .join(' · ')}
-          </Muted>
+          <Chips aria-label={workoutTitle(workout, t)}>
+            {summary.adherence !== null && (
+              <FactChip>
+                <MdOutlineFlag aria-hidden="true" />
+                <span aria-hidden="true">{format.percent(summary.adherence)}</span>
+                <ScreenReaderOnly>{t('calendar.adherence', { percent: format.percent(summary.adherence) })}</ScreenReaderOnly>
+              </FactChip>
+            )}
+            <FactChip>
+              <BiDumbbell aria-hidden="true" />
+              <span aria-hidden="true">
+                {summary.doneSets}/{summary.plannedSets}
+              </span>
+              <ScreenReaderOnly>{t('calendar.sets', { done: summary.doneSets, planned: summary.plannedSets })}</ScreenReaderOnly>
+            </FactChip>
+            {summary.volume > 0 && (
+              <FactChip>
+                <MdOutlineScale aria-hidden="true" />
+                <span aria-hidden="true">{format.kg(summary.volume)}</span>
+                <ScreenReaderOnly>{t('calendar.volume', { volume: format.kg(summary.volume) })}</ScreenReaderOnly>
+              </FactChip>
+            )}
+            {duration && (
+              <FactChip>
+                <BiTimeFive aria-hidden="true" />
+                <span>{duration}</span>
+              </FactChip>
+            )}
+          </Chips>
           {workout.feeling && (
             <p>
               {t('workout.feeling.value', { value: workout.feeling, label: t(`workout.feeling.${workout.feeling}`) })}
@@ -280,6 +306,43 @@ function WorkoutDetails({ workout, format, t, language, actual, targetText, onDe
   );
 }
 
+const Card = styled(BaseCard)`
+  ${panelSurface}
+`;
+
+// The chosen day opens as a panel: date as a big heading in the display font.
+const SubTitle = styled(BaseSubTitle)`
+  font-family: ${fonts.heading};
+  font-size: 1.75rem;
+  font-weight: ${fontWeights.display};
+  line-height: 1;
+  text-transform: uppercase;
+`;
+
+const Chips = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  gap: ${space.sm};
+`;
+
+// Icon plus number; the spoken text sits in the visually hidden part.
+const FactChip = styled.span`
+  display: inline-flex;
+  align-items: center;
+  gap: ${space.xs};
+  min-height: 32px;
+  padding: 0 ${space.md};
+  border-radius: ${radii.pill};
+  font-size: ${fontSizes.body};
+  font-variant-numeric: tabular-nums;
+  font-weight: ${fontWeights.bold};
+  ${glassSurface}
+  svg {
+    color: ${colors.accent};
+    font-size: 1.125rem;
+  }
+`;
+
 const WorkoutBox = styled.article`
   display: flex;
   flex-direction: column;
@@ -308,4 +371,7 @@ const Actions = styled.div`
   display: flex;
   flex-wrap: wrap;
   gap: ${space.sm};
+  a {
+    text-decoration: none;
+  }
 `;

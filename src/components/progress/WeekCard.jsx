@@ -13,14 +13,13 @@ import { effectiveSets } from '../../utils/analysis/muscleLoad';
 import { toSetRows } from '../../utils/analysis/setRows';
 import { countSets } from '../../utils/analysis/strength';
 import { weekGoal } from '../../utils/analysis/weekGoal';
+import { DUMBBELL } from './dumbbell';
 
 // "Your week" in the own look of E152 (no rings): a headline with what is still
 // to do, "stairs to the goal" (one step per training of the weekly goal), a day
 // strip Monday to Sunday with a dumbbell per day, and one muted line with sets and
 // muscle groups. Each day differs by glyph or outline, never by color alone.
 const MAX_STEPS = 7;
-const DUMBBELL =
-  'M2 9.5A1.5 1.5 0 0 1 3.5 8H4V6.5A1.5 1.5 0 0 1 5.5 5h2A1.5 1.5 0 0 1 9 6.5v4h6v-4A1.5 1.5 0 0 1 16.5 5h2A1.5 1.5 0 0 1 20 6.5V8h.5A1.5 1.5 0 0 1 22 9.5v5a1.5 1.5 0 0 1-1.5 1.5H20v1.5a1.5 1.5 0 0 1-1.5 1.5h-2a1.5 1.5 0 0 1-1.5-1.5v-4H9v4A1.5 1.5 0 0 1 7.5 19h-2A1.5 1.5 0 0 1 4 17.5V16h-.5A1.5 1.5 0 0 1 2 14.5v-5Z';
 
 // done: trained (or other activity) · planned: still ahead · missed: planned day
 // in the past, not trained · rest: nothing planned.

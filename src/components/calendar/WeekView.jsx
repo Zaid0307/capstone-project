@@ -1,9 +1,10 @@
 import styled from 'styled-components';
 import { useTranslation } from '../../i18n/LanguageContext';
-import { colors, fontSizes, fontWeights, radii, sizes, space } from '../../styles/tokens';
+import { colors, fontSizes, fontWeights, radii,  space } from '../../styles/tokens';
+import { glassSurface, pressable } from '../ui/glass';
 import { countsForWeek } from '../../utils/analysis/activity';
 import { workoutTitle } from '../analysis/format';
-import { StatusText } from './StatusIcon';
+import StatusIcon from './StatusIcon';
 
 // One week as a list of seven days (Monday first): date, status with text and the
 // trainings of the day. Choosing a day shows its details below, like in the month.
@@ -22,13 +23,15 @@ export default function WeekView({ week, selectedDate, onSelect, labelOf, format
               aria-current={day.isToday ? 'date' : undefined}
               onClick={() => onSelect(day.date)}
             >
-              <DateText $isToday={day.isToday}>{format.dateLong(day.date)}</DateText>
-              <span aria-hidden="true">
-                {day.status === 'rest' ? <Rest>{t('calendar.status.rest')}</Rest> : <StatusText status={day.status} />}
-              </span>
-              {trained.length > 0 && (
-                <Small aria-hidden="true">{trained.map(workout => workoutTitle(workout, t)).join(', ')}</Small>
-              )}
+              <Glyph aria-hidden="true">
+                {day.status === 'rest' ? <RestDot /> : <StatusIcon status={day.status} />}
+              </Glyph>
+              <Text>
+                <DateText $isToday={day.isToday}>{format.dateLong(day.date)}</DateText>
+                {trained.length > 0 && (
+                  <Small aria-hidden="true">{trained.map(workout => workoutTitle(workout, t)).join(', ')}</Small>
+                )}
+              </Text>
             </Day>
           </li>
         );
@@ -43,31 +46,53 @@ const Days = styled.ol`
   list-style: none;
 `;
 
+// One glass row per day: the state glyph first, then the date and what was trained.
 const Day = styled.button`
-  display: grid;
-  gap: 2px;
+  display: flex;
+  align-items: center;
+  gap: ${space.md};
   width: 100%;
-  min-height: ${sizes.touchTarget};
+  min-height: 56px;
   padding: ${space.sm} ${space.md};
-  border: 1px solid ${colors.border};
+  border: 2px solid transparent;
   border-radius: ${radii.small};
-  background-color: ${colors.surface};
   color: ${colors.text};
   text-align: left;
   overflow-wrap: anywhere;
-  &[aria-pressed='true'] {
-    border: 2px solid ${colors.primary};
-    background-color: ${colors.highlight};
+  ${glassSurface}
+  ${pressable}
+  &[aria-current='date'] {
+    border-color: ${colors.text};
   }
+  &[aria-pressed='true'] {
+    border-color: ${colors.accent};
+    background: ${colors.accentSoft};
+  }
+`;
+
+const Glyph = styled.span`
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 2rem;
+  font-size: 1.75rem;
+`;
+
+const RestDot = styled.i`
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: ${colors.surfaceStrong};
+`;
+
+const Text = styled.span`
+  display: grid;
+  gap: 2px;
+  min-width: 0;
 `;
 
 const DateText = styled.span`
   font-weight: ${props => (props.$isToday ? fontWeights.bold : fontWeights.medium)};
-`;
-
-const Rest = styled.span`
-  color: ${colors.textMuted};
-  font-size: ${fontSizes.caption};
 `;
 
 const Small = styled.span`

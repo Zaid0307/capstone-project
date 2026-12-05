@@ -59,7 +59,9 @@ beforeAll(async () => {
 }, 60000);
 
 // Opening a page that has not been shown yet waits for its code.
-const pageLoad = { timeout: 5000 };
+// Pages load on demand (lazy routes, German exercise details); under a parallel
+// full run 5 s was too tight, so wait longer. The assertions stay the same.
+const pageLoad = { timeout: 12000 };
 
 async function renderApp(route) {
   renderWithProviders(<App />, { route });
@@ -215,12 +217,16 @@ describe('App', () => {
       expect(screen.getAllByText(/^Other · /).length).toBeGreaterThan(0);
     });
 
-    it('shows the safety hint without expanding the plan', async () => {
+    it('shows a compact safety row that expands the full text on tap', async () => {
       const plan = templateToPlan(templateById('hypertrophy_fullbody_3'), 'en');
       savePlans([plan]);
       await renderApp('/plans');
 
-      expect(screen.getByRole('heading', { name: 'Safety' })).toBeInTheDocument();
+      const row = screen.getByRole('button', { name: 'Safety' });
+      expect(row).toHaveAttribute('aria-expanded', 'false');
+      expect(screen.queryByText(plan.hints.safety)).not.toBeInTheDocument();
+      await userEvent.click(row);
+      expect(row).toHaveAttribute('aria-expanded', 'true');
       expect(screen.getByText(plan.hints.safety)).toBeInTheDocument();
       expect(screen.getByText(/check with a doctor/i)).toBeInTheDocument();
       expect(screen.queryByRole('heading', { name: 'Progression' })).not.toBeInTheDocument();

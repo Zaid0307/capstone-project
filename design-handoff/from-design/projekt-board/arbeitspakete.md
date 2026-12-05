@@ -1,10 +1,10 @@
 # Gemeinsame Aufgaben
 
-### Offen (Grafikstand 02.12.2026)
+### Offen (Grafikstand 05.12.2026)
 
 Nur wirklich offene Karten. Verbindliche Quellen: `app-mockup/BRIEF-V9-apple-nike.md` (App-Look), D78 (Basisfigur, 2D-SVG-Muskelkarte), `PROMPT-grafikteam-effizient.md` (Grafikteam seit 29.11.). Überholte Altkarten (V1–V8, R01–R10, E02–E05, E27, E28) sind unten als „Überholt“ markiert.
 
-- D151 · Fred-Drabble-Originaldatei beschaffen/importieren; D150 Vorprüfung priorisiert A, Original fehlt. D149 visuell verworfen, D148 bleibt Referenz. Neueste Befunde am Ende des Boards.
+- D152 · Nutzer-Basiswahl nach echtem D151-Vergleich; neue Quelle bedingt bessere Umbaugrundlage, noch keine Übernahme. D151-Original vorhanden/importiert/geprüft. Neueste Befunde am Ende des Boards.
 - D129 · C als optische Zielvorlage gewählt; animierbare 3D-Figuren bleiben verbindlich, Umsetzung offen
 - D130 · Vier E122-SVGs technisch geliefert; gestalterische Korrektur offen
 - V9-Mockup · Nutzerabnahme nach BRIEF-V9 (E07-Abnahme Mockup V9)
@@ -370,6 +370,7 @@ Verantwortlich ist die App-Leitung; Helfer-Agenten bekommen den Board-Pfad und i
 | E156 | App · Sonnet-Helfer | Heute nach V10 | Erledigt · Hero mit Glas-Chips (Minuten/Übungen/Sätze nur Zahl+Icon), „Heute dran“, Volt-Glas „Start“ + runder Kalender-Button für „Anderer Tag“; Wochentage als Buttons, Tipp zeigt eine Info-Zeile (aria-live, z. B. „Ganzkörper A · 16 Sätze“); neuer Scroller „Heute im Plan“ mit Glas-Chips (Geräte-Icon, Name, 4×5–10) → Übungsdetail; weitere Pläne, Verpasst, Ziele, Wochenkarte als Panels, Hinweissätze gekürzt (`missed.hint` entfernt) |
 | E157 | App · Sonnet-Helfer | Übungen und Detail nach V10, Feinschliff | Erledigt · Zeilen mit Symbolstreifen (Gerät, Niveau-Balken, Sätze × Wdh., Pause), Detailseite mit Plate-Kopfzeile, Muskel-Chips, vier Fakten-Kacheln, aufklappbaren Schritten, Verlauf + Volt „Zum Plan“; Filter-Glow nicht mehr abgeschnitten; Heute-Links als Glas-Zeilen |
 | E158 | App · Sonnet-Helfer | Übungsdetail-Feinschliff, Pläne nach V10 | Erledigt · Medienfläche mit Panel-Fläche und Glaskante, Plan-Karten als Panels mit Cover, Fakten-Chips (×/Wo, Minuten, Übungen), Volt-Start und PlateButton-Menü, Leerzustand mit großer Neuer-Plan-Kachel und Glass-Zeilen, Plan-Editor/-Ansicht in Glas (Tabs als Segmented Control); Tests grün (1319) |
+| E159 | App · Sonnet-Helfer | Planeditor entrümpeln, Kalender nach V10 | Erledigt · Sicherheit als Glass-Zeile mit Schild (aria-expanded), Editor-Kopf mit PlateButtons und Volt-Speichern, Planname als Überschrift, Einstellungen als PlateButton, Hinweise nur für Screenreader, Kurzlabels; Kalender mit Plate-Monatskopf, Glyphen je Status (Hantel/gestrichelt/x/Punkt), Tag als Panel mit Icon-Chips, Wochenansicht als Glass-Zeilen; Tests grün |
 
 
 
@@ -1000,6 +1001,16 @@ Paket D148: `fitness-graphics/internal-preview-finish-d148-01/`; editierbar/Tech
 |---|---|---|---|
 | D149 | Grafikleitung + Kritiker / abgeschlossen verworfen | Eine integrierte native Kontrollpatch-Runde in eigener rücksetzbarer Layer, zwölf Ansichten, Native und Technikprüfung. Quelle/alte Controls erhalten, Schutzregionen0m, Reset etwa1,668µm statt exakt0. | Visuell FAIL: kantigere Kappen, stärkere Einschnürung und neue blockige Rückenvertiefungen. D148 behalten. Keine weitere Radius-/Stärke-/Patch-Serie dieser Anschlussmethode. |
 | D150 | Grafikleitung + Kritiker / abgeschlossen Quellenvorprüfung | Vier neue Quellenmetadaten und Autorenvorschauen geprüft, drei ausdrücklich als Autorbilder gekennzeichnet im Sheet. | A Fred Drabble zuerst im Original prüfen; B Goldman Reserve, C KI-Fighter zurückgestellt, Koksal-Untersicht unzureichend. Noch keine Originale/Imports, keine Topologie-/UV-/Rig-/Anatomiefreigabe. |
-| D151 | Grafikleitung / wartet auf Originaldatei, abhängig D150 | Fred Drabbles reguläres Originalarchiv in `fitness-graphics/work/d151-drabble-original/incoming/` ablegen; Verzeichnis/Quellenhinweis vorhanden. Browseröffnung nur eingereiht, aktuelle Werkzeuge können den Browserdownload nicht bedienen. | Nach tatsächlichem Eingang Archivpfade/Herkunft prüfen, Original unverändert sichern, in Blender importieren und Front/Profil/Schräge/Rücken unter gleichem Licht gegen C prüfen. Format/Inhalt unbekannt; keine 3D-/Rig-/Actions-Funktion vorher behaupten. Eine Kritik, dann nächste notwendige Aufgabe bearbeiten. |
+| D151 | Grafikleitung / abgeschlossen Quellenprüfung, abhängig D150 | Fred Drabbles reguläres Originalarchiv in `fitness-graphics/work/d151-drabble-original/incoming/` ablegen; Verzeichnis/Quellenhinweis vorhanden. Browseröffnung nur eingereiht, aktuelle Werkzeuge können den Browserdownload nicht bedienen. | Nach tatsächlichem Eingang Archivpfade/Herkunft prüfen, Original unverändert sichern, in Blender importieren und Front/Profil/Schräge/Rücken unter gleichem Licht gegen C prüfen. Format/Inhalt unbekannt; keine 3D-/Rig-/Actions-Funktion vorher behaupten. Eine Kritik, dann nächste notwendige Aufgabe bearbeiten. |
 
 D149: `fitness-graphics/internal-preview-connections-d149-01/` NICHT übernehmen. D150: `fitness-graphics/internal-preview-source-options-d150-01/` NUR Autorenvorschau. Nächste Aktion D151: Original tatsächlich einlesen, sobald Datei oder Browsersteuerung verfügbar ist. Keine externe App-Team-Nachricht, keine Synchronisation, weiterhin0/194 finale Übungspaare.
+
+
+### D151 abgeschlossen / D152 Basiswahl · 05.12.2026 · neuester Stand
+
+| Ticket | Verantwortung / Status | Tatsächliches Ergebnis / Ziel | Abnahme und nächste Aktion |
+|---|---|---|---|
+| D151 | Grafikleitung + Kritiker / abgeschlossen Quellenprüfung | Originalarchiv aus Nutzerdownload/03.12.-App-Handoff hashgleich, verschachteltes OBJ importiert. Acht echte Vollansichten, direkter D148-Vergleich, Original-/Review-Native und Wiederöffnung/Studioabgleich vorhanden. Quelle572256Quads, geschlossen im geprüften Kantenbefund; UV/Rig/Actions fehlen. | Bedingt bessere Massen-/Anschlussbasis, aber tiefe Achsel-/Rückenfurchen, blockige Brust/Bauch und Hand-/Fuß-/Beinproportionen offen. Keine vollständige Anatomie-/C-/Bewegungsfreigabe. Nutzer entscheidet gemäß Nachricht03.12., nicht automatisch übernehmen. |
+| D152 | Grafikleitung / wartet auf Nutzer-Basiswahl, abhängig D151 | Entscheidung anhand `fitness-graphics/internal-preview-source-d151-01/comparison.png`: oben neue massigere Fred-Drabble-Figur, unten bisheriger D148-Stand. | Nach tatsächlicher Wahl eigene editierbare Arbeitskopie der gewählten Basis anlegen; Original erhalten. Danach integrierte Figur mit getrennten Anatomie-/Identitäts-/Outfit-/UV-/Rig-Gates weiterbearbeiten. Keine Vorschau als fertige Übungsanimation zählen; nächste notwendige Aufgabe übernehmen. |
+
+D151-Vergleich und Herkunft: `fitness-graphics/internal-preview-source-d151-01/`; Native/Technik: `fitness-graphics/work/d151-drabble-review/`; Kritik: `from-design/brief-01-abnahme/d151-original-quellenpruefung.md`. Gleiche Beleuchtung, unterschiedliche Ruhepose und Displayhöhe dokumentiert. Keine App-Synchronisation, weiterhin0/194 finale Übungspaare. Weiterarbeiten nach konkreter Basiswahl D152.
