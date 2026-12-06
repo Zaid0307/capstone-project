@@ -1,7 +1,8 @@
-import { chipMotion } from '../../styles/motion';
+import { chipMotion, duration, easing, selectBounce } from '../../styles/motion';
 import { useId, useRef } from 'react';
 import styled from 'styled-components';
-import { colors, fontSizes, fontWeights, radii, sizes, space } from '../../styles/tokens';
+import { colors, fontSizes, fontWeights, sizes, space } from '../../styles/tokens';
+import { glassSurface, primaryGlassSurface } from '../ui/glass';
 import { useTranslation } from '../../i18n/LanguageContext';
 import { FEELINGS } from '../../utils/workoutLog';
 
@@ -39,7 +40,10 @@ export default function FeelingPicker({ value, onChange }) {
             tabIndex={feeling === focusable ? 0 : -1}
             onClick={() => onChange(value === feeling ? null : feeling)}
           >
-            <b>{feeling}</b> <small>{t(`workout.feeling.${feeling}`)}</small>
+            <Disc>
+              <b>{feeling}</b>
+            </Disc>{' '}
+            <small>{t(`workout.feeling.${feeling}`)}</small>
           </Choice>
         ))}
       </Group>
@@ -58,29 +62,59 @@ const Group = styled.div`
   gap: ${space.xs};
 `;
 
+// A round plate per value (V10): the number inside, the word below.
 const Choice = styled.button`
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: ${space.xs};
+  min-width: 0;
+  min-height: ${sizes.touchTarget};
+  padding: 0;
+  border: 0;
+  background: none;
+  color: ${colors.text};
+  line-height: 1.2;
+  -webkit-tap-highlight-color: transparent;
+  small {
+    max-width: 100%;
+    color: ${colors.textMuted};
+    font-size: 0.75rem;
+    overflow-wrap: anywhere;
+  }
+  &:focus-visible {
+    outline: 3px solid ${colors.focus};
+    outline-offset: 3px;
+    border-radius: 16px;
+  }
+  &[aria-checked='true'] small {
+    color: ${colors.text};
+    font-weight: ${fontWeights.bold};
+  }
+`;
+
+const Disc = styled.span`
   ${chipMotion}
   display: grid;
   place-items: center;
-  min-width: 0;
-  min-height: ${sizes.touchTarget};
-  padding: ${space.xs} 2px;
-  border: 1px solid ${colors.border};
-  border-radius: ${radii.small};
-  background-color: ${colors.surface};
-  color: ${colors.text};
-  line-height: 1.2;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  ${glassSurface}
+  transition: transform 240ms ${easing.spring};
   b {
     font-size: ${fontSizes.lead};
+    font-variant-numeric: tabular-nums;
   }
-  small {
-    font-size: ${fontSizes.caption};
-    overflow-wrap: anywhere;
+  button:active:not(:disabled) > & {
+    transform: scale(0.94);
   }
-  &[aria-checked='true'] {
-    border-color: ${colors.primary};
-    background-color: ${colors.primary};
-    color: ${colors.onPrimary};
-    font-weight: ${fontWeights.bold};
+  button[aria-checked='true'] > & {
+    ${primaryGlassSurface}
+    animation: ${selectBounce} ${duration.base} ${easing.spring};
+  }
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+    animation: none !important;
   }
 `;

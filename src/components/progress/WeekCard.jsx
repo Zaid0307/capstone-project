@@ -278,14 +278,18 @@ const Card = styled.section`
 
 const Top = styled.div`
   display: grid;
-  grid-template-columns: ${props => (props.$stairs ? '1fr minmax(0, 150px)' : '1fr')};
+  grid-template-columns: ${props => (props.$stairs ? '1fr minmax(0, 120px)' : '1fr')};
   gap: ${space.md};
   align-items: end;
 `;
 
 const Head = styled.h2`
   font-family: ${fonts.heading};
-  font-size: 2.25rem;
+  /* Long words ("WOCHENZIEL") must never break inside: shrink on narrow phones instead. */
+  font-size: clamp(1.75rem, 7.5vw, 2.25rem);
+  overflow-wrap: normal;
+  word-break: normal;
+  hyphens: manual;
   font-weight: ${fontWeights.display};
   line-height: 0.98;
   text-transform: uppercase;

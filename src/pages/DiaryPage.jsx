@@ -13,13 +13,16 @@ import { useUndo } from '../components/ui/UndoProvider';
 import RunningWorkoutBanner from '../components/workout/RunningWorkoutBanner';
 import useStartWorkout from '../components/workout/useStartWorkout';
 import ScreenReaderOnly from '../components/ui/ScreenReaderOnly';
-import ListRow from '../components/ui/ListRow';
+import StatusIcon from '../components/calendar/StatusIcon';
+import { BiDumbbell, BiListCheck, BiSmile, BiTimeFive, BiTrophy } from 'react-icons/bi';
+import { chipMotion, duration, easing, rise, STAGGER_MS, staggerStyle } from '../styles/motion';
+import { workoutStatus } from '../utils/analysis/adherence';
 import { formatDuration } from '../components/workout/workoutText';
 import { activityTitle } from '../components/analysis/format';
 import { countsForWeek } from '../utils/analysis/activity';
 import { recordCountsByWorkout } from '../components/workout/workoutRecords';
-import { colors, fontSizes, fontWeights, radii, sizes, space } from '../styles/tokens';
-import { glassSurface, pressable, primaryGlassSurface, sheen } from '../components/ui/glass';
+import { colors, fontSizes, fonts, fontWeights, radii, sizes, space } from '../styles/tokens';
+import { glassSurface, panelSurface, pressable, primaryGlassSurface, sheen } from '../components/ui/glass';
 import { useTranslation } from '../i18n/LanguageContext';
 import { routes } from '../routes';
 import {
@@ -161,13 +164,14 @@ export default function DiaryPage({ plans, workouts, onAddWorkout, onDeleteWorko
           </Message>
         ) : (
           <EntryList>
-            {sorted.slice(0, shownCount).map(workout => {
+            {sorted.slice(0, shownCount).map((workout, index) => {
               const summary = workoutSummary(workout);
               const skipped = workout.status === 'skipped';
               const moved = !skipped && isMoved(workout);
               // Imported other training (E112): type, minutes, source; no sets, and no
               // empty workout page: the link opens the day in the calendar.
               const activity = workout.kind === 'activity';
+              const isRunning = isWorkoutRunning(workout);
               const title = activity
                 ? activityTitle(workout, t)
                 : workout.plan
@@ -175,45 +179,91 @@ export default function DiaryPage({ plans, workouts, onAddWorkout, onDeleteWorko
                   : t('diary.freeWorkout');
               const minutes = durationText(workout);
               const recordCount = recordCounts.get(workout.id) ?? 0;
+              const dateOf = new Date(`${workout.date}T12:00:00`);
+              const glyph = activity ? 'other' : skipped ? 'missed' : isRunning ? 'planned' : workoutStatus(workout);
+              // Everything the row shows as icons and numbers, once as one text for screen readers.
+              const text = activity
+                ? [
+                    workout.activity?.minutes ? formatDuration(workout.activity.minutes * 60000, t) : null,
+                    workout.activity?.source === 'appleHealth' ? t('diary.activity.fromHealth') : null,
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')
+                : skipped
+                  ? [t('diary.status.skipped'), workout.note].filter(Boolean).join(' · ')
+                  : [
+                      isRunning
+                        ? t('diary.running.title')
+                        : moved
+                          ? t('diary.status.moved', { day: t(`day.${workout.plan.weekday}`) })
+                          : t('diary.status.done'),
+                      t('diary.setsDone', { done: summary.doneSets, planned: summary.plannedSets }),
+                      summary.volume ? `${format(summary.volume)} kg` : null,
+                      summary.adherence !== null ? t('diary.adherence', { percent: Math.round(summary.adherence * 100) }) : null,
+                      minutes,
+                      recordCount === 1
+                        ? t('diary.records.one')
+                        : recordCount > 1
+                          ? t('diary.records.many', { count: recordCount })
+                          : null,
+                      workout.feeling
+                        ? t('workout.feeling.value', { value: workout.feeling, label: t(`workout.feeling.${workout.feeling}`) })
+                        : null,
+                    ]
+                      .filter(Boolean)
+                      .join(' · ');
               return (
-                <Entry key={workout.id} $isSkipped={skipped}>
-                  {/* Figma V7 18-531: "25. November · Ganzkörper A", below it the numbers. */}
-                  <ListRow
-                    title={
-                      <>
-                        {formatDate(workout.date)} · <EntryLink to={activity ? `${routes.calendar}?day=${workout.date}` : routes.workout(workout.id)}>{title}</EntryLink>
-                      </>
-                    }
-                    description={
-                      activity
-                        ? [
-                            workout.activity?.minutes ? formatDuration(workout.activity.minutes * 60000, t) : null,
-                            workout.activity?.source === 'appleHealth' ? t('diary.activity.fromHealth') : null,
-                          ]
-                            .filter(Boolean)
-                            .join(' · ')
-                        : skipped
-                        ? [t('diary.status.skipped'), workout.note].filter(Boolean).join(' · ')
-                        : [
-                            isWorkoutRunning(workout)
-                              ? t('diary.running.title')
-                              : moved
-                                ? t('diary.status.moved', { day: t(`day.${workout.plan.weekday}`) })
-                                : t('diary.status.done'),
-                            t('diary.setsDone', { done: summary.doneSets, planned: summary.plannedSets }),
-                            summary.volume ? `${format(summary.volume)} kg` : null,
-                            summary.adherence !== null ? t('diary.adherence', { percent: Math.round(summary.adherence * 100) }) : null,
-                            minutes,
-                            recordCount === 1
-                              ? t('diary.records.one')
-                              : recordCount > 1
-                                ? t('diary.records.many', { count: recordCount })
-                                : null,
-                          ]
-                            .filter(Boolean)
-                            .join(' · ')
-                    }
-                  />
+                <Entry key={workout.id} $isSkipped={skipped} style={staggerStyle(index)}>
+                  {/* V10: date block, title, icon chips and a status glyph; the whole row opens the entry. */}
+                  <RowLink
+                    to={activity ? `${routes.calendar}?day=${workout.date}` : routes.workout(workout.id)}
+                    aria-labelledby={`${workout.id}-title`}
+                    aria-describedby={`${workout.id}-text`}
+                  >
+                    <DateBlock aria-hidden="true">
+                      <b>{dateOf.getDate()}</b>
+                      <small>{dateOf.toLocaleDateString(language, { weekday: 'short' })}</small>
+                    </DateBlock>
+                    <Body>
+                      <EntryTitle id={`${workout.id}-title`}>{title}</EntryTitle>
+                      <Chips aria-hidden="true">
+                        {!activity && !skipped && (
+                          <Fact>
+                            <BiListCheck />
+                            {summary.doneSets}
+                          </Fact>
+                        )}
+                        {!activity && !skipped && summary.volume > 0 && (
+                          <Fact>
+                            <BiDumbbell />
+                            {format(summary.volume)} kg
+                          </Fact>
+                        )}
+                        {(activity ? workout.activity?.minutes : minutes) && (
+                          <Fact>
+                            <BiTimeFive />
+                            {activity ? formatDuration(workout.activity.minutes * 60000, t) : minutes}
+                          </Fact>
+                        )}
+                        {workout.feeling && (
+                          <Fact>
+                            <BiSmile />
+                            {workout.feeling}
+                          </Fact>
+                        )}
+                        {recordCount > 0 && (
+                          <Fact>
+                            <BiTrophy />
+                            {recordCount}
+                          </Fact>
+                        )}
+                      </Chips>
+                    </Body>
+                    <Glyph aria-hidden="true">
+                      <StatusIcon status={glyph} />
+                    </Glyph>
+                  </RowLink>
+                  <ScreenReaderOnly id={`${workout.id}-text`}>{[formatDate(workout.date), text].filter(Boolean).join(' · ')}</ScreenReaderOnly>
                   <IconButton
                     aria-label={t('diary.delete', { date: formatDate(workout.date) })}
                     title={t('diary.delete', { date: formatDate(workout.date) })}
@@ -357,6 +407,7 @@ const FilterRow = styled.div`
 `;
 
 const FilterChip = styled.button`
+  ${chipMotion}
   min-height: ${sizes.touchTarget};
   padding: 0 ${space.md};
   border-radius: ${radii.pill};
@@ -394,25 +445,29 @@ const Muted = styled.p`
 
 const Stats = styled.dl`
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(6rem, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(9rem, 100%), 1fr));
   gap: ${space.sm};
   div {
-    padding: ${space.sm};
+    display: flex;
+    flex-direction: column-reverse;
+    padding: ${space.md};
     border-radius: ${radii.small};
-    background-color: ${colors.surfaceMuted};
+    ${panelSurface}
   }
   dt {
     color: ${colors.textMuted};
     font-size: ${fontSizes.caption};
   }
   dd {
-    font-size: ${fontSizes.lead};
-    font-weight: ${fontWeights.bold};
+    font-family: ${fonts.heading};
+    font-size: 2rem;
+    font-weight: ${fontWeights.display};
+    line-height: 1.1;
     font-variant-numeric: tabular-nums;
   }
 `;
 
-// Entries as List Rows, 12 px apart (Figma V7 18-531).
+// Entries as glass rows, 12 px apart.
 const EntryList = styled.ul`
   display: grid;
   gap: ${space.md};
@@ -426,23 +481,94 @@ const Entry = styled.li`
   align-items: center;
   gap: ${space.xs};
   opacity: ${props => (props.$isSkipped ? 0.75 : 1)};
+  animation: ${rise} ${duration.base} ${easing.smooth} backwards;
+  animation-delay: calc(var(--i, 0) * ${STAGGER_MS}ms);
   & > :first-child {
     flex: 1 1 0;
     min-width: 0;
   }
 `;
 
+const RowLink = styled(Link)`
+  display: flex;
+  align-items: center;
+  gap: ${space.md};
+  min-height: 76px;
+  padding: ${space.md} ${space.lg} ${space.md} ${space.md};
+  border-radius: ${radii.small};
+  color: ${colors.text};
+  text-decoration: none;
+  ${glassSurface}
+  ${sheen()}
+  ${pressable}
+`;
+
+// Big day number with the weekday below.
+const DateBlock = styled.span`
+  position: relative;
+  z-index: 1;
+  display: grid;
+  flex-shrink: 0;
+  justify-items: center;
+  width: 3rem;
+  line-height: 1;
+  b {
+    font-family: ${fonts.heading};
+    font-size: 2rem;
+    font-weight: ${fontWeights.display};
+    font-variant-numeric: tabular-nums;
+  }
+  small {
+    margin-top: 2px;
+    color: ${colors.textMuted};
+    font-size: 0.75rem;
+    text-transform: uppercase;
+  }
+`;
+
+const Body = styled.span`
+  position: relative;
+  z-index: 1;
+  display: grid;
+  flex: 1 1 auto;
+  gap: ${space.xs};
+  min-width: 0;
+`;
+
+const EntryTitle = styled.span`
+  font-weight: ${fontWeights.bold};
+  overflow-wrap: anywhere;
+`;
+
+const Chips = styled.span`
+  display: flex;
+  flex-wrap: wrap;
+  gap: ${space.xs} ${space.md};
+`;
+
+const Fact = styled.span`
+  display: inline-flex;
+  align-items: center;
+  gap: ${space.xs};
+  color: ${colors.textMuted};
+  font-size: ${fontSizes.caption};
+  font-variant-numeric: tabular-nums;
+  svg {
+    color: ${colors.accent};
+    font-size: 1.125rem;
+  }
+`;
+
+const Glyph = styled.span`
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  flex-shrink: 0;
+  font-size: 1.75rem;
+`;
+
 const More = styled.div`
   display: grid;
   justify-items: center;
   margin-top: ${space.md};
-`;
-
-const EntryLink = styled(Link)`
-  color: ${colors.text};
-  text-decoration: none;
-  &:hover {
-    color: ${colors.link};
-    text-decoration: underline;
-  }
 `;

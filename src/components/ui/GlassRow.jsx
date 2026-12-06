@@ -15,6 +15,7 @@ const GlassRow = styled.button.attrs(props => ({ type: props.type ?? 'button' })
   font: inherit;
   font-weight: ${fontWeights.bold};
   text-align: left;
+  text-decoration: none;
   min-width: ${sizes.touchTarget};
   ${glassSurface}
   ${sheen()}

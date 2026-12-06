@@ -92,6 +92,8 @@ describe('WorkoutSummaryPage', () => {
     // Metrics: duration and confirmed sets.
     expect(screen.getByText('1 h 05 min')).toBeInTheDocument();
     expect(screen.getByText('Confirmed sets').previousSibling).toHaveTextContent('1');
+    expect(screen.getByText('Volume (kg)').previousSibling).toHaveTextContent('520');
+    expect(screen.getByText('Records').previousSibling).toHaveTextContent('2');
     expect(
       screen.getByText('Sets 1 of 3 · Volume 520 kg · Plan followed 33 % (With deviations)')
     ).toBeInTheDocument();
@@ -139,7 +141,7 @@ describe('WorkoutSummaryPage', () => {
     };
     renderSummary([earlier, current], { plans: [plan] });
     // Only the training of this week (16.11.) counts; the one of 9.11. was the week before.
-    expect(screen.getByText('1 of 2 trainings completed')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Still to go 1 workout' })).toBeInTheDocument();
   });
 
   it('saves a free training as a plan and opens it in the editor (E105)', async () => {
@@ -195,7 +197,7 @@ describe('WorkoutSummaryPage', () => {
     renderSummary([workout('w3', '2026-11-16', [exercise('a3', 'Bench', [set('s6', { weight: 50, reps: 10 })])], { startedAt: null })]);
     expect(screen.getByText('not recorded')).toBeInTheDocument();
     expect(screen.getByText('No new personal record this time.')).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'Save training' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Done' }));
     expect(screen.getByRole('heading', { name: 'Today page' })).toBeInTheDocument();
   });
 });

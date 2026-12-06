@@ -12,6 +12,7 @@ describe('SettingsPage, your data', () => {
     const onDataCleared = vi.fn();
     renderWithProviders(<SettingsPage onDataCleared={onDataCleared} />);
 
+    await userEvent.click(screen.getByRole('button', { name: 'Your data' }));
     await userEvent.click(screen.getByRole('button', { name: 'Delete training data' }));
     await userEvent.click(screen.getByRole('button', { name: 'Keep my data' }));
     expect(localStorage.getItem('workoutLog')).not.toBeNull();
@@ -32,9 +33,45 @@ describe('SettingsPage, your data', () => {
     const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
     renderWithProviders(<SettingsPage />);
 
+    await userEvent.click(screen.getByRole('button', { name: 'Your data' }));
     await userEvent.click(screen.getByRole('button', { name: 'Export my data' }));
     expect(createObjectURL).toHaveBeenCalled();
     expect(click).toHaveBeenCalled();
     click.mockRestore();
+  });
+});
+
+describe('SettingsPage, rows with choices (E162)', () => {
+  beforeEach(() => localStorage.clear());
+
+  it('shows each setting as a row with its value and opens the choice on tap', async () => {
+    renderWithProviders(<SettingsPage />);
+    const row = screen.getByRole('button', { name: /^Language/ });
+    expect(row).toHaveAttribute('aria-expanded', 'false');
+    expect(row).toHaveAccessibleName(/English/);
+    expect(screen.queryByRole('radio', { name: 'Deutsch' })).not.toBeInTheDocument();
+
+    await userEvent.click(row);
+    expect(row).toHaveAttribute('aria-expanded', 'true');
+    await userEvent.click(screen.getByRole('radio', { name: 'Deutsch' }));
+
+    // The app switched; the row now names the language in German.
+    expect(localStorage.getItem('language')).toBe('"de"');
+    expect(screen.getByRole('button', { name: /^Sprache/ })).toHaveAccessibleName(/Deutsch/);
+  });
+
+  it('chooses the theme and an accent color from the rows', async () => {
+    renderWithProviders(<SettingsPage />);
+    await userEvent.click(screen.getByRole('button', { name: /^Theme/ }));
+    await userEvent.click(screen.getByRole('radio', { name: 'Light' }));
+    expect(screen.getByRole('button', { name: /^Theme/ })).toHaveAccessibleName(/Light/);
+
+    await userEvent.click(screen.getByRole('button', { name: /^Accent/ }));
+    await userEvent.click(screen.getByRole('radio', { name: 'Blue' }));
+    expect(screen.getByRole('radio', { name: 'Blue' })).toBeChecked();
+    // The long explanation is behind the info plate.
+    expect(screen.queryByText(/adjusted automatically/)).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Explanation' }));
+    expect(screen.getByText(/adjusted automatically/)).toBeInTheDocument();
   });
 });

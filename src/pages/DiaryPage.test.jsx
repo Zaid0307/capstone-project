@@ -48,7 +48,7 @@ describe('DiaryPage', () => {
     const entries = () => within(screen.getByRole('region', { name: 'Entries' })).getAllByRole('link', { name: 'Free training' });
     expect(entries()).toHaveLength(20);
     // Newest first; the row says how long it took.
-    expect(screen.getAllByText(/^Trained · .* · 45 min$/)).toHaveLength(20);
+    expect(screen.getAllByText(/^.* · Trained · .* · 45 min$/)).toHaveLength(20);
 
     await userEvent.click(screen.getByRole('button', { name: 'Show 20 more' }));
     expect(entries()).toHaveLength(40);
@@ -88,6 +88,21 @@ describe('DiaryPage', () => {
     );
     // Only the second training beat the earlier reps; the first only sets the start.
     expect(screen.getAllByText(/1 personal best$/)).toHaveLength(1);
-    expect(screen.getByText(/^Trained · .* · 45 min · 1 personal best$/)).toBeInTheDocument();
+    expect(screen.getByText(/ · Trained · .* · 45 min · 1 personal best$/)).toBeInTheDocument();
+  });
+
+  it('exposes the status of an entry as text, while the row shows icons (E162)', () => {
+    const skipped = { ...training(3), id: 'miss', status: 'skipped', note: 'Sick', exercises: [], startedAt: null, finishedAt: null };
+    renderWithProviders(
+      <UndoProvider>
+        <DiaryPage plans={[]} workouts={[training(2), skipped]} onAddWorkout={vi.fn()} onDeleteWorkout={vi.fn()} />
+      </UndoProvider>
+    );
+    const done = screen.getAllByRole('link', { name: 'Free training' })[1];
+    expect(done).toHaveAccessibleDescription(/Trained · 1 of 0 sets · 45 min/);
+    const missed = screen.getAllByRole('link', { name: 'Free training' })[0];
+    expect(missed).toHaveAccessibleDescription(/Missed · Sick/);
+    // The date block shows the day number big.
+    expect(within(done).getByText('2')).toBeInTheDocument();
   });
 });

@@ -1,6 +1,6 @@
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import styled from 'styled-components';
-import { MdStar } from 'react-icons/md';
+import { BiTrophy } from 'react-icons/bi';
 import PageLayout from '../components/layout/PageLayout';
 import Button from '../components/ui/Button';
 import Message from '../components/ui/Message';
@@ -8,17 +8,17 @@ import PageTitle, { PageSubtitle } from '../components/ui/PageTitle';
 import { useUndo } from '../components/ui/UndoProvider';
 import useNow from '../components/workout/useNow';
 import FeelingPicker from '../components/workout/FeelingPicker';
-import GlassCard from '../components/ui/GlassCard';
 import ListRow from '../components/ui/ListRow';
-import Metric, { MetricGrid } from '../components/ui/Metric';
+import WeekCard from '../components/progress/WeekCard';
 import PrimaryAction from '../components/ui/PrimaryAction';
 import { formatDuration, workoutTitle } from '../components/workout/workoutText';
 import { newRecordsOf, recordText } from '../components/workout/workoutRecords';
-import { colors, fontWeights, radii, space } from '../styles/tokens';
+import { colors, fonts, fontWeights, radii, space } from '../styles/tokens';
+import { glassSurface, panelSurface } from '../components/ui/glass';
+import { staggerChildren, staggerPop, useCountUp } from '../styles/motion';
 import { useTranslation } from '../i18n/LanguageContext';
 import { routes } from '../routes';
 import { ON_PLAN_THRESHOLD } from '../utils/analysis/adherence';
-import { weekGoal } from '../utils/analysis/weekGoal';
 import { isPlanActive, migratePlan } from '../utils/workoutPlan';
 import {
   hasDoneSets,
@@ -71,11 +71,8 @@ export default function WorkoutSummaryPage({ plans = [], workouts, onAddWorkout,
       : new Date(`${workout.date}T12:00:00`).toLocaleDateString(language, { weekday: 'long', day: 'numeric', month: 'long' });
   const shortDate = new Date(`${workout.date}T12:00:00`).toLocaleDateString(language, { day: 'numeric', month: 'numeric' });
   const holdTime = `${Math.floor(summary.seconds / 60)}:${String(summary.seconds % 60).padStart(2, '0')}`;
-  // Weekly goal as on the today page: the most planned days of the active plans.
+  // The week card as on the today page, for the week of this training.
   const activePlans = plans.map(migratePlan).filter(isPlanActive);
-  // Weekly goal from the one source (E134), up to the day of this training.
-  const goal = weekGoal(workouts, activePlans, workout.date);
-  const weekCount = goal.done;
 
   function deviationText(deviation) {
     const exercise = nameOf(exerciseById(deviation.exerciseId));
@@ -108,10 +105,10 @@ export default function WorkoutSummaryPage({ plans = [], workouts, onAddWorkout,
 
   return (
     <PageLayout>
-      <PageTitle>{t('summary.title')}</PageTitle>
-      <PageSubtitle>
+      <Title>{t('summary.title')}</Title>
+      <Subtitle>
         {workoutTitle(workout, t)} · {dateLabel}
-      </PageSubtitle>
+      </Subtitle>
 
       {isEmpty ? (
         <Message role="status">
@@ -122,33 +119,25 @@ export default function WorkoutSummaryPage({ plans = [], workouts, onAddWorkout,
       )}
       {records.length > 0 && (
         <RecordNotice role="status">
-          <MdStar aria-hidden="true" />
+          <BiTrophy aria-hidden="true" />
           {records.length === 1 ? t('summary.records.notice') : t('summary.records.noticeMany', { count: records.length })}
         </RecordNotice>
       )}
 
-      <MetricGrid>
-        <Metric value={duration ?? t('summary.durationUnknown')} unit={t('summary.metric.duration')} />
-        <Metric value={summary.doneSets} unit={t('summary.metric.sets')} />
-      </MetricGrid>
+      <Stats>
+        <Stat label={t('summary.metric.duration')} value={duration ?? t('summary.durationUnknown')} format={format} />
+        <Stat label={t('summary.metric.sets')} value={summary.doneSets} format={format} />
+        {!isEmpty && <Stat label={t('summary.metric.volume')} value={summary.volume} format={format} />}
+        {!isEmpty && <Stat label={t('summary.metric.records')} value={records.length} format={format} />}
+      </Stats>
+
+      {!isEmpty && <WeekCard plans={activePlans} workouts={workouts} today={workout.date} />}
 
       <Rows>
-        {!isEmpty && (
-          <ListRow
-            title={t('summary.week.title')}
-            description={
-              activePlans.length
-                ? t('summary.week.goal', { done: weekCount, target: goal.target })
-                : weekCount === 1
-                  ? t('summary.week.textOne')
-                  : t('summary.week.text', { count: weekCount })
-            }
-          />
-        )}
         {!isEmpty && <ListRow title={t('summary.next.title')} description={t('summary.next.text')} />}
         <ListRow title={t('summary.keyFigures')} description={figures.join(' · ')} />
         {!isEmpty && (
-          <ListCard aria-labelledby="summaryRecordsTitle">
+          <Panel aria-labelledby="summaryRecordsTitle">
             <CardTitle id="summaryRecordsTitle">{t('summary.records.title')}</CardTitle>
             {records.length === 0 ? (
               <CardText>{t('summary.records.none')}</CardText>
@@ -156,15 +145,16 @@ export default function WorkoutSummaryPage({ plans = [], workouts, onAddWorkout,
               <List>
                 {records.map(record => (
                   <li key={`${record.exercise.id}-${record.side}-${record.type}`}>
+                    <BiTrophy aria-hidden="true" />
                     {recordText(record, nameOf(record.exercise), { t, language })}
                   </li>
                 ))}
               </List>
             )}
-          </ListCard>
+          </Panel>
         )}
         {workout.plan && (
-          <ListCard aria-labelledby="summaryDeviationsTitle">
+          <Panel aria-labelledby="summaryDeviationsTitle">
             <CardTitle id="summaryDeviationsTitle">{t('summary.deviations.title')}</CardTitle>
             {deviations.length === 0 ? (
               <CardText>{t('summary.deviations.none')}</CardText>
@@ -175,7 +165,7 @@ export default function WorkoutSummaryPage({ plans = [], workouts, onAddWorkout,
                 ))}
               </List>
             )}
-          </ListCard>
+          </Panel>
         )}
         {workout.note && <ListRow title={t('summary.note')} description={workout.note} />}
       </Rows>
@@ -226,21 +216,84 @@ export default function WorkoutSummaryPage({ plans = [], workouts, onAddWorkout,
 }
 
 const Headline = styled.p`
-  font-size: 1.875rem;
-  font-weight: ${fontWeights.bold};
-  letter-spacing: -0.02em;
-  line-height: 1.2;
+  color: ${colors.textMuted};
+  font-weight: ${fontWeights.medium};
 `;
 
-// E107: plain notice when this training set a personal best (look follows with V9).
+// "GESCHAFFT": the big calm heading of the screen.
+const Title = styled(PageTitle)`
+  font-family: ${fonts.heading};
+  font-size: 4rem;
+  font-weight: ${fontWeights.display};
+  letter-spacing: 0.01em;
+  line-height: 0.95;
+  text-transform: uppercase;
+`;
+
+const Subtitle = styled(PageSubtitle)`
+  margin-top: -${space.sm};
+`;
+
+// A big number that counts up; screen readers get the final value at once.
+function Stat({ label, value, format }) {
+  const shown = useCountUp(typeof value === 'number' ? value : 0);
+  const text = typeof value === 'number' ? format(shown) : value;
+  const final = typeof value === 'number' ? format(value) : value;
+  return (
+    <StatBox>
+      <StatValue aria-label={final} $text={typeof value !== 'number'}>{text}</StatValue>
+      <StatLabel>{label}</StatLabel>
+    </StatBox>
+  );
+}
+
+const Stats = styled.div`
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: ${space.md};
+  ${staggerChildren('> *', staggerPop)}
+`;
+
+const StatBox = styled.p`
+  display: flex;
+  flex-direction: column;
+  gap: ${space.xs};
+  min-width: 0;
+  padding: ${space.lg};
+  border-radius: ${radii.large};
+  ${panelSurface}
+`;
+
+const StatValue = styled.span`
+  font-family: ${fonts.heading};
+  font-size: ${props => (props.$text ? '2rem' : '2.75rem')};
+  font-weight: ${fontWeights.display};
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  white-space: ${props => (props.$text ? 'nowrap' : 'normal')};
+  overflow-wrap: anywhere;
+`;
+
+const StatLabel = styled.span`
+  color: ${colors.textMuted};
+  font-size: 0.75rem;
+`;
+
+// New personal bests: a glass chip with a trophy.
 const RecordNotice = styled.p`
   display: flex;
   align-items: center;
-  gap: ${space.xs};
+  align-self: start;
+  gap: ${space.sm};
+  min-height: 44px;
+  padding: 0 ${space.lg};
+  border-radius: ${radii.pill};
   font-weight: ${fontWeights.bold};
+  ${glassSurface}
   svg {
     flex-shrink: 0;
-    color: ${colors.link};
+    color: ${colors.accent};
+    font-size: 1.375rem;
   }
 `;
 
@@ -249,10 +302,13 @@ const Rows = styled.div`
   gap: ${space.md};
 `;
 
-// Records and deviations: a glass card with a title and a list.
-const ListCard = styled(GlassCard)`
+// Records and deviations: a calm panel with a title and a list.
+const Panel = styled.section`
+  display: grid;
   gap: ${space.sm};
   padding: 14px 18px;
+  border-radius: ${radii.large};
+  ${panelSurface}
 `;
 
 const CardTitle = styled.h2`
@@ -266,16 +322,30 @@ const CardText = styled.p`
 `;
 
 const List = styled.ul`
-  display: grid;
-  gap: ${space.xs};
-  padding-left: ${space.lg};
+  display: flex;
+  flex-wrap: wrap;
+  gap: ${space.sm};
+  list-style: none;
   color: ${colors.textMuted};
   font-size: 0.8125rem;
+  li {
+    display: inline-flex;
+    align-items: center;
+    gap: ${space.sm};
+    min-height: 36px;
+    padding: ${space.xs} ${space.md};
+    border-radius: ${radii.pill};
+    ${glassSurface}
+    color: ${colors.text};
+  }
+  svg {
+    flex-shrink: 0;
+    color: ${colors.accent};
+  }
 `;
 
 const FeelingCard = styled.div`
   padding: ${space.lg} 18px;
-  border: 1px solid ${colors.glassBorder};
   border-radius: ${radii.large};
-  background-color: ${colors.glass};
+  ${panelSurface}
 `;

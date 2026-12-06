@@ -449,7 +449,7 @@ describe('App', () => {
       expect(screen.getByText(/^Sets 1 of 4 ·/)).toBeInTheDocument();
       expect(screen.getByText('Bench Press: 3 sets fewer')).toBeInTheDocument();
       expect(readWorkouts()[0].finishedAt).toEqual(expect.any(String));
-      await userEvent.click(screen.getByRole('button', { name: 'Save training' }));
+      await userEvent.click(screen.getByRole('button', { name: 'Done' }));
       expect(screen.getByRole('heading', { level: 1, name: 'Today' })).toBeInTheDocument();
       await userEvent.click(screen.getByRole('link', { name: 'All diary entries' }));
 
@@ -541,9 +541,8 @@ describe('App', () => {
       expect(screen.getAllByRole('link', { name: /^(Push|Legacy) · / })).toHaveLength(2);
       const filter = within(screen.getByRole('group', { name: 'Show plans' }));
       await userEvent.click(filter.getByRole('button', { name: 'Legacy' }));
-      expect(screen.getAllByRole('link', { name: /^(Push|Legacy) · / }).map(link => link.textContent)).toEqual([
-        expect.stringMatching(/^Legacy/),
-      ]);
+      expect(screen.getAllByRole('link', { name: /^(Push|Legacy) · / })).toHaveLength(1);
+      expect(screen.getByRole('link', { name: /^Legacy · / })).toBeInTheDocument();
       await userEvent.click(filter.getByRole('button', { name: 'All plans' }));
       expect(screen.getAllByRole('link', { name: /^(Push|Legacy) · / })).toHaveLength(2);
     });
@@ -557,7 +556,7 @@ describe('App', () => {
       await recordMissed('Ill');
 
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-      expect(screen.getByText('Missed · Ill')).toBeInTheDocument();
+      expect(screen.getByText(/ · Missed · Ill$/)).toBeInTheDocument();
       expect(readWorkouts()[0]).toMatchObject({ status: 'skipped', note: 'Ill', date: '2026-11-17' });
 
       await userEvent.click(screen.getByRole('button', { name: 'Start training' }));
@@ -744,6 +743,7 @@ describe('App', () => {
 
     it('chooses the figure in the settings', async () => {
       await renderApp('/settings');
+      await userEvent.click(screen.getByRole('button', { name: /^Figure/ }));
       await userEvent.click(screen.getByRole('radio', { name: 'Woman' }));
       expect(localStorage.getItem('figure')).toBe('"female"');
     });
@@ -767,6 +767,7 @@ describe('App', () => {
     it('switches the app to German and loads German exercise names', async () => {
       await renderApp('/settings');
 
+      await userEvent.click(screen.getByRole('button', { name: /^Language/ }));
       await userEvent.click(screen.getByRole('radio', { name: 'Deutsch' }));
       expect(localStorage.getItem('language')).toBe('"de"');
 

@@ -3,11 +3,14 @@ import styled from 'styled-components';
 import { useLocalStorage } from 'usehooks-ts';
 import { useAuth } from './AuthContext';
 import { SignInForms } from '../pages/AccountPage';
-import ListRow from '../components/ui/ListRow';
-import PageTitle, { PageSubtitle } from '../components/ui/PageTitle';
+import { BiRightArrowAlt, BiRun, BiShield } from 'react-icons/bi';
+import GlassRow from '../components/ui/GlassRow';
+import ScreenReaderOnly from '../components/ui/ScreenReaderOnly';
+import { PageSubtitle } from '../components/ui/PageTitle';
 import { useTranslation } from '../i18n/LanguageContext';
 import { routes } from '../routes';
-import { colors, fontSizes, radii, sizes, space } from '../styles/tokens';
+import { colors, fontSizes, fonts, fontWeights, radii, sizes, space } from '../styles/tokens';
+import { glassSurface, pressable, sheen } from '../components/ui/glass';
 
 export const GUEST_KEY = 'continueWithoutAccount';
 
@@ -27,16 +30,23 @@ export default function AuthGate({ children }) {
   return (
     <Screen>
       <Main>
-        <PageTitle>{t('account.title')}</PageTitle>
+        <Brand>
+          <span aria-hidden="true">{t('account.brand')}</span>
+          <ScreenReaderOnly>{t('account.title')}</ScreenReaderOnly>
+        </Brand>
         <Greeting>{t('account.welcome')}</Greeting>
-        <ListRow
-          onClick={() => setIsGuest(true)}
-          title={t('account.continueWithout')}
-          description={t('account.continueWithoutHint')}
-        />
+        <GlassRow onClick={() => setIsGuest(true)} aria-describedby="guestHint">
+          <BiRun aria-hidden="true" />
+          <Grow>{t('account.continueWithout')}</Grow>
+          <BiRightArrowAlt aria-hidden="true" />
+        </GlassRow>
+        <ScreenReaderOnly id="guestHint">{t('account.continueWithoutHint')}</ScreenReaderOnly>
         <SignInForms auth={auth} />
         <TestNote>{t('account.testVersion')}</TestNote>
-        <PrivacyLink to={routes.privacy}>{t('privacy.title')}</PrivacyLink>
+        <PrivacyLink to={routes.privacy}>
+          <BiShield aria-hidden="true" />
+          {t('privacy.title')}
+        </PrivacyLink>
       </Main>
     </Screen>
   );
@@ -58,7 +68,7 @@ const Main = styled.main`
 
 // The greeting sits close below the title (the column gap is smaller here).
 const Greeting = styled(PageSubtitle)`
-  margin-top: -8px;
+  margin-top: -4px;
   margin-bottom: ${space.md};
 `;
 
@@ -71,10 +81,44 @@ const TestNote = styled.p`
   font-size: ${fontSizes.caption};
 `;
 
+// Always visible: the privacy notice as a small glass pill.
 const PrivacyLink = styled(Link)`
   align-self: center;
   display: inline-flex;
   align-items: center;
+  gap: ${space.sm};
   min-height: ${sizes.touchTarget};
-  color: ${colors.link};
+  padding: 0 ${space.lg};
+  border-radius: ${radii.pill};
+  color: ${colors.text};
+  font-size: ${fontSizes.caption};
+  text-decoration: none;
+  ${glassSurface}
+  ${sheen()}
+  ${pressable}
+  svg {
+    position: relative;
+    z-index: 1;
+    color: ${colors.accent};
+    font-size: 1.25rem;
+  }
+`;
+
+const Grow = styled.span`
+  position: relative;
+  z-index: 1;
+  flex: 1 1 auto;
+`;
+
+// The brand as a big display title (the page heading is "Account" for screen readers).
+const Brand = styled.h1`
+  font-family: ${fonts.heading};
+  font-size: 4.5rem;
+  font-weight: ${fontWeights.display};
+  letter-spacing: 0.02em;
+  line-height: 1;
+  text-transform: uppercase;
+  span {
+    color: ${colors.text};
+  }
 `;

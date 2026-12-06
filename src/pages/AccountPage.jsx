@@ -4,7 +4,9 @@ import styled from 'styled-components';
 import PageLayout from '../components/layout/PageLayout';
 import { ErrorText, Field, Input, Label } from '../components/planEditor/formStyles';
 import GlassCard from '../components/ui/GlassCard';
-import { glassCard } from '../components/ui/glass';
+import { glassCard, glassSurface, panelSurface, pressable, sheen } from '../components/ui/glass';
+import InfoHint from '../components/ui/InfoHint';
+import { staggerChildren } from '../styles/motion';
 import Button from '../components/ui/Button';
 import PageTitle from '../components/ui/PageTitle';
 import { MIN_PASSWORD_LENGTH, isGoogleSignInEnabled, useAuth } from '../auth/AuthContext';
@@ -14,7 +16,7 @@ import { countPendingChanges } from '../storage/accountCopies';
 import { usePlanStore } from '../storage/PlanStoreContext';
 import { useWorkoutStore } from '../storage/WorkoutStoreContext';
 import { routes } from '../routes';
-import { colors, fontSizes, radii, space } from '../styles/tokens';
+import { colors, fontSizes, radii, sizes, space } from '../styles/tokens';
 
 // Sign in, create an account, reset the password; when signed in: sign out
 // and delete the account. After the link from the reset e-mail: set a new password.
@@ -90,9 +92,13 @@ export function SignInForms({ auth, showGoogle = isGoogleSignInEnabled }) {
     // full-width button below them.
     <Form onSubmit={handleSubmit} aria-labelledby="accountFormTitle">
       <h2 id="accountFormTitle">{t(`account.${mode}Title`)}</h2>
-      <Muted>{t('account.freeVersion')}</Muted>
+      <Intro>
+        <Muted>{t('account.freeShort')}</Muted>
+        <InfoHint>{t('account.freeVersion')}</InfoHint>
+      </Intro>
       {message && <Notice role="status">{message}</Notice>}
-      <FieldCard as={Field}>
+      <FieldsPanel>
+      <Field>
         <Label htmlFor="accountEmail">{t('account.email')}</Label>
         <Input
           id="accountEmail"
@@ -102,9 +108,9 @@ export function SignInForms({ auth, showGoogle = isGoogleSignInEnabled }) {
           value={email}
           onChange={event => setEmail(event.target.value)}
         />
-      </FieldCard>
+      </Field>
       {mode !== 'reset' && (
-        <FieldCard as={Field}>
+        <Field>
           <Label htmlFor="accountPassword">{t('account.password')}</Label>
           <Input
             id="accountPassword"
@@ -117,8 +123,9 @@ export function SignInForms({ auth, showGoogle = isGoogleSignInEnabled }) {
             onChange={event => setPassword(event.target.value)}
           />
           {mode === 'signUp' && <Muted id="passwordHint">{t('account.passwordHint')}</Muted>}
-        </FieldCard>
+        </Field>
       )}
+      </FieldsPanel>
       {mode === 'signUp' && (
         <Consent>
           <input type="checkbox" required checked={consent} onChange={event => setConsent(event.target.checked)} />
@@ -134,19 +141,19 @@ export function SignInForms({ auth, showGoogle = isGoogleSignInEnabled }) {
       {showGoogle && mode !== 'reset' && <GoogleSignIn auth={auth} />}
       <Links>
         {mode !== 'signUp' && (
-          <TextButton type="button" onClick={() => switchTo('signUp')}>
+          <Pill type="button" onClick={() => switchTo('signUp')}>
             {t('account.toSignUp')}
-          </TextButton>
+          </Pill>
         )}
         {mode !== 'signIn' && (
-          <TextButton type="button" onClick={() => switchTo('signIn')}>
+          <Pill type="button" onClick={() => switchTo('signIn')}>
             {t('account.toSignIn')}
-          </TextButton>
+          </Pill>
         )}
         {mode === 'signIn' && (
-          <TextButton type="button" onClick={() => switchTo('reset')}>
+          <Pill type="button" onClick={() => switchTo('reset')}>
             {t('account.toReset')}
-          </TextButton>
+          </Pill>
         )}
       </Links>
     </Form>
@@ -368,18 +375,20 @@ const Actions = styled.div`
 
 const Links = styled.div`
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: ${space.xs};
+  flex-wrap: wrap;
+  gap: ${space.sm};
 `;
 
-const TextButton = styled.button`
-  min-height: 44px;
-  padding: 0;
-  border: none;
-  background: none;
-  color: ${colors.link};
-  text-decoration: underline;
+// Secondary links as small glass pills.
+const Pill = styled.button`
+  min-height: ${sizes.touchTarget};
+  padding: 0 ${space.lg};
+  border-radius: ${radii.pill};
+  color: ${colors.text};
+  font-size: ${fontSizes.caption};
+  ${glassSurface}
+  ${sheen()}
+  ${pressable}
 `;
 
 const Confirm = styled.div`
@@ -399,12 +408,30 @@ const Form = styled.form`
   h2 {
     font-size: 1.25rem;
   }
+  ${staggerChildren('> *')}
 `;
 
-// A form field as its own card (Figma "Konto").
-const FieldCard = styled(GlassCard)`
-  gap: ${space.sm};
+// The fields sit together in one calm panel with short labels.
+const FieldsPanel = styled.div`
+  display: grid;
+  gap: ${space.lg};
   padding: ${space.lg};
+  border-radius: ${radii.large};
+  ${panelSurface}
+`;
+
+// One short line and the info plate that opens the long explanation.
+const Intro = styled.div`
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: ${space.sm};
+  align-items: center;
+  & > :last-child {
+    display: contents;
+  }
+  [data-state] {
+    grid-column: 1 / -1;
+  }
 `;
 
 // Full-width buttons as at the bottom of every Figma screen.
