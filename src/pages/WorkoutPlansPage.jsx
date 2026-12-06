@@ -1,3 +1,4 @@
+import { staggerChildren } from '../styles/motion';
 import { useNavigate } from 'react-router-dom';
 import styled from 'styled-components';
 import { BiGridAlt, BiPlus } from 'react-icons/bi';
@@ -142,6 +143,7 @@ const PlanList = styled.ul`
   grid-template-columns: minmax(0, 1fr);
   gap: ${space.md};
   list-style: none;
+  ${staggerChildren()}
 `;
 
 const ArchiveSummary = styled.summary`

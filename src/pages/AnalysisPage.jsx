@@ -15,6 +15,7 @@ import { toDateKey } from '../utils/workoutLog';
 import { migratePlan } from '../utils/workoutPlan';
 import memoizeLast from '../utils/memoizeLast';
 import FilterBar from '../components/analysis/FilterBar';
+import KpiTiles from '../components/analysis/NumberTiles';
 import MuscleTableCard from '../components/analysis/MuscleTableCard';
 import { planChoices } from '../components/analysis/PlanChips';
 import { paths, useFormat } from '../components/analysis/format';
@@ -22,7 +23,6 @@ import { MIN_WEEKS, byDate, dashboardData } from '../components/analysis/dashboa
 import {
   ExercisesCard,
   GroupSetsCard,
-  KpiCard,
   RecordsCard,
   SeriesCard,
   SkippedList,
@@ -35,6 +35,22 @@ const LARGE_DIARY = 200;
 const migratePlans = memoizeLast(plans => plans.map(migratePlan));
 const sortWorkouts = memoizeLast(workouts => [...workouts].sort(byDate));
 const setRowsOf = memoizeLast(toSetRows);
+// Where a tap on a number tile goes: the chart of that number.
+const TILE_TARGETS = {
+  workouts: 'chart-workouts',
+  sets: 'chart-groups',
+  volume: 'chart-volume',
+  streak: 'card-streak',
+};
+
+function showCard(key) {
+  const target = document.getElementById(TILE_TARGETS[key]);
+  if (!target?.scrollIntoView) return;
+  const calm = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  target.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' });
+  target.focus({ preventScroll: true });
+}
+
 const dashboardOf = memoizeLast((plans, workouts, search, today, allRows) =>
   dashboardData({ plans, workouts, filters: parseFilters(search), today, allRows })
 );
@@ -118,6 +134,13 @@ export default function AnalysisPage({ plans = [], workouts = [], today: todayPr
         count={data.workoutCount}
         rangeText={rangeText}
       />
+      <KpiTiles
+        kpis={data.kpis}
+        compare={data.compare}
+        streak={data.streak}
+        emptyText={emptyText}
+        onSelect={showCard}
+      />
 
       {noMatch && (
         <Message>
@@ -129,38 +152,70 @@ export default function AnalysisPage({ plans = [], workouts = [], today: todayPr
       )}
 
       <Cards>
-        <KpiCard kpis={data.kpis} compare={data.compare} emptyText={emptyText} />
-        <StreakCard streak={data.streak} schedule={data.schedule} emptyText={emptyText} />
-        <RenderWhenVisible>
-          <SeriesCard
-            title={t(weekly ? 'analysis.workoutsChart.titleWeek' : 'analysis.workoutsChart.titleMonth')}
-            valueName={t('analysis.kpi.workouts')}
-            series={data.workoutsSeries}
-            format={value => format.number(value)}
-            reference={weekly ? { value: data.streak.weeklyTarget, label: t('analysis.workoutsChart.target', { count: data.streak.weeklyTarget }) } : null}
-            enoughWeeks={enoughWeeks}
-            emptyText={emptyText}
-          />
-        </RenderWhenVisible>
-        <RenderWhenVisible>
-          <SeriesCard
-            title={t(weekly ? 'analysis.volumeChart.titleWeek' : 'analysis.volumeChart.titleMonth')}
-            valueName={t('analysis.volumeChart.unit')}
-            series={data.volumeSeries}
-            format={value => format.number(value, 0)}
-            showValues={data.volumeSeries.length <= 6}
-            enoughWeeks={enoughWeeks}
-            emptyText={emptyText}
-          />
-        </RenderWhenVisible>
+        <StreakCard
+          streak={data.streak}
+          schedule={data.schedule}
+          emptyText={emptyText}
+        />
+        <Anchor id="chart-workouts" tabIndex={-1}>
+          <RenderWhenVisible>
+            <SeriesCard
+              title={t(
+                weekly
+                  ? 'analysis.workoutsChart.titleWeek'
+                  : 'analysis.workoutsChart.titleMonth'
+              )}
+              valueName={t('analysis.kpi.workouts')}
+              series={data.workoutsSeries}
+              format={value => format.number(value)}
+              reference={
+                weekly
+                  ? {
+                      value: data.streak.weeklyTarget,
+                      label: t('analysis.workoutsChart.target', {
+                        count: data.streak.weeklyTarget,
+                      }),
+                    }
+                  : null
+              }
+              enoughWeeks={enoughWeeks}
+              emptyText={emptyText}
+            />
+          </RenderWhenVisible>
+        </Anchor>
+        <Anchor id="chart-volume" tabIndex={-1}>
+          <RenderWhenVisible>
+            <SeriesCard
+              title={t(
+                weekly
+                  ? 'analysis.volumeChart.titleWeek'
+                  : 'analysis.volumeChart.titleMonth'
+              )}
+              valueName={t('analysis.volumeChart.unit')}
+              series={data.volumeSeries}
+              format={value => format.number(value, 0)}
+              showValues={data.volumeSeries.length <= 6}
+              enoughWeeks={enoughWeeks}
+              emptyText={emptyText}
+            />
+          </RenderWhenVisible>
+        </Anchor>
         <MapSlot>
           <RenderWhenVisible minHeight="320px">
             <MuscleTableCard regionSets={data.regionSets} emptyText={emptyText} />
           </RenderWhenVisible>
         </MapSlot>
-        <RenderWhenVisible>
-          <GroupSetsCard groupSets={data.groupSets} plannedSets={data.plannedGroupSets} enoughWeeks={enoughWeeks} emptyText={emptyText} />
-        </RenderWhenVisible>
+        <Anchor id="chart-groups" tabIndex={-1}>
+          <RenderWhenVisible>
+            <GroupSetsCard
+              groupSets={data.groupSets}
+              plannedSets={data.plannedGroupSets}
+              groupExercises={data.groupExercises}
+              enoughWeeks={enoughWeeks}
+              emptyText={emptyText}
+            />
+          </RenderWhenVisible>
+        </Anchor>
         <RenderWhenVisible>
           <RecordsCard records={data.records} emptyText={emptyText} />
         </RenderWhenVisible>
@@ -210,6 +265,14 @@ const Cards = styled.div`
     & > * {
       grid-column: 1;
     }
+  }
+`;
+
+const Anchor = styled.div`
+  min-width: 0;
+  scroll-margin-top: ${space.lg};
+  &:focus {
+    outline: none;
   }
 `;
 

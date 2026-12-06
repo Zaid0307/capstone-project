@@ -7,7 +7,11 @@ import Button from '../components/ui/Button';
 import Message from '../components/ui/Message';
 import PageTitle from '../components/ui/PageTitle';
 import ListRow from '../components/ui/ListRow';
-import Metric, { MetricGrid } from '../components/ui/Metric';
+import {
+  StatGrid,
+  StatTile as Metric,
+} from '../components/analysis/NumberTiles';
+import CardHeader from '../components/analysis/CardHeader';
 import { useTranslation } from '../i18n/LanguageContext';
 import { colors, fontWeights, sizes, space } from '../styles/tokens';
 import { MUSCLES } from '../data/muscles';
@@ -39,9 +43,22 @@ import FilterBar from '../components/analysis/FilterBar';
 import LineChart, { yDomain } from '../components/analysis/LineChart';
 import { planChoices } from '../components/analysis/PlanChips';
 import { byDate } from '../components/analysis/dashboardData';
-import { recordValueText, trainingRecords } from '../components/workout/workoutRecords';
-import { exerciseNameOf, paths, useFormat, workoutTitle } from '../components/analysis/format';
-import { Card, CardTitle, Muted, PlainList, Segmented } from '../components/analysis/styles';
+import {
+  recordValueText,
+  trainingRecords,
+} from '../components/workout/workoutRecords';
+import {
+  exerciseNameOf,
+  paths,
+  useFormat,
+  workoutTitle,
+} from '../components/analysis/format';
+import {
+  Card,
+  Muted,
+  PlainList,
+  Segmented,
+} from '../components/analysis/styles';
 
 const KG_METRICS = ['e1rm', 'weight', 'volume'];
 const LINE_METRICS = ['e1rm', 'weight', 'seconds'];
@@ -258,11 +275,11 @@ export default function ExerciseAnalysisPage({ plans = [], workouts = [], today:
       <Columns>
         <Column>
           <Card aria-labelledby="exerciseKpiTitle">
-            <CardTitle id="exerciseKpiTitle">{t('analysis.kpi.title')}</CardTitle>
+            <CardHeader id="exerciseKpiTitle" title={t('analysis.kpi.title')} />
             {sessions.length === 0 ? (
               <p>{t('analysis.exercise.noneInRange')}</p>
             ) : (
-              <MetricGrid>
+              <StatGrid>
                 {hasWeight && (
                   <>
                     <Metric value={bySide(items => maxOf(items, 'e1rm'), 'e1rm')} unit={t('analysis.metric.bestE1rm')} />
@@ -288,7 +305,7 @@ export default function ExerciseAnalysisPage({ plans = [], workouts = [], today:
                     unit={t('analysis.exercise.change')}
                   />
                 )}
-              </MetricGrid>
+              </StatGrid>
             )}
           </Card>
 
@@ -319,12 +336,16 @@ export default function ExerciseAnalysisPage({ plans = [], workouts = [], today:
                 rows={tableRows}
               />
             }
-            footer={
-              <>
-                {isLine && pointCount > 0 && <Muted>{t(perSide ? 'analysis.exercise.legend' : 'analysis.exercise.legendSingle')}</Muted>}
-                {chartNote && <Muted>{chartNote}</Muted>}
-              </>
+            info={
+              isLine && pointCount > 0
+                ? t(
+                    perSide
+                      ? 'analysis.exercise.legend'
+                      : 'analysis.exercise.legendSingle'
+                  )
+                : null
             }
+            footer={chartNote && <Muted>{chartNote}</Muted>}
           >
             {metrics.length > 1 && (
               <Segmented role="group" aria-label={t('analysis.exercise.metric')}>
@@ -341,7 +362,10 @@ export default function ExerciseAnalysisPage({ plans = [], workouts = [], today:
         </Column>
         <Column>
           <Card aria-labelledby="exerciseBestsTitle">
-            <CardTitle id="exerciseBestsTitle">{t('analysis.exercise.bests')}</CardTitle>
+            <CardHeader
+              id="exerciseBestsTitle"
+              title={t('analysis.exercise.bests')}
+            />
             <PlainList>
               {bests.map(best => (
                 <li key={`${best.type}-${best.side}`}>
@@ -370,7 +394,10 @@ export default function ExerciseAnalysisPage({ plans = [], workouts = [], today:
           </Card>
 
           <Card aria-labelledby="exerciseSessionsTitle">
-            <CardTitle id="exerciseSessionsTitle">{t('analysis.exercise.sessionList')}</CardTitle>
+            <CardHeader
+              id="exerciseSessionsTitle"
+              title={t('analysis.exercise.sessionList')}
+            />
             {sessionList.length === 0 ? (
               <p>{t('analysis.exercise.noneInRange')}</p>
             ) : (

@@ -19,6 +19,26 @@ function setup(props = {}) {
   return { onSave };
 }
 
+describe('GoalsCard track', () => {
+  it('exposes the progress of a goal as a progressbar with its value', () => {
+    const goal = {
+      id: 'g1',
+      type: 'frequency',
+      perWeek: 3,
+      weeks: 8,
+      startDate: '2026-11-01',
+      deadline: null,
+      reachedAt: null,
+    };
+    setup({ goals: [goal], workouts: [] });
+    const bar = screen.getByRole('progressbar');
+    expect(bar).toHaveAttribute('aria-valuemin', '0');
+    expect(bar).toHaveAttribute('aria-valuemax', '100');
+    expect(bar).toHaveAttribute('aria-valuenow');
+    expect(bar).toHaveAccessibleName(/Progress of/);
+  });
+});
+
 describe('GoalsCard suggestions (E147)', () => {
   it('takes over a suggestion with one tap', async () => {
     const { onSave } = setup();

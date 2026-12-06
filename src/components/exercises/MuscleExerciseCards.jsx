@@ -1,3 +1,4 @@
+import { staggerChildren } from '../../styles/motion';
 import { Link } from 'react-router-dom';
 import styled from 'styled-components';
 import GlassCard from '../ui/GlassCard';
@@ -74,6 +75,7 @@ export default function MuscleExerciseCards({ exercises, group }) {
 const Cards = styled.div`
   display: grid;
   gap: ${space.md};
+  ${staggerChildren('> *')}
 `;
 
 const CardTitle = styled.h2`
@@ -86,4 +88,5 @@ const Rows = styled.ul`
   display: grid;
   gap: ${space.sm};
   list-style: none;
+  ${staggerChildren()}
 `;

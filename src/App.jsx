@@ -3,6 +3,7 @@ import { Navigate, Route, Routes, useNavigate } from 'react-router-dom';
 import TodayPage from './pages/TodayPage';
 import useWorkoutPlans from './hooks/useWorkoutPlans';
 import useWorkoutLog from './hooks/useWorkoutLog';
+import PageTransitions from './components/layout/PageTransitions';
 import SaveError from './components/ui/SaveError';
 import { UndoProvider } from './components/ui/UndoProvider';
 import { legacyRedirects, routes } from './routes';
@@ -102,6 +103,7 @@ export default function App() {
 
   return (
     <UndoProvider>
+      <PageTransitions />
       {(planError || workoutError) && (
         <SaveError
           error={planError ?? workoutError}

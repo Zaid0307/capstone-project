@@ -1,3 +1,4 @@
+import { staggerChildren } from '../styles/motion';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import styled from 'styled-components';
@@ -1278,6 +1279,7 @@ const SetList = styled.ol`
   display: grid;
   gap: ${space.md};
   list-style: none;
+  ${staggerChildren()}
 `;
 
 // The fields of a set (or of one side): small grey label above each field.

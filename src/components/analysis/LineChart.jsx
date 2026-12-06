@@ -1,3 +1,4 @@
+import { useId } from 'react';
 import styled from 'styled-components';
 import { colors } from '../../styles/tokens';
 import { daysBetween } from '../../utils/analysis';
@@ -29,6 +30,7 @@ const star = (x, y, r = 6) =>
   }).join(' ');
 
 export default function LineChart({ series, formatValue, formatDate, titleId, descriptionId }) {
+  const gradientId = useId();
   const points = series.flatMap(item => item.points);
   const dates = points.map(point => point.date).sort();
   const first = dates[0];
@@ -52,9 +54,15 @@ export default function LineChart({ series, formatValue, formatDate, titleId, de
 
   return (
     <Svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} role="img" aria-labelledby={titleId} aria-describedby={descriptionId}>
+      <defs>
+        <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" style={{ stopColor: colors.accent, stopOpacity: 0.34 }} />
+          <stop offset="1" style={{ stopColor: colors.accent, stopOpacity: 0 }} />
+        </linearGradient>
+      </defs>
       {ticks.map(tick => (
         <g key={tick}>
-          <line x1={PAD.left} x2={WIDTH - PAD.right} y1={y(tick)} y2={y(tick)} style={{ stroke: colors.surfaceMuted }} />
+          <line x1={PAD.left} x2={WIDTH - PAD.right} y1={y(tick)} y2={y(tick)} style={{ stroke: colors.line }} />
           <text x={PAD.left - 4} y={y(tick) + 4} textAnchor="end" className="label">
             {formatValue(tick)}
           </text>
@@ -76,12 +84,26 @@ export default function LineChart({ series, formatValue, formatDate, titleId, de
         return (
           <g key={item.key}>
             {segments.map((segment, index) => (
+              <polygon
+                key={`area-${index}`}
+                points={[
+                  `${x(segment[0].date).toFixed(1)},${PAD.top + plotHeight}`,
+                  ...segment.map(point => `${x(point.date).toFixed(1)},${y(point.value).toFixed(1)}`),
+                  `${x(segment[segment.length - 1].date).toFixed(1)},${PAD.top + plotHeight}`,
+                ].join(' ')}
+                fill={`url(#${gradientId})`}
+                stroke="none"
+              />
+            ))}
+            {segments.map((segment, index) => (
               <polyline
                 key={index}
                 points={segment.map(point => `${x(point.date).toFixed(1)},${y(point.value).toFixed(1)}`).join(' ')}
                 fill="none"
-                style={{ stroke: colors.primary }}
-                strokeWidth="2"
+                style={{ stroke: colors.accent }}
+                strokeWidth="3"
+                strokeLinecap="round"
+                strokeLinejoin="round"
                 strokeDasharray={item.dashed ? '6 4' : undefined}
               />
             ))}
@@ -90,9 +112,15 @@ export default function LineChart({ series, formatValue, formatDate, titleId, de
               const py = y(point.value);
               if (point.isRecord) return <polygon key={index} points={star(px, py, 7)} style={{ fill: colors.muscleHighlight, stroke: colors.text }} />;
               return item.marker === 'square' ? (
-                <rect key={index} x={px - 4} y={py - 4} width="8" height="8" style={{ fill: colors.surface, stroke: colors.primary }} strokeWidth="2" />
+                <rect key={index} x={px - 4} y={py - 4} width="8" height="8" style={{ fill: colors.surface, stroke: colors.accent }} strokeWidth="2" />
+              ) : index === item.points.length - 1 ? (
+                // The latest point is the highlighted one.
+                <g key={index}>
+                  <circle cx={px} cy={py} r="9" style={{ fill: colors.accentGlow }} />
+                  <circle cx={px} cy={py} r="5" style={{ fill: colors.accent, stroke: colors.background }} strokeWidth="2" />
+                </g>
               ) : (
-                <circle key={index} cx={px} cy={py} r="4" style={{ fill: colors.primary }} />
+                <circle key={index} cx={px} cy={py} r="3" style={{ fill: colors.accent }} />
               );
             })}
           </g>
@@ -115,7 +143,8 @@ const Svg = styled.svg`
   overflow: hidden;
   .label {
     fill: ${colors.textMuted};
-    font-size: 11px;
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
   }
   .series {
     fill: ${colors.text};

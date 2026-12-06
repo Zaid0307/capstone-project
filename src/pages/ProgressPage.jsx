@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import PageLayout from '../components/layout/PageLayout';
-import PageTitle, { PageSubtitle } from '../components/ui/PageTitle';
+import PageTitle from '../components/ui/PageTitle';
 import GoalsCard from '../components/progress/GoalsCard';
 import BodyDataCard from '../components/progress/BodyDataCard';
 import HealthImportCard from '../components/progress/HealthImportCard';
@@ -9,9 +9,12 @@ import { isPlanActive, migratePlan } from '../utils/workoutPlan';
 import { toDateKey } from '../utils/workoutLog';
 import { useTranslation } from '../i18n/LanguageContext';
 
-// "Fortschritt" (E136–E138): goals, body data and the Apple Health import, with
-// plain building blocks; the looks come with V9. Route: routes.progress.
-export default function ProgressPage({ plans = [], workouts = [], onAddWorkout }) {
+// "Fortschritt" (E136–E138) in V10: goals, body data and the Apple Health import. Route: routes.progress.
+export default function ProgressPage({
+  plans = [],
+  workouts = [],
+  onAddWorkout,
+}) {
   const { t } = useTranslation();
   const today = toDateKey();
   const goals = useSyncedEntries('goal');
@@ -21,7 +24,6 @@ export default function ProgressPage({ plans = [], workouts = [], onAddWorkout }
   return (
     <PageLayout>
       <PageTitle>{t('progress.title')}</PageTitle>
-      <PageSubtitle>{t('progress.subtitle')}</PageSubtitle>
       <GoalsCard
         goals={goals.entries}
         onSave={goals.save}

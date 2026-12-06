@@ -1,9 +1,23 @@
 import styled from 'styled-components';
-import { glassCard, glassSurface, pressable, primaryGlassSurface, sheen } from '../ui/glass';
-import { colors, fontSizes, fontWeights, radii, sizes, space } from '../../styles/tokens';
+import {
+  glassSurface,
+  panelSurface,
+  pressable,
+  primaryGlassSurface,
+  sheen,
+} from '../ui/glass';
+import {
+  colors,
+  fonts,
+  fontSizes,
+  fontWeights,
+  radii,
+  sizes,
+  space,
+} from '../../styles/tokens';
 
 // Shared building blocks of the calendar and analysis pages, in the look of the
-// Figma page V7 (design-handoff/figma-heute/v7): glass cards, radius 24.
+// V10 "Kinetik-Glas": content sits on calm dark panels, everything tappable is glass.
 
 export const Card = styled.section`
   display: flex;
@@ -12,7 +26,7 @@ export const Card = styled.section`
   min-width: 0;
   padding: ${space.lg};
   border-radius: ${radii.large};
-  ${glassCard}
+  ${panelSurface}
 `;
 
 export const CardTitle = styled.h2`
@@ -113,8 +127,9 @@ export const Stats = styled.dl`
     font-size: ${fontSizes.caption};
   }
   dd {
-    font-size: ${fontSizes.lead};
-    font-weight: ${fontWeights.bold};
+    font-family: ${fonts.heading};
+    font-size: 1.5rem;
+    font-weight: ${fontWeights.display};
     font-variant-numeric: tabular-nums;
     overflow-wrap: anywhere;
   }
@@ -132,24 +147,60 @@ export const PlainList = styled.ul`
   min-width: 0;
 `;
 
+// Glass segmented control (periods, metrics): one pill with a volt glass thumb on the chosen button.
 export const Segmented = styled.div`
   display: flex;
-  flex-wrap: wrap;
   max-width: 100%;
-  border: 1px solid ${colors.border};
-  border-radius: ${radii.small};
-  overflow: hidden;
+  padding: 3px;
+  border-radius: ${radii.pill};
+  overflow-x: auto;
+  scrollbar-width: none;
+  ${glassSurface}
   button {
     flex: 1 1 auto;
-    min-height: ${sizes.touchTarget};
+    min-width: ${sizes.touchTarget};
+    min-height: 40px;
     padding: 0 ${space.md};
-    border: none;
-    background-color: ${colors.surface};
+    border: 0;
+    border-radius: ${radii.pill};
+    background: transparent;
     color: ${colors.text};
+    font-family: ${fonts.heading};
+    font-size: ${fontSizes.lead};
+    font-weight: ${fontWeights.bold};
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+    ${pressable}
   }
   button[aria-pressed='true'] {
-    background-color: ${colors.primary};
-    color: ${colors.onPrimary};
-    font-weight: ${fontWeights.medium};
+    ${primaryGlassSurface}
   }
+`;
+
+export const Head = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: ${space.sm};
+  min-width: 0;
+  & > :first-child {
+    min-width: 0;
+  }
+`;
+
+export const Tools = styled.div`
+  display: flex;
+  gap: ${space.sm};
+  flex-shrink: 0;
+`;
+
+// Opened explanation of an info button.
+export const InfoPanel = styled.div`
+  display: grid;
+  gap: ${space.sm};
+  padding: ${space.md} ${space.lg};
+  border-radius: ${radii.small};
+  background-color: ${colors.surfaceMuted};
+  color: ${colors.textMuted};
+  font-size: ${fontSizes.caption};
 `;

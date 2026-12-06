@@ -1,5 +1,6 @@
 import { css, keyframes } from 'styled-components';
-import { colors, effects, motion, shadows } from '../../styles/tokens';
+import { colors, effects, shadows } from '../../styles/tokens';
+import { duration, easing } from '../../styles/motion';
 
 // Surfaces of the Figma page "V7 · Studio & Glass" as shared style blocks.
 
@@ -63,7 +64,9 @@ export const sheenKeyframes = keyframes`
   100% { left: 140%; }
 `;
 
-// Very slow, very faint light reflection that wanders over a tappable surface.
+// Very slow, very faint light reflection (E160: only `strong`, i.e. the primary
+// button and the active navigation pill; small glass surfaces stay calm and only
+// keep the layout part, so the other motions read clearly).
 // Every element gets its own rhythm (9-14 s) without JavaScript: siblings are
 // staggered by nth-child (negative delays, so they are mid-way from the start).
 // `strong` is only for the primary button and the active navigation item.
@@ -72,39 +75,42 @@ export const sheen = (strong = false) => css`
   position: relative;
   overflow: hidden;
   isolation: isolate;
-  &::after {
-    content: '';
-    position: absolute;
-    top: -50%;
-    bottom: -50%;
-    left: -70%;
-    width: 45%;
-    z-index: 0;
-    pointer-events: none;
-    transform: skewX(-22deg);
-    background: linear-gradient(90deg, transparent, ${strong ? colors.sheenStrong : colors.sheen}, transparent);
-    animation: ${sheenKeyframes} var(--sheen-t, 11s) ease-in-out var(--sheen-d, 0s) infinite;
-  }
-  &:nth-child(5n + 1) { --sheen-t: 11s; --sheen-d: 0s; }
-  &:nth-child(5n + 2) { --sheen-t: 13s; --sheen-d: -4s; }
-  &:nth-child(5n + 3) { --sheen-t: 9s; --sheen-d: -7s; }
-  &:nth-child(5n + 4) { --sheen-t: 14s; --sheen-d: -2s; }
-  &:nth-child(5n) { --sheen-t: 12s; --sheen-d: -9s; }
-  @media (prefers-reduced-motion: reduce) {
+  ${strong &&
+  css`
     &::after {
-      animation: none;
-      display: none;
+      content: '';
+      position: absolute;
+      top: -50%;
+      bottom: -50%;
+      left: -70%;
+      width: 45%;
+      z-index: 0;
+      pointer-events: none;
+      transform: skewX(-22deg);
+      background: linear-gradient(90deg, transparent, ${colors.sheenStrong}, transparent);
+      animation: ${sheenKeyframes} var(--sheen-t, 11s) ease-in-out var(--sheen-d, 0s) infinite;
     }
-  }
+    &:nth-child(5n + 1) { --sheen-t: 11s; --sheen-d: 0s; }
+    &:nth-child(5n + 2) { --sheen-t: 13s; --sheen-d: -4s; }
+    &:nth-child(5n + 3) { --sheen-t: 9s; --sheen-d: -7s; }
+    &:nth-child(5n + 4) { --sheen-t: 14s; --sheen-d: -2s; }
+    &:nth-child(5n) { --sheen-t: 12s; --sheen-d: -9s; }
+    @media (prefers-reduced-motion: reduce) {
+      &::after {
+        animation: none;
+        display: none;
+      }
+    }
+  `}
 `;
 
 // Press feedback and visible focus shared by all glass controls.
 export const pressable = css`
-  transition: transform ${motion.normal} cubic-bezier(0.2, 0.9, 0.2, 1), filter ${motion.normal}, box-shadow ${motion.normal},
-    background-color ${motion.fast};
+  transition: transform ${duration.base} ${easing.spring}, filter ${duration.fast}, box-shadow ${duration.base},
+    background-color ${duration.fast};
   -webkit-tap-highlight-color: transparent;
   &:active:not(:disabled) {
-    transform: scale(0.95);
+    transform: scale(0.96);
     filter: brightness(1.15);
   }
   &:focus-visible {

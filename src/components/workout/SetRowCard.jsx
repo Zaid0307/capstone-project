@@ -1,5 +1,6 @@
 import styled from 'styled-components';
-import { MdCheck } from 'react-icons/md';
+import AnimatedCheck from '../ui/AnimatedCheck';
+import { duration, easing, stamp } from '../../styles/motion';
 import { colors, fonts, fontWeights } from '../../styles/tokens';
 import { glassSurface, pressable } from '../ui/glass';
 
@@ -15,7 +16,7 @@ function SetHead({ number, summary, state }) {
         {number}
       </NumberPlate>
       <Summary aria-hidden="true">{summary}</Summary>
-      {state === 'done' && <MdCheck className="check" aria-hidden="true" />}
+      {state === 'done' && <AnimatedCheck className="check" />}
     </>
   );
 }
@@ -102,6 +103,7 @@ const NumberPlate = styled.i`
     border-color: ${colors.accent};
     background-color: ${colors.accent};
     color: ${colors.onPrimary};
+    animation: ${stamp} ${duration.slow} ${easing.spring};
   }
   &[data-state='suggested'] {
     border-style: dashed;

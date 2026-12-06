@@ -1,3 +1,4 @@
+import { staggerChildren } from '../../styles/motion';
 import { useId, useState } from 'react';
 import styled from 'styled-components';
 import { BiSearch } from 'react-icons/bi';
@@ -160,4 +161,5 @@ const Results = styled.ul`
   display: grid;
   gap: ${space.md};
   list-style: none;
+  ${staggerChildren()}
 `;

@@ -1,3 +1,4 @@
+import { staggerChildren } from '../../styles/motion';
 import styled from 'styled-components';
 import { useTranslation } from '../../i18n/LanguageContext';
 import { colors, fontSizes, fontWeights, radii,  space } from '../../styles/tokens';
@@ -44,6 +45,7 @@ const Days = styled.ol`
   display: grid;
   gap: ${space.xs};
   list-style: none;
+  ${staggerChildren()}
 `;
 
 // One glass row per day: the state glyph first, then the date and what was trained.

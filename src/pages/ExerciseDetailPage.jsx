@@ -1,3 +1,5 @@
+import { duration, easing } from '../styles/motion';
+import Collapse from '../components/ui/Collapse';
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import styled from 'styled-components';
@@ -163,7 +165,9 @@ export default function ExerciseDetailPage({ exerciseId: exerciseIdProp }) {
                   <span>{shortStep(step)}</span>
                   <BiChevronDown aria-hidden="true" data-open={openStep === index ? '' : undefined} />
                 </StepButton>
-                {openStep === index && <StepText>{step}</StepText>}
+                <Collapse open={openStep === index}>
+                  <StepText>{step}</StepText>
+                </Collapse>
               </li>
             ))}
           </Steps>
@@ -341,7 +345,7 @@ const StepButton = styled.button`
     flex-shrink: 0;
     color: ${colors.textMuted};
     font-size: 1.375rem;
-    transition: transform 180ms;
+    transition: transform ${duration.base} ${easing.spring};
   }
   & > svg[data-open] {
     transform: rotate(180deg);

@@ -1,27 +1,61 @@
 import { useId, useState } from 'react';
 import styled from 'styled-components';
-import GlassCard from '../ui/GlassCard';
+import {
+  MdClose,
+  MdHistory,
+  MdNorthEast,
+  MdPostAdd,
+  MdSouthEast,
+} from 'react-icons/md';
 import Button from '../ui/Button';
-import ListRow from '../ui/ListRow';
+import GlassRow from '../ui/GlassRow';
+import PlateButton from '../ui/PlateButton';
+import ScreenReaderOnly from '../ui/ScreenReaderOnly';
 import { ErrorText, Field, Input, Label } from '../planEditor/formStyles';
-import { BODY_METRIC_IDS, metricSummary, withBodyValues } from '../../utils/bodyMetrics';
-import { colors, fontSizes, fontWeights, space } from '../../styles/tokens';
+import {
+  BODY_METRIC_IDS,
+  metricSeries,
+  metricSummary,
+  withBodyValues,
+} from '../../utils/bodyMetrics';
+import { colors, fontSizes, space } from '../../styles/tokens';
 import { useTranslation } from '../../i18n/LanguageContext';
+import Sparkline from './Sparkline';
+import {
+  Big,
+  Chip,
+  Chips,
+  FormPanel,
+  Muted,
+  Panel,
+  Section,
+  SectionTitle,
+} from './progressStyles';
 
 const HISTORY = 5;
-const empty = () => Object.fromEntries(BODY_METRIC_IDS.map(metric => [metric, '']));
+const SPARK_POINTS = 12;
+const empty = () =>
+  Object.fromEntries(BODY_METRIC_IDS.map(metric => [metric, '']));
 
-// Body weight and measurements (E137): entry of one day, then per metric the
-// latest value, the 7-day average and the change per week; the latest entries
-// can be removed. The chart comes with V9.
+// Body weight and measurements (E137) in V10: per metric a panel with the latest
+// value big, the change per week as a colored arrow chip and a small sparkline.
+// New values open below a glass row; the latest entries sit behind another one.
 export default function BodyDataCard({ entries, onSave, onRemove, today }) {
   const { t, language } = useTranslation();
   const id = useId();
   const [date, setDate] = useState(today);
   const [values, setValues] = useState(empty);
   const [message, setMessage] = useState({ text: '', isError: false });
-  const number = value => Number(value).toLocaleString(language, { maximumFractionDigits: 1 });
-  const dateText = value => new Date(`${value}T12:00:00`).toLocaleDateString(language, { day: 'numeric', month: 'long', year: 'numeric' });
+  const [formOpen, setFormOpen] = useState(false);
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const number = value =>
+    Number(value).toLocaleString(language, { maximumFractionDigits: 1 });
+  const dateText = value =>
+    new Date(`${value}T12:00:00`).toLocaleDateString(language, {
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
+    });
 
   function save(event) {
     event.preventDefault();
@@ -32,103 +66,196 @@ export default function BodyDataCard({ entries, onSave, onRemove, today }) {
     }
     onSave(entry);
     setValues(empty());
-    setMessage({ text: t('body.saved', { date: dateText(date) }), isError: false });
+    setMessage({
+      text: t('body.saved', { date: dateText(date) }),
+      isError: false,
+    });
+    setFormOpen(false);
   }
 
-  const latest = [...entries].sort((a, b) => b.date.localeCompare(a.date)).slice(0, HISTORY);
+  const latest = [...entries]
+    .sort((a, b) => b.date.localeCompare(a.date))
+    .slice(0, HISTORY);
 
   return (
-    <GlassCard aria-labelledby={`${id}-title`}>
-      <Heading id={`${id}-title`}>{t('body.title')}</Heading>
-      <Rows>
+    <Section aria-labelledby={`${id}-title`}>
+      <SectionTitle id={`${id}-title`}>{t('body.title')}</SectionTitle>
+      <Metrics>
         {BODY_METRIC_IDS.map(metric => {
           const summary = metricSummary(entries, metric, today);
+          // Measurements without a value stay out of the way; weight is always shown.
+          if (!summary.latest && metric !== 'weight') return null;
           const unit = summary.unit;
-          const description = summary.latest
+          const trend = summary.perWeek;
+          const change =
+            trend !== null && trend !== 0
+              ? `${trend > 0 ? '+' : ''}${number(trend)}`
+              : null;
+          const spoken = summary.latest
             ? [
-                t('body.summary', { value: number(summary.latest.value), average: number(summary.latest.average), unit }),
-                summary.perWeek !== null
-                  ? t('body.trend', { change: `${summary.perWeek > 0 ? '+' : ''}${number(summary.perWeek)}`, unit })
+                t('body.summary', {
+                  value: number(summary.latest.value),
+                  average: number(summary.latest.average),
+                  unit,
+                }),
+                trend !== null
+                  ? t('body.trend', {
+                      change: `${trend > 0 ? '+' : ''}${number(trend)}`,
+                      unit,
+                    })
                   : null,
               ]
                 .filter(Boolean)
                 .join(' · ')
             : t('body.noValue');
-          return <ListRow key={metric} title={t(`body.metric.${metric}`)} description={description} />;
+          const spark = metricSeries(entries, metric)
+            .slice(-SPARK_POINTS)
+            .map(point => point.value);
+          return (
+            <li key={metric}>
+              <MetricPanel aria-label={t(`body.metric.${metric}`)}>
+                <Name>{t(`body.metric.${metric}`)}</Name>
+                <ScreenReaderOnly>{spoken}</ScreenReaderOnly>
+                <Value aria-hidden="true">
+                  <Big>
+                    {summary.latest ? number(summary.latest.value) : '–'}
+                    <small>{unit}</small>
+                  </Big>
+                  <Sparkline values={spark} />
+                </Value>
+                {change && (
+                  <Chips aria-hidden="true">
+                    <Chip $color={trend > 0 ? colors.accent : colors.warn}>
+                      {trend > 0 ? <MdNorthEast /> : <MdSouthEast />}
+                      {change} {unit}
+                    </Chip>
+                  </Chips>
+                )}
+              </MetricPanel>
+            </li>
+          );
         })}
-      </Rows>
+      </Metrics>
 
-      <Form onSubmit={save} noValidate>
-        <Field>
-          <Label htmlFor={`${id}-date`}>{t('body.date')}</Label>
-          <Input id={`${id}-date`} type="date" max={today} value={date} onChange={event => setDate(event.target.value)} />
-        </Field>
-        <Grid>
-          {BODY_METRIC_IDS.map(metric => (
-            <Field key={metric}>
-              <Label htmlFor={`${id}-${metric}`}>{t(`body.metric.${metric}`)}</Label>
-              <Input
-                id={`${id}-${metric}`}
-                inputMode="decimal"
-                value={values[metric]}
-                onChange={event => setValues(current => ({ ...current, [metric]: event.target.value }))}
-              />
-            </Field>
-          ))}
-        </Grid>
-        {message.isError ? <ErrorText role="alert">{message.text}</ErrorText> : <Muted role="status">{message.text}</Muted>}
-        <Button type="submit">{t('body.save')}</Button>
-      </Form>
+      {message.isError ? (
+        <ErrorText role="alert">{message.text}</ErrorText>
+      ) : (
+        <Muted role="status">{message.text}</Muted>
+      )}
+
+      <GlassRow
+        aria-expanded={formOpen}
+        aria-controls={`${id}-form`}
+        onClick={() => setFormOpen(!formOpen)}
+      >
+        <MdPostAdd aria-hidden="true" />
+        {t('body.new')}
+      </GlassRow>
+      {formOpen && (
+        <FormPanel id={`${id}-form`} onSubmit={save} noValidate>
+          <Field>
+            <Label htmlFor={`${id}-date`}>{t('body.date')}</Label>
+            <Input
+              id={`${id}-date`}
+              type="date"
+              max={today}
+              value={date}
+              onChange={event => setDate(event.target.value)}
+            />
+          </Field>
+          <Grid>
+            {BODY_METRIC_IDS.map(metric => (
+              <Field key={metric}>
+                <Label htmlFor={`${id}-${metric}`}>
+                  {t(`body.metric.${metric}`)}
+                </Label>
+                <Input
+                  id={`${id}-${metric}`}
+                  inputMode="decimal"
+                  value={values[metric]}
+                  onChange={event =>
+                    setValues(current => ({
+                      ...current,
+                      [metric]: event.target.value,
+                    }))
+                  }
+                />
+              </Field>
+            ))}
+          </Grid>
+          <Button type="submit">{t('body.save')}</Button>
+        </FormPanel>
+      )}
 
       {latest.length > 0 && (
         <>
-          <SubHeading>{t('body.history')}</SubHeading>
-          <History>
-            {latest.map(entry => (
-              <li key={entry.id}>
-                <span>
-                  {dateText(entry.date)}:{' '}
-                  {BODY_METRIC_IDS.filter(metric => entry.values?.[metric] !== undefined)
-                    .map(metric => `${t(`body.metric.${metric}`)} ${number(entry.values[metric])}`)
-                    .join(', ')}
-                </span>
-                <Button type="button" $variant="secondary" onClick={() => onRemove(entry.id)} aria-label={t('body.remove', { date: dateText(entry.date) })}>
-                  {t('body.removeShort')}
-                </Button>
-              </li>
-            ))}
-          </History>
+          <GlassRow
+            aria-expanded={historyOpen}
+            aria-controls={`${id}-history`}
+            onClick={() => setHistoryOpen(!historyOpen)}
+          >
+            <MdHistory aria-hidden="true" />
+            {t('body.history')}
+          </GlassRow>
+          {historyOpen && (
+            <History id={`${id}-history`}>
+              {latest.map(entry => (
+                <li key={entry.id}>
+                  <span>
+                    {dateText(entry.date)}:{' '}
+                    {BODY_METRIC_IDS.filter(
+                      metric => entry.values?.[metric] !== undefined
+                    )
+                      .map(
+                        metric =>
+                          `${t(`body.metric.${metric}`)} ${number(entry.values[metric])}`
+                      )
+                      .join(', ')}
+                  </span>
+                  <PlateButton
+                    aria-label={t('body.remove', {
+                      date: dateText(entry.date),
+                    })}
+                    onClick={() => onRemove(entry.id)}
+                  >
+                    <MdClose aria-hidden="true" />
+                  </PlateButton>
+                </li>
+              ))}
+            </History>
+          )}
         </>
       )}
-    </GlassCard>
+    </Section>
   );
 }
 
-const Heading = styled.h2`
-  font-size: ${fontSizes.section};
-  font-weight: ${fontWeights.bold};
-`;
-
-const SubHeading = styled.h3`
-  margin-top: ${space.md};
-  font-size: ${fontSizes.body};
-  font-weight: ${fontWeights.bold};
-`;
-
-const Muted = styled.p`
-  color: ${colors.textMuted};
-  font-size: ${fontSizes.caption};
-`;
-
-const Rows = styled.div`
-  display: grid;
-  gap: ${space.xs};
-`;
-
-const Form = styled.form`
+const Metrics = styled.ul`
   display: grid;
   gap: ${space.sm};
-  margin-top: ${space.md};
+  padding: 0;
+  list-style: none;
+`;
+
+const MetricPanel = styled(Panel).attrs({ as: 'div', role: 'group' })`
+  gap: ${space.sm};
+`;
+
+const Name = styled.p`
+  color: ${colors.textMuted};
+  font-size: ${fontSizes.caption};
+  font-weight: 600;
+`;
+
+const Value = styled.div`
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: ${space.md};
+  min-width: 0;
+  & > svg {
+    flex: 0 1 120px;
+  }
 `;
 
 const Grid = styled.div`
@@ -145,7 +272,6 @@ const History = styled.ul`
 
   li {
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     gap: ${space.sm};

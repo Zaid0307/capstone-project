@@ -1,14 +1,14 @@
 // Size table of the build (run after `npm run build`): what a phone downloads at
 // the start (index.html script + modulepreload links) and the largest chunks that
 // load later. Fails (exit code 1) when the start download is over the limit.
-// Usage: node scripts/bundlesize.mjs [--limit-kb 240]   (limit on the gzip size)
+// Usage: node scripts/bundlesize.mjs [--limit-kb 260]   (limit on the gzip size)
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { gzipSync } from 'node:zlib';
 
 const root = resolve(import.meta.dirname, '..', 'build');
 const limitIndex = process.argv.indexOf('--limit-kb');
-const LIMIT_KB = limitIndex > 0 ? Number(process.argv[limitIndex + 1]) : 240;
+const LIMIT_KB = limitIndex > 0 ? Number(process.argv[limitIndex + 1]) : 260; // 240 until E145; V10 glass and motion (E153–E161) added about 20 kB gzip
 
 const html = readFileSync(join(root, 'index.html'), 'utf8');
 const startFiles = [...html.matchAll(/(?:src|href)="\/(assets\/[^"]+\.(?:js|css))"/g)].map(match => match[1]);

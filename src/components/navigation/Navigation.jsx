@@ -14,6 +14,7 @@ import { routes } from '../../routes';
 import { useIsGuest } from '../../auth/useAccess';
 import AppIcon from '../ui/AppIcon';
 import { glassSurface, pressable, primaryGlassSurface, sheen } from '../ui/glass';
+import { duration, easing, selectBounce } from '../../styles/motion';
 
 // Bottom navigation with five areas; language and figure are in the settings.
 // From 1024px on it is a sidebar (217px) with the name and one tile per area,
@@ -153,6 +154,9 @@ const NavItem = styled(NavLink)`
     gap: ${space.sm};
     ${primaryGlassSurface}
     ${sheen(true)}
+    /* One shared name: during a page change the pill slides from the old to the new item. */
+    view-transition-name: nav-pill;
+    animation: ${selectBounce} ${duration.base} ${easing.spring};
     > span:not(:first-child) {
       display: inline;
     }
@@ -170,7 +174,6 @@ const NavItem = styled(NavLink)`
     border-radius: 18px;
     color: ${colors.text};
     text-align: left;
-    ${sheen()}
     > span:not(:first-child) {
       display: inline;
       font-size: 0.875rem;

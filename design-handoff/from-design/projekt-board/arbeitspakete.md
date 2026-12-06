@@ -371,6 +371,8 @@ Verantwortlich ist die App-Leitung; Helfer-Agenten bekommen den Board-Pfad und i
 | E157 | App · Sonnet-Helfer | Übungen und Detail nach V10, Feinschliff | Erledigt · Zeilen mit Symbolstreifen (Gerät, Niveau-Balken, Sätze × Wdh., Pause), Detailseite mit Plate-Kopfzeile, Muskel-Chips, vier Fakten-Kacheln, aufklappbaren Schritten, Verlauf + Volt „Zum Plan“; Filter-Glow nicht mehr abgeschnitten; Heute-Links als Glas-Zeilen |
 | E158 | App · Sonnet-Helfer | Übungsdetail-Feinschliff, Pläne nach V10 | Erledigt · Medienfläche mit Panel-Fläche und Glaskante, Plan-Karten als Panels mit Cover, Fakten-Chips (×/Wo, Minuten, Übungen), Volt-Start und PlateButton-Menü, Leerzustand mit großer Neuer-Plan-Kachel und Glass-Zeilen, Plan-Editor/-Ansicht in Glas (Tabs als Segmented Control); Tests grün (1319) |
 | E159 | App · Sonnet-Helfer | Planeditor entrümpeln, Kalender nach V10 | Erledigt · Sicherheit als Glass-Zeile mit Schild (aria-expanded), Editor-Kopf mit PlateButtons und Volt-Speichern, Planname als Überschrift, Einstellungen als PlateButton, Hinweise nur für Screenreader, Kurzlabels; Kalender mit Plate-Monatskopf, Glyphen je Status (Hantel/gestrichelt/x/Punkt), Tag als Panel mit Icon-Chips, Wochenansicht als Glass-Zeilen; Tests grün |
+| E160 | App · Sonnet-Helfer | Bewegungssystem: flüssig, unterschiedliche Animationen | Erledigt · src/styles/motion.js (Tokens, Keyframes, useCountUp), Seitenwechsel per View Transitions + Mount-Fallback, Stagger-Listen, Federdruck, Nav-Pille gleitet, Zahlen Count-up/Roll, Stufen/Tage/Stempel/Check-Zeichnen, Collapse (0fr→1fr), Chip-Bounce, Overlay-Blur; Glanz nur noch auf Primär-Button und aktiver Pille |
+| E161 | App · Sonnet-Helfer | Auswertung und Fortschritt nach V10 | Erledigt · Auswertung: 4 tippbare Zahlenkacheln (Trainings, Sätze, Volumen in t, Serie) springen zum Diagramm, Zeitraum als Glass-Segment (4 W/3 M/6 M/1 J/Alle), Diagramme als Panels mit Akzent-Gradient und markierter aktueller Periode, Muskelbalken mit schraffiertem 10–20-Zielband und Zahl, Tipp öffnet Übungen der Gruppe, Erklärungen hinter Info-PlateButton; Fortschritt: Ziele als Panels mit großer Prozentzahl und Hantelscheiben-Track (progressbar), Prognose als Chip, Vorschläge als Glass-Zeile mit Plus, Körperdaten mit großem Wert, Trend-Chip und Sparkline, Formulare und Health-Import klappen auf; Tests grün |
 
 
 
@@ -1011,6 +1013,26 @@ D149: `fitness-graphics/internal-preview-connections-d149-01/` NICHT übernehmen
 | Ticket | Verantwortung / Status | Tatsächliches Ergebnis / Ziel | Abnahme und nächste Aktion |
 |---|---|---|---|
 | D151 | Grafikleitung + Kritiker / abgeschlossen Quellenprüfung | Originalarchiv aus Nutzerdownload/03.12.-App-Handoff hashgleich, verschachteltes OBJ importiert. Acht echte Vollansichten, direkter D148-Vergleich, Original-/Review-Native und Wiederöffnung/Studioabgleich vorhanden. Quelle572256Quads, geschlossen im geprüften Kantenbefund; UV/Rig/Actions fehlen. | Bedingt bessere Massen-/Anschlussbasis, aber tiefe Achsel-/Rückenfurchen, blockige Brust/Bauch und Hand-/Fuß-/Beinproportionen offen. Keine vollständige Anatomie-/C-/Bewegungsfreigabe. Nutzer entscheidet gemäß Nachricht03.12., nicht automatisch übernehmen. |
-| D152 | Grafikleitung / wartet auf Nutzer-Basiswahl, abhängig D151 | Entscheidung anhand `fitness-graphics/internal-preview-source-d151-01/comparison.png`: oben neue massigere Fred-Drabble-Figur, unten bisheriger D148-Stand. | Nach tatsächlicher Wahl eigene editierbare Arbeitskopie der gewählten Basis anlegen; Original erhalten. Danach integrierte Figur mit getrennten Anatomie-/Identitäts-/Outfit-/UV-/Rig-Gates weiterbearbeiten. Keine Vorschau als fertige Übungsanimation zählen; nächste notwendige Aufgabe übernehmen. |
+| D152 | Grafikleitung / abgeschlossen: Nutzer wählt D148, abhängig D151 | Entscheidung anhand `fitness-graphics/internal-preview-source-d151-01/comparison.png`: oben neue massigere Fred-Drabble-Figur, unten bisheriger D148-Stand. | Nach tatsächlicher Wahl eigene editierbare Arbeitskopie der gewählten Basis anlegen; Original erhalten. Danach integrierte Figur mit getrennten Anatomie-/Identitäts-/Outfit-/UV-/Rig-Gates weiterbearbeiten. Keine Vorschau als fertige Übungsanimation zählen; nächste notwendige Aufgabe übernehmen. |
 
 D151-Vergleich und Herkunft: `fitness-graphics/internal-preview-source-d151-01/`; Native/Technik: `fitness-graphics/work/d151-drabble-review/`; Kritik: `from-design/brief-01-abnahme/d151-original-quellenpruefung.md`. Gleiche Beleuchtung, unterschiedliche Ruhepose und Displayhöhe dokumentiert. Keine App-Synchronisation, weiterhin0/194 finale Übungspaare. Weiterarbeiten nach konkreter Basiswahl D152.
+
+
+### Verbindliche Nutzerwahl · 06.12.2026 · D152 / D153
+- Nutzer wählt ausdrücklich die UNTERE Figur D148/BraineyBites: deren Muskelformen bewahren, deutlich mehr Muskelmasse ohne breitere/fettigere Taille; Gesicht definitiv überarbeiten.
+- Obere Fred-Drabble-Figur nur Massenreferenz, keine neue Arbeitsbasis. Vorherige Deutung von „weiter“ als obere Basis aufgehoben; dort nur lesende Outfit-Maßaufnahme, kein Outfit-/Modellumbau erfolgt.
+- D152 Basiswahl abgeschlossen: D148 bleibt Quelle für separate Arbeitskopie.
+- D153 in Arbeit: ein integrierter nativer Muskelmassen-Pass mit geschützter Taille und neuem gemeinsamen Kopf-Proportionsgitter; keine D149-Anschlusskorrektur übernehmen. Originale/UV/Grundmuskelformen bewahren, eine ganze Lieferung und ein Kritiker.
+- Abnahme: neutraler Ganzkörpervergleich und natürliche Vorschau, Kopfvergleich, technische Rücksetzung/Schutzregionen getrennt von anatomischer oder finaler Figurenfreigabe.
+
+
+### D153 FAIL / D154 Funktion geklärt / D155–D156 · 06.12.2026
+| Ticket | Status / Verantwortung | Ergebnis und nächste Aktion |
+|---|---|---|
+| D152 | abgeschlossen / Grafikleitung | Nutzer wählt explizit untere D148-Figur; obere nur Massenreferenz. Kein erneutes Basiswahlproblem. |
+| D153 | verworfen / Grafikleitung + Kritiker | Separate dichte Body-/Faceprobe technisch rücksetzbar, Taille0m, Shorts statisch geprüft; dennoch BODY FAIL/ FACE FAIL. Harte Volumensprünge und Comic-Gesicht. D148 erhalten, keine weitere gleiche Skalierungsserie. |
+| D154 | abgeschlossen / Grafikleitung | Natives proportionales Editieren hat auf Kugel nachweisbare weiche Nachbarwirkung. Nicht Werkzeugfehler, sondern ungeeigneter Figurenansatz. |
+| D155 | in Arbeit / Grafikleitung, danach ein Kritiker | Kontinuierliche native Formbearbeitung zuerst als echte Funktionsprobe, dann höchstens ein integrierter Ganzkörperversuch auf dichter D148-Kopie. Keine direkte Körper-Koordinatenfelder, keine Radius-/Stärkeserie, keine Anatomiefreigabe aus Technik. |
+| D156 | offen / Grafikleitung, danach ein Kritiker | Echte Kopf-/Gesichtsgestaltung mit klarer natürlicherer Identität; vorhandene Quelle/Komponenten prüfen statt weiterem globalen Kiefer-/Wangenskalieren. Ergebnis als tatsächliche 3D-Geometrie zeigen, Quelle/Naht/UV/Rig-Grenzen prüfen. |
+
+Weiterarbeiten D155; D156 folgt als eigenes notwendiges Formziel. Keine neue Modellübernahme oder App-Synchronisation, weiterhin0/194 finale Übungspaare.

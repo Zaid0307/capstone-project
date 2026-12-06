@@ -1,3 +1,4 @@
+import Collapse from '../ui/Collapse';
 import { useId, useState } from 'react';
 import styled from 'styled-components';
 import { MdExpandLess, MdExpandMore, MdOutlineShield } from 'react-icons/md';
@@ -27,12 +28,12 @@ function SafetyRow({ hints, t }) {
         <Word>{t('plans.hints.safety')}</Word>
         {open ? <MdExpandLess aria-hidden="true" /> : <MdExpandMore aria-hidden="true" />}
       </GlassRow>
-      {open && (
+      <Collapse open={open}>
         <Safety id={id}>
           {hints.safety && <p>{hints.safety}</p>}
           {hints.medicalClearance && <p>{t('plans.hints.medicalClearance')}</p>}
         </Safety>
-      )}
+      </Collapse>
     </SafetyBox>
   );
 }

@@ -1,16 +1,16 @@
 import { Link } from 'react-router-dom';
 import styled from 'styled-components';
-import { MdArrowDownward, MdArrowUpward, MdRemove, MdStar } from 'react-icons/md';
+import { MdStar } from 'react-icons/md';
 import { useTranslation } from '../../i18n/LanguageContext';
 import { colors, space } from '../../styles/tokens';
 import { MUSCLE_GROUP_NAMES } from '../../data/muscleGroups';
-import { compareValues } from '../../utils/analysis';
 import BulletBars from './BulletBars';
 import ChartCard from './ChartCard';
 import ColumnChart from './ColumnChart';
 import DataTable from './DataTable';
 import { exerciseNameOf, paths, tCount, useFormat } from './format';
-import { Card, CardTitle, Muted, PlainList, Stats } from './styles';
+import CardHeader from './CardHeader';
+import { Card, Muted, PlainList, Stats } from './styles';
 
 export const GUIDE_BAND = [10, 20];
 const ON_PLAN_LINE = 0.8;
@@ -30,63 +30,26 @@ export function useBucketLabels() {
 
 const mean = values => (values.length ? values.reduce((total, value) => total + value, 0) / values.length : null);
 
-// 1 – Key numbers with the comparison to the previous period (3.10).
-export function KpiCard({ kpis, compare, emptyText }) {
-  const { t } = useTranslation();
-  const format = useFormat();
-  const show = (key, value) =>
-    key === 'volume' ? format.kg(value) : key === 'adherence' ? format.percent(value) : format.number(value, 0);
-
-  function comparison(kpi) {
-    const result = compareValues(kpi.value, kpi.previous);
-    if (!result) return t('analysis.kpi.noComparison');
-    if (result.isNew) return t('analysis.kpi.new');
-    if (result.difference === 0 || result.percent === null) return t('analysis.kpi.same');
-    const up = result.difference > 0;
-    // Plan adherence is a share already: the change is shown in percentage points.
-    const amount =
-      kpi.key === 'adherence'
-        ? t('analysis.kpi.points', { value: format.number(Math.abs(result.difference) * 100, 0) })
-        : `${format.number(Math.abs(result.percent) * 100, 0)} %`;
-    return t('analysis.kpi.vsPrevious', { arrow: up ? '▲' : '▼', percent: amount });
-  }
-
-  return (
-    <Card aria-labelledby="kpiTitle">
-      <CardTitle id="kpiTitle">{t('analysis.kpi.title')}</CardTitle>
-      {emptyText ? (
-        <p>{emptyText}</p>
-      ) : (
-        <Stats>
-          {kpis.map(kpi => {
-            const result = compare ? compareValues(kpi.value, kpi.previous) : null;
-            const Icon = !result || result.difference === 0 ? MdRemove : result.difference > 0 ? MdArrowUpward : MdArrowDownward;
-            return (
-              <div key={kpi.key}>
-                <dt>{t(`analysis.kpi.${kpi.key}`)}</dt>
-                <dd>{show(kpi.key, kpi.value)}</dd>
-                {compare && (
-                  <dd>
-                    <Icon aria-hidden="true" /> {comparison(kpi)}
-                  </dd>
-                )}
-              </div>
-            );
-          })}
-        </Stats>
-      )}
-      {!emptyText && !compare && <Muted>{t('analysis.kpi.comparisonHint')}</Muted>}
-    </Card>
-  );
-}
-
 // 2 – Weekly streak and schedule adherence (3.5).
 export function StreakCard({ streak, schedule, emptyText }) {
   const { t } = useTranslation();
   const format = useFormat();
   return (
-    <Card aria-labelledby="streakTitle">
-      <CardTitle id="streakTitle">{t('analysis.streak.title')}</CardTitle>
+    <Card id="card-streak" tabIndex={-1} aria-labelledby="streakTitle">
+      <CardHeader
+        id="streakTitle"
+        title={t('analysis.streak.title')}
+        info={
+          emptyText ? null : (
+            <>
+              <p>{t('stats.streak.targetRule')}</p>
+              {schedule.startFromFirstWorkout && schedule.planned > 0 && (
+                <p>{t('analysis.schedule.fromFirstWorkout')}</p>
+              )}
+            </>
+          )
+        }
+      />
       {emptyText ? (
         <p>{emptyText}</p>
       ) : (
@@ -111,8 +74,6 @@ export function StreakCard({ streak, schedule, emptyText }) {
               </dd>
             </div>
           </Stats>
-          <Muted>{t('stats.streak.targetRule')}</Muted>
-          {schedule.startFromFirstWorkout && schedule.planned > 0 && <Muted>{t('analysis.schedule.fromFirstWorkout')}</Muted>}
         </>
       )}
     </Card>
@@ -173,14 +134,20 @@ export function SeriesCard({ title, series, format: formatValue, valueName, refe
           }))}
         />
       }
+      info={
+        enoughWeeks && average !== null ? null : t('analysis.lowData.weeks')
+      }
       footer={
         emptyText ? null : (
           <>
-            <Muted>
-              {enoughWeeks && average !== null
-                ? t('analysis.chart.average', { value: formatValue(average), unit: t(`analysis.unit.${unit}`) })
-                : t('analysis.lowData.weeks')}
-            </Muted>
+            {enoughWeeks && average !== null && (
+              <Muted>
+                {t('analysis.chart.average', {
+                  value: formatValue(average),
+                  unit: t(`analysis.unit.${unit}`),
+                })}
+              </Muted>
+            )}
             {children}
           </>
         )
@@ -192,8 +159,14 @@ export function SeriesCard({ title, series, format: formatValue, valueName, refe
 }
 
 // 5 – Effective sets per muscle group: actual per week, target of the plans, band 10–20.
-export function GroupSetsCard({ groupSets, plannedSets, emptyText, enoughWeeks }) {
-  const { t } = useTranslation();
+export function GroupSetsCard({
+  groupSets,
+  plannedSets,
+  groupExercises = {},
+  emptyText,
+  enoughWeeks,
+}) {
+  const { t, language } = useTranslation();
   const format = useFormat();
   const title = t('analysis.groupSets.title');
   const items = MUSCLE_GROUP_NAMES.map(group => ({
@@ -202,6 +175,11 @@ export function GroupSetsCard({ groupSets, plannedSets, emptyText, enoughWeeks }
     value: groupSets[group] ?? 0,
     valueLabel: format.number(groupSets[group] ?? 0),
     target: plannedSets[group] ?? 0,
+    exercises: (groupExercises[group] ?? []).slice(0, 6).map(exercise => ({
+      key: exercise.exerciseKey,
+      name: exerciseNameOf(exercise.exerciseKey, language),
+      sets: format.number(exercise.sets),
+    })),
   }));
   const hasTarget = items.some(item => item.target > 0);
   const summary = items
@@ -223,14 +201,18 @@ export function GroupSetsCard({ groupSets, plannedSets, emptyText, enoughWeeks }
           rows={items.map(item => ({ key: item.key, cells: [item.label, item.valueLabel, hasTarget ? format.number(item.target) : '–'] }))}
         />
       }
-      footer={
-        emptyText ? null : (
-          <>
-            <Muted>{t('analysis.groupSets.note')}</Muted>
-            <Muted>{t(hasTarget ? 'analysis.groupSets.legendTarget' : 'analysis.groupSets.legend')}</Muted>
-            {!enoughWeeks && <Muted>{t('analysis.lowData.weeks')}</Muted>}
-          </>
-        )
+      info={
+        <>
+          <p>{t('analysis.groupSets.note')}</p>
+          <p>
+            {t(
+              hasTarget
+                ? 'analysis.groupSets.legendTarget'
+                : 'analysis.groupSets.legend'
+            )}
+          </p>
+          {!enoughWeeks && <p>{t('analysis.lowData.weeks')}</p>}
+        </>
       }
     >
       {emptyText && <p>{emptyText}</p>}
@@ -250,7 +232,7 @@ export function RecordsCard({ records, emptyText }) {
         : format.number(record.value);
   return (
     <Card aria-labelledby="recordsTitle">
-      <CardTitle id="recordsTitle">{t('analysis.prs.title')}</CardTitle>
+      <CardHeader id="recordsTitle" title={t('analysis.prs.title')} />
       {emptyText ? (
         <p>{emptyText}</p>
       ) : records.length === 0 ? (
@@ -298,7 +280,7 @@ export function ExercisesCard({ exercises, emptyText }) {
   const { t, language } = useTranslation();
   return (
     <Card aria-labelledby="exercisesTitle">
-      <CardTitle id="exercisesTitle">{t('analysis.exercises.title')}</CardTitle>
+      <CardHeader id="exercisesTitle" title={t('analysis.exercises.title')} />
       {emptyText ? (
         <p>{emptyText}</p>
       ) : (

@@ -1,3 +1,4 @@
+import { overlayBackdrop, overlayPanel } from '../../styles/motion';
 import { useEffect, useRef } from 'react';
 import styled from 'styled-components';
 import { MdPlayArrow } from 'react-icons/md';
@@ -73,9 +74,11 @@ const Overlay = styled.div`
   background-color: color-mix(in srgb, ${colors.background} 78%, transparent);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
+  ${overlayBackdrop}
 `;
 
 const Region = styled.section`
+  ${overlayPanel}
   display: grid;
   justify-items: center;
   gap: 20px;

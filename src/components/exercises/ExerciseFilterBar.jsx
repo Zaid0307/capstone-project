@@ -1,3 +1,4 @@
+import { chipMotion } from '../../styles/motion';
 import { useId } from 'react';
 import styled from 'styled-components';
 import { chip } from '../planEditor/v5Styles';
@@ -110,6 +111,7 @@ const Chips = styled.div`
 `;
 
 const Chip = styled.button`
+  ${chipMotion}
   ${chip}
   opacity: ${props => (props.$isEmpty ? 0.55 : 1)};
 `;

@@ -1,5 +1,13 @@
 import { useEffect, useState } from 'react';
 import styled from 'styled-components';
+import {
+  duration,
+  easing,
+  growUp,
+  staggerChildren,
+  staggerPop,
+  useCountUp,
+} from '../../styles/motion';
 import { colors, fonts, fontWeights, radii, space } from '../../styles/tokens';
 import { panelSurface, pressable } from '../ui/glass';
 import { dayTitle } from '../../utils/workoutPlan';
@@ -9,11 +17,35 @@ import { tCount } from '../analysis/format';
 import { countsForWeek } from '../../utils/analysis/activity';
 import { calendarMonth } from '../../utils/analysis/calendar';
 import { addDays, mondayOf, weekdayIndex } from '../../utils/analysis/dates';
-import { effectiveSets } from '../../utils/analysis/muscleLoad';
 import { toSetRows } from '../../utils/analysis/setRows';
 import { countSets } from '../../utils/analysis/strength';
 import { weekGoal } from '../../utils/analysis/weekGoal';
 import { DUMBBELL } from './dumbbell';
+
+// The muscle group count needs the exercise catalog (via muscleLoad). Today is
+// part of the app start, so load it on demand instead of pulling the ~350 kB
+// catalog into the start download (E145); the line shows the sets first.
+let muscleLoad = null;
+const loadMuscleLoad = () =>
+  import('../../utils/analysis/muscleLoad').then(module => {
+    muscleLoad = module;
+    return module;
+  });
+
+function useMuscleLoad() {
+  const [module, setModule] = useState(muscleLoad);
+  useEffect(() => {
+    if (module) return undefined;
+    let isCurrent = true;
+    loadMuscleLoad().then(loaded => {
+      if (isCurrent) setModule(loaded);
+    });
+    return () => {
+      isCurrent = false;
+    };
+  }, [module]);
+  return module;
+}
 
 // "Your week" in the own look of E152 (no rings): a headline with what is still
 // to do, "stairs to the goal" (one step per training of the weekly goal), a day
@@ -63,9 +95,26 @@ function Stairs({ done, goal, label }) {
         const y = 78 - height;
         const on = index < done;
         return (
-          <g key={index}>
-            <rect x={x} y={y} width={width - 4} height={height} rx="4" fill="none" stroke={colors.edge} strokeWidth="1.5" strokeDasharray="4 3" />
-            <Fill x={x} y={y} width={width - 4} height={height} rx="4" $on={on && filled} />
+          <Step key={index} style={{ '--i': index }}>
+            <rect
+              x={x}
+              y={y}
+              width={width - 4}
+              height={height}
+              rx="4"
+              fill="none"
+              stroke={colors.edge}
+              strokeWidth="1.5"
+              strokeDasharray="4 3"
+            />
+            <Fill
+              x={x}
+              y={y}
+              width={width - 4}
+              height={height}
+              rx="4"
+              $on={on && filled}
+            />
             {on ? (
               <path
                 d={`M${x + (width - 4) / 2 - 4} ${y + height / 2}l3 3 5-6`}
@@ -80,7 +129,7 @@ function Stairs({ done, goal, label }) {
                 {index + 1}
               </text>
             )}
-          </g>
+          </Step>
         );
       })}
       <path d={`M${flagX} ${flagY}v-14`} stroke={colors.text} strokeWidth="1.6" strokeLinecap="round" />
@@ -111,6 +160,8 @@ function DayGlyph({ state }) {
 export default function WeekCard({ plans, workouts, today }) {
   const { t, language } = useTranslation();
   const { target, done, remaining, reached } = weekGoal(workouts, plans, today);
+  const shownDone = Math.round(useCountUp(done));
+  const shownRemaining = Math.round(useCountUp(remaining));
   const hasGoal = plans.length > 0;
   const days = dayStates(plans, workouts, today);
   const shortNames = new Intl.DateTimeFormat(language, { weekday: 'short', timeZone: 'UTC' });
@@ -121,7 +172,8 @@ export default function WeekCard({ plans, workouts, today }) {
   const monday = mondayOf(today);
   const weekRows = toSetRows(workouts.filter(workout => workout.date >= monday && workout.date <= today));
   const sets = countSets(weekRows);
-  const groups = Object.values(effectiveSets(weekRows)).filter(value => value >= 1).length;
+  const load = useMuscleLoad();
+  const groups = load ? Object.values(load.effectiveSets(weekRows)).filter(value => value >= 1).length : null;
 
   // One line for the tapped day: what was trained, what is planned, or rest.
   function dayInfo(day) {
@@ -145,17 +197,29 @@ export default function WeekCard({ plans, workouts, today }) {
 
   let headline;
   if (!hasGoal) {
-    headline = [t('today.week.thisWeek'), tCount(t, 'today.week.count', done)];
+    headline = [
+      t('today.week.thisWeek'),
+      tCount(t, 'today.week.count', shownDone),
+    ];
   } else if (reached) {
     headline = [t('today.week.reached'), null];
   } else {
-    headline = [t('today.week.left'), tCount(t, 'today.week.count', remaining)];
+    headline = [
+      t('today.week.left'),
+      tCount(t, 'today.week.count', shownRemaining),
+    ];
   }
 
   return (
     <Card aria-label={t('today.week.title')}>
       <Top $stairs={hasGoal}>
-        <Head>
+        <Head
+          aria-label={
+            headline[1]
+              ? `${headline[0]} ${tCount(t, 'today.week.count', hasGoal ? remaining : done)}`
+              : undefined
+          }
+        >
           {headline[0]}
           {headline[1] && (
             <>
@@ -196,7 +260,9 @@ export default function WeekCard({ plans, workouts, today }) {
         <span>{dayInfo(days[selected])}</span>
       </Info>
       <Small>
-        {t('today.week.summary', { sets, groups, total: MUSCLE_GROUP_NAMES.length })}
+        {groups === null
+          ? t('today.week.setsOnly', { sets })
+          : t('today.week.summary', { sets, groups, total: MUSCLE_GROUP_NAMES.length })}
       </Small>
     </Card>
   );
@@ -230,6 +296,14 @@ const Accent = styled.em`
   font-style: normal;
 `;
 
+// Each step grows from its bottom edge, one after another.
+const Step = styled.g`
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: ${growUp} ${duration.slow} ${easing.spring} backwards;
+  animation-delay: calc(var(--i, 0) * 70ms);
+`;
+
 const StairsSvg = styled.svg`
   display: block;
   width: 100%;
@@ -245,6 +319,7 @@ const Fill = styled.rect`
 `;
 
 const Strip = styled.div`
+  ${staggerChildren('> *', staggerPop)}
   display: grid;
   grid-template-columns: repeat(7, 1fr);
   gap: 6px;

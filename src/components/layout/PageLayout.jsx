@@ -1,6 +1,7 @@
 import styled from 'styled-components';
 import Navigation from '../navigation/Navigation';
 import ProfileMenu from '../ui/ProfileMenu';
+import { pageEnter } from '../../styles/motion';
 import { desktopQuery, navigationOffset, sizes, space } from '../../styles/tokens';
 
 // `isWide` gives pages with side-by-side areas more room on large screens.
@@ -33,6 +34,7 @@ const Main = styled.main`
   max-width: ${props => (props.$isWide ? '960px' : sizes.contentMax)};
   position: relative;
   margin: 0 auto;
+  ${pageEnter}
   /* Room for the fixed navigation at the bottom. */
   padding: ${space.xl} ${space.lg}
     ${props => (props.$hasNavigation ? `calc(${navigationOffset} + ${space.lg})` : space.xl)};

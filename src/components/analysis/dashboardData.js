@@ -105,6 +105,29 @@ export function dashboardData({ plans, workouts, filters, today, allRows }) {
     if (!sessionsByExercise.has(row.exerciseKey)) sessionsByExercise.set(row.exerciseKey, new Set());
     sessionsByExercise.get(row.exerciseKey).add(row.workoutId);
   }
+  // Per muscle group the exercises that load it, with effective sets per week.
+  const rowsByExercise = new Map();
+  for (const row of rows) {
+    if (!rowsByExercise.has(row.exerciseKey))
+      rowsByExercise.set(row.exerciseKey, []);
+    rowsByExercise.get(row.exerciseKey).push(row);
+  }
+  const groupExercises = {};
+  for (const [exerciseKey, exerciseRows] of rowsByExercise) {
+    for (const [group, sets] of Object.entries(
+      effectiveSets(exerciseRows, { level: 'group' })
+    )) {
+      if (sets > 0)
+        (groupExercises[group] ??= []).push({
+          exerciseKey,
+          sets: sets / weeks,
+        });
+    }
+  }
+  for (const list of Object.values(groupExercises))
+    list.sort(
+      (a, b) => b.sets - a.sets || a.exerciseKey.localeCompare(b.exerciseKey)
+    );
   const exercises = [...sessionsByExercise]
     .map(([exerciseKey, ids]) => ({ exerciseKey, sessions: ids.size }))
     .sort((a, b) => b.sessions - a.sessions || a.exerciseKey.localeCompare(b.exerciseKey))
@@ -127,8 +150,16 @@ export function dashboardData({ plans, workouts, filters, today, allRows }) {
     workoutsSeries: workoutsPerBucket(current, buckets),
     volumeSeries: volumePerBucket(rows, buckets, warmups),
     adherenceSeries: adherencePerBucket(current, buckets),
-    groupSets: Object.fromEntries(Object.entries(groupTotals).map(([group, sets]) => [group, sets / weeks])),
-    regionSets: Object.fromEntries(MUSCLE_REGIONS.map((region, index) => [region.id, regionTotals[index] / weeks])),
+    groupExercises,
+    groupSets: Object.fromEntries(
+      Object.entries(groupTotals).map(([group, sets]) => [group, sets / weeks])
+    ),
+    regionSets: Object.fromEntries(
+      MUSCLE_REGIONS.map((region, index) => [
+        region.id,
+        regionTotals[index] / weeks,
+      ])
+    ),
     plannedGroupSets: plannedGroupSets(chosenPlans),
     customSets: customExerciseSets(rows),
     records,

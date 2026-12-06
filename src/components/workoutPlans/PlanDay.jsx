@@ -1,3 +1,4 @@
+import Collapse from '../ui/Collapse';
 import { useState } from 'react';
 import styled from 'styled-components';
 import ItemHeader from '../ui/ItemHeader';
@@ -56,7 +57,7 @@ export default function PlanDay({ day, schedule, defaultExpanded = false }) {
           </PlateButton>
         }
       />
-      {isExpanded && (
+      <Collapse open={isExpanded}>
         <>
           {day.note && <Muted>{day.note}</Muted>}
           <EntryList aria-label={t('planEditor.day.exercisesOf', { name: title })}>
@@ -96,7 +97,7 @@ export default function PlanDay({ day, schedule, defaultExpanded = false }) {
             })}
           </EntryList>
         </>
-      )}
+      </Collapse>
     </Card>
   );
 }

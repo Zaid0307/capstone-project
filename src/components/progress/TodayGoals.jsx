@@ -3,7 +3,8 @@ import styled from 'styled-components';
 import { BiTargetLock } from 'react-icons/bi';
 import { panelSurface } from '../ui/glass';
 import ListRow from '../ui/ListRow';
-import { goalName } from './GoalsCard';
+import { goalName } from './goalName';
+import { useExerciseLibrary } from '../../data/exerciseLibraryLoader';
 import useSyncedEntries from './useSyncedEntries';
 import { useIsGuest } from '../../auth/useAccess';
 import { evaluateGoal } from '../../utils/goals';
@@ -21,6 +22,8 @@ export default function TodayGoals({ plans, workouts, today }) {
   const { t, language } = useTranslation();
   const isGuest = useIsGuest();
   const goals = useSyncedEntries('goal');
+  // Renders again once the catalog is there, so lift goals show the exercise name.
+  useExerciseLibrary();
   const body = useSyncedEntries('body');
   const shown = useMemo(() => {
     const context = { workouts, plans, bodyEntries: body.entries, today };

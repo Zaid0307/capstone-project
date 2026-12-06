@@ -33,8 +33,19 @@ export default function ColumnChart({ data, max, reference, titleId, description
       </Plot>
       <Axis>
         {data.map((item, index) => (
-          <span key={item.key}>
-            {item.inProgress ? inProgressLabel : (data.length - 1 - index) % labelEvery === 0 ? item.label : ''}
+          <span
+            key={item.key}
+            style={
+              item.inProgress
+                ? { color: colors.text, fontWeight: fontWeights.bold }
+                : undefined
+            }
+          >
+            {item.inProgress
+              ? inProgressLabel
+              : (data.length - 1 - index) % labelEvery === 0
+                ? item.label
+                : ''}
           </span>
         ))}
       </Axis>
@@ -54,8 +65,13 @@ const Plot = styled.div`
   display: flex;
   align-items: flex-end;
   gap: 2px;
-  height: 10rem;
+  height: 11rem;
   border-bottom: 1px solid ${colors.line};
+  /* Faint guide lines at half and top. */
+  background:
+    linear-gradient(${colors.line}, ${colors.line}) top / 100% 1px no-repeat,
+    linear-gradient(${colors.line}, ${colors.line}) 0 calc(50% - 0.75rem) / 100%
+      1px no-repeat;
 `;
 
 const Column = styled.div`
@@ -68,10 +84,10 @@ const Column = styled.div`
   height: 100%;
 `;
 
-// Column colors of the Figma V7 analysis (design-handoff/figma-heute/v7, 18-369).
-// Column colors come from the theme (E143).
+// V10: finished columns in the soft accent line, the running period solid in the
+// accent with a glow, both with a gradient that fades toward the axis.
 const CURRENT_COLUMN = colors.chartCurrent;
-const PAST_COLUMN = colors.chartPast;
+const PAST_COLUMN = colors.accentLine;
 
 const Value = styled.span`
   max-width: 100%;
@@ -87,8 +103,14 @@ const Value = styled.span`
 const Bar = styled.div`
   width: 100%;
   max-width: 2.5rem;
-  border-radius: 12px;
-  background-color: ${props => (props.$inProgress ? CURRENT_COLUMN : PAST_COLUMN)};
+  min-height: 3px;
+  border-radius: 10px 10px 3px 3px;
+  background: linear-gradient(
+    180deg,
+    ${props => (props.$inProgress ? CURRENT_COLUMN : PAST_COLUMN)},
+    ${colors.accentSoft}
+  );
+  box-shadow: ${props => (props.$inProgress ? `0 0 18px ${colors.accentGlow}` : 'none')};
 `;
 
 const Reference = styled.div`
@@ -102,7 +124,7 @@ const Reference = styled.div`
     right: 0;
     bottom: 2px;
     padding: 0 ${space.xs};
-    background-color: ${colors.surface};
+    background-color: ${colors.background};
     color: ${colors.textMuted};
     font-size: ${fontSizes.caption};
   }
@@ -118,6 +140,7 @@ const Axis = styled.div`
     overflow: visible;
     color: ${colors.textMuted};
     font-size: ${fontSizes.caption};
+    font-variant-numeric: tabular-nums;
     text-align: center;
     white-space: nowrap;
   }

@@ -1,3 +1,4 @@
+import { staggerChildren, staggerPop } from '../styles/motion';
 import { lazy, Suspense } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useLocalStorage } from 'usehooks-ts';
@@ -464,6 +465,7 @@ const SectionTitle = styled.h2`
 const Scroller = styled.div`
   display: flex;
   gap: ${space.sm};
+  ${staggerChildren('> *', staggerPop)}
   margin: 0 calc(${space.lg} * -1);
   padding: 0 ${space.lg} 6px;
   overflow-x: auto;

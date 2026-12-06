@@ -48,6 +48,20 @@ You can find the hosted version on Vercel: [Demo Version of Capstone Project](ht
 - Build for production with `$ npm run build` (output in `build/`)
 - Run Storybook with `$ npm run storybook`
 
+### Browser tests before a release
+
+`$ npm run test:browser` builds the app, serves it and runs two tests in a real Chrome (no extra packages, no real account; requests to Supabase are answered inside the browser):
+
+- `scripts/navtest.mjs`: every navigation item on phone and desktop size, as guest and signed in, with time limits (first visit < 300 ms, repeated < 100 ms). `node scripts/navtest.mjs --cpu 4` simulates a phone CPU; then repeated visits may take up to 200 ms.
+- `scripts/offlinetest.mjs`: a running training survives a reload, closing the tab and going offline (DevTools offline mode); changes made offline reach the account once, with their last state. A second build without backend checks the same for data kept only in the browser.
+
+After `npm run build`:
+
+- `$ npm run size` prints what a phone downloads at the start and the largest chunks loaded later; it fails when the start download is over 260 kB (gzip).
+- `$ npm run test:security` checks build/ for secrets (service keys, private keys, non-`VITE_` values of the local env files) and opens every page with the headers of `vercel.json`; any Content-Security-Policy violation fails it. The access rules in `supabase/migrations` are checked with the unit tests (`src/lib/securityChecks.test.js`).
+
+Options: `$ npm run test:browser -- --skip-nav` (only the offline test), `-- --port 4180` (first of two free ports). Chrome is found in its usual place or via the `CHROME` variable. The shared parts (Chrome, simulated session and Supabase) live in `scripts/lib/browserTest.mjs`.
+
 ## Languages
 
 The app is available in English and German. Exercise names and descriptions come from the app's own exercise library in `src/data/` and exist in both languages. UI texts live in `src/i18n/translations.js`.

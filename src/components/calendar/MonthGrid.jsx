@@ -1,3 +1,4 @@
+import { staggerChildren, staggerPop } from '../../styles/motion';
 import { useEffect, useRef } from 'react';
 import styled from 'styled-components';
 import { useTranslation } from '../../i18n/LanguageContext';
@@ -103,6 +104,7 @@ export default function MonthGrid({ weeks, focusDate, selectedDate, onSelect, la
 
 const Grid = styled.table`
   width: 100%;
+  ${staggerChildren('tbody td', staggerPop)}
   table-layout: fixed;
   border-collapse: separate;
   border-spacing: 2px;

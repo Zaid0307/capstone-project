@@ -1,3 +1,5 @@
+import { chipMotion } from '../../styles/motion';
+import { overlayBackdrop, overlayPanel } from '../../styles/motion';
 import { useEffect, useId, useRef, useState } from 'react';
 import styled from 'styled-components';
 import { MdEventBusy } from 'react-icons/md';
@@ -149,9 +151,11 @@ const Backdrop = styled.div`
   inset: 0;
   background-color: ${colors.dark};
   opacity: 0.5;
+  ${overlayBackdrop}
 `;
 
 const Panel = styled.section`
+  ${overlayPanel}
   position: relative;
   width: 100%;
   max-width: 28rem;
@@ -195,6 +199,7 @@ const Chips = styled.div`
 `;
 
 const Chip = styled.button`
+  ${chipMotion}
   min-height: ${sizes.touchTarget};
   padding: 0 ${space.md};
   border: 1px solid ${colors.border};

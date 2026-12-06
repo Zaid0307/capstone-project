@@ -117,9 +117,10 @@ describe('WeekCard (E152)', () => {
     expect(within(card).getByText('Planned · Lower')).toBeInTheDocument();
   });
 
-  it('counts sets and muscle groups of the week', () => {
+  it('counts sets and muscle groups of the week', async () => {
     const card = renderCard([training('w1', '2026-11-09', 'mon')]);
-    expect(within(card).getByText('2 sets · 1 of 6 muscle groups')).toBeInTheDocument();
+    // The group count appears once the catalog-based muscle load is loaded on demand.
+    expect(await within(card).findByText('2 sets · 1 of 6 muscle groups')).toBeInTheDocument();
   });
 
   it('speaks German', () => {

@@ -1,3 +1,4 @@
+import { chipMotion } from '../../styles/motion';
 import { useId, useRef } from 'react';
 import styled from 'styled-components';
 import { colors, fontSizes, fontWeights, radii, sizes, space } from '../../styles/tokens';
@@ -58,6 +59,7 @@ const Group = styled.div`
 `;
 
 const Choice = styled.button`
+  ${chipMotion}
   display: grid;
   place-items: center;
   min-width: 0;

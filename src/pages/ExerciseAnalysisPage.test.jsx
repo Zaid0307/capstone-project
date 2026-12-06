@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+﻿import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Route, Routes, useLocation } from 'react-router-dom';
 import ExerciseAnalysisPage from './ExerciseAnalysisPage';
@@ -82,6 +82,7 @@ describe('ExerciseAnalysisPage', () => {
     renderExercise('bulgarian_split_squat');
     expect(stat('Best estimated max')).toHaveTextContent('L 26.5 kg · R 25.5 kg');
     const history = card('History: Estimated max');
+    await userEvent.click(within(history).getByRole('button', { name: 'Explanation' }));
     expect(within(history).getByText(/Left: circles and solid line/)).toBeInTheDocument();
     await userEvent.click(within(history).getByRole('button', { name: 'Show as table' }));
     const table = within(history).getByRole('table');
@@ -91,7 +92,7 @@ describe('ExerciseAnalysisPage', () => {
   it('filters by range through the URL', async () => {
     renderExercise('barbell_bench_press', { search: '?range=4w' });
     expect(stat('Sessions')).toHaveTextContent('4');
-    await userEvent.selectOptions(screen.getByLabelText('Time range'), '12w');
+    await userEvent.click(within(screen.getByRole('group', { name: 'Time range' })).getByRole('button', { name: '12 weeks' }));
     expect(screen.getByTestId('location')).toHaveTextContent(/^\/analysis\/exercise\/barbell_bench_press$/);
     expect(stat('Sessions')).toHaveTextContent('8');
   });

@@ -6,6 +6,8 @@ import { useTranslation } from '../../i18n/LanguageContext';
 import DecimalInput from '../ui/DecimalInput';
 import Icon from '../ui/icons/Icon';
 import PlateButton from '../ui/PlateButton';
+import Roll from '../ui/Roll';
+import { duration, easing, stamp } from '../../styles/motion';
 import { glassSurface, panelSurface, pressable, sheen } from '../ui/glass';
 
 // The current set of a running training (V10 "Training"): exercise name, set
@@ -114,7 +116,7 @@ function NumberField({ label, shown, decimal = false, value, onChange }) {
   if (!isEditing) {
     return (
       <Big type="button" aria-label={`${label}: ${shown}`} onClick={() => setIsEditing(true)}>
-        {shown}
+        <Roll value={value}>{shown}</Roll>
       </Big>
     );
   }
@@ -186,6 +188,7 @@ const Plates = styled.div`
     border: 0;
     background-color: ${colors.accent};
     color: ${colors.onPrimary};
+    animation: ${stamp} ${duration.slow} ${easing.spring};
   }
   i[data-state='cur'] {
     border-style: solid;

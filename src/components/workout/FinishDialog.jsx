@@ -1,3 +1,4 @@
+import { overlayBackdrop, overlayPanel } from '../../styles/motion';
 import { useEffect, useId, useRef } from 'react';
 import styled from 'styled-components';
 import { useTranslation } from '../../i18n/LanguageContext';
@@ -95,9 +96,11 @@ const Backdrop = styled.div`
   inset: 0;
   background-color: ${colors.dark};
   opacity: 0.5;
+  ${overlayBackdrop}
 `;
 
 const Panel = styled.section`
+  ${overlayPanel}
   position: relative;
   display: flex;
   flex-direction: column;

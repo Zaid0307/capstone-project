@@ -1,11 +1,13 @@
 import { useId, useMemo, useRef, useState } from 'react';
 import styled from 'styled-components';
-import GlassCard from '../ui/GlassCard';
+import { MdExpandMore, MdMonitorHeart, MdUploadFile } from 'react-icons/md';
 import Button from '../ui/Button';
+import GlassRow from '../ui/GlassRow';
+import { Muted, Panel } from './progressStyles';
 import { ErrorText, Field, Label, Select } from '../planEditor/formStyles';
 import { activityWorkout, importPreview, readHealthFile } from '../../utils/health/appleHealth';
 import { addDays } from '../../utils/analysis/dates';
-import { colors, fontSizes, fontWeights, space } from '../../styles/tokens';
+import { colors, space } from '../../styles/tokens';
 import { useTranslation } from '../../i18n/LanguageContext';
 
 const RANGES = { all: null, year: 365, quarter: 91 };
@@ -36,6 +38,7 @@ export default function HealthImportCard({ workouts, bodyEntries, onAddWorkout, 
   const [done, setDone] = useState('');
   const [range, setRange] = useState('all');
   const [take, setTake] = useState({ workouts: true, body: true });
+  const [open, setOpen] = useState(false);
 
   const from = RANGES[range] ? addDays(today, -RANGES[range]) : null;
   const preview = useMemo(
@@ -48,6 +51,7 @@ export default function HealthImportCard({ workouts, bodyEntries, onAddWorkout, 
     const file = event.target.files?.[0];
     event.target.value = '';
     if (!file) return;
+    setOpen(true);
     setParsed(null);
     setError('');
     setDone('');
@@ -78,76 +82,164 @@ export default function HealthImportCard({ workouts, bodyEntries, onAddWorkout, 
   const nothingNew = preview && !preview.workouts.length && !preview.bodyEntries.length;
 
   return (
-    <GlassCard aria-labelledby={`${id}-title`}>
-      <Heading id={`${id}-title`}>{t('health.title')}</Heading>
-      <Muted>{t('health.text')}</Muted>
-      <input ref={input} type="file" accept=".zip,.xml,application/zip,text/xml" hidden onChange={handleFile} aria-label={t('health.choose')} />
-      <Button type="button" $variant="secondary" onClick={() => input.current?.click()} disabled={progress !== null}>
-        {t('health.choose')}
-      </Button>
-      {progress !== null && (
-        <Field>
-          <Label as="p" id={`${id}-reading`}>{t('health.reading')}</Label>
-          <progress value={Math.round(progress * 100)} max={100} aria-labelledby={`${id}-reading`} />
-        </Field>
-      )}
-      {error && <ErrorText role="alert">{error}</ErrorText>}
-      <Muted role="status">{done || (nothingNew ? t('health.nothingNew') : preview ? t('health.found', { workouts: preview.workouts.length, body: preview.bodyEntries.length }) : '')}</Muted>
-
-      {preview && !nothingNew && (
-        <Choice>
-          <Field>
-            <Label htmlFor={`${id}-range`}>{t('health.range')}</Label>
-            <Select id={`${id}-range`} value={range} onChange={event => setRange(event.target.value)}>
-              {Object.keys(RANGES).map(value => (
-                <option key={value} value={value}>
-                  {t(`health.range.${value}`)}
-                </option>
-              ))}
-            </Select>
-          </Field>
-          <Check>
-            <input type="checkbox" checked={take.workouts} onChange={event => setTake(current => ({ ...current, workouts: event.target.checked }))} />
-            {t('health.takeWorkouts', { count: preview.workouts.length })}
-          </Check>
-          <Check>
-            <input type="checkbox" checked={take.body} onChange={event => setTake(current => ({ ...current, body: event.target.checked }))} />
-            {t('health.takeBody', { count: preview.bodyEntries.length })}
-          </Check>
-          {preview.workouts.length > 0 && (
-            <>
-              <SubHeading>{t('health.preview')}</SubHeading>
-              <Preview>
-                {preview.workouts.slice(-PREVIEW).reverse().map(item => (
-                  <li key={item.id}>
-                    {t('health.workoutRow', { date: dateText(item.date), type: activityName(item.type, t), minutes: item.minutes ?? '–' })}
-                  </li>
-                ))}
-              </Preview>
-            </>
-          )}
-          <Button type="button" onClick={takeOver} disabled={!take.workouts && !take.body}>
-            {t('health.import')}
-          </Button>
-        </Choice>
-      )}
-    </GlassCard>
+    <section aria-labelledby={`${id}-title`}>
+      <Wrap>
+        <GlassRow
+          aria-expanded={open}
+          aria-controls={`${id}-steps`}
+          onClick={() => setOpen(!open)}
+        >
+          <MdMonitorHeart aria-hidden="true" />
+          <Title id={`${id}-title`}>{t('health.title')}</Title>
+          <Chevron $open={open} aria-hidden="true" />
+        </GlassRow>
+        <input
+          ref={input}
+          type="file"
+          accept=".zip,.xml,application/zip,text/xml"
+          hidden
+          onChange={handleFile}
+          aria-label={t('health.choose')}
+        />
+        {open && (
+          <Steps id={`${id}-steps`}>
+            <Muted>{t('health.text')}</Muted>
+            <Button
+              type="button"
+              $variant="secondary"
+              onClick={() => input.current?.click()}
+              disabled={progress !== null}
+            >
+              <MdUploadFile aria-hidden="true" />
+              {t('health.choose')}
+            </Button>
+            {progress !== null && (
+              <Field>
+                <Label as="p" id={`${id}-reading`}>
+                  {t('health.reading')}
+                </Label>
+                <progress
+                  value={Math.round(progress * 100)}
+                  max={100}
+                  aria-labelledby={`${id}-reading`}
+                />
+              </Field>
+            )}
+            {error && <ErrorText role="alert">{error}</ErrorText>}
+            <Muted role="status">
+              {done ||
+                (nothingNew
+                  ? t('health.nothingNew')
+                  : preview
+                    ? t('health.found', {
+                        workouts: preview.workouts.length,
+                        body: preview.bodyEntries.length,
+                      })
+                    : '')}
+            </Muted>
+            {preview && !nothingNew && (
+              <Choice>
+                <Field>
+                  <Label htmlFor={`${id}-range`}>{t('health.range')}</Label>
+                  <Select
+                    id={`${id}-range`}
+                    value={range}
+                    onChange={event => setRange(event.target.value)}
+                  >
+                    {Object.keys(RANGES).map(value => (
+                      <option key={value} value={value}>
+                        {t(`health.range.${value}`)}
+                      </option>
+                    ))}
+                  </Select>
+                </Field>
+                <Check>
+                  <input
+                    type="checkbox"
+                    checked={take.workouts}
+                    onChange={event =>
+                      setTake(current => ({
+                        ...current,
+                        workouts: event.target.checked,
+                      }))
+                    }
+                  />
+                  {t('health.takeWorkouts', { count: preview.workouts.length })}
+                </Check>
+                <Check>
+                  <input
+                    type="checkbox"
+                    checked={take.body}
+                    onChange={event =>
+                      setTake(current => ({
+                        ...current,
+                        body: event.target.checked,
+                      }))
+                    }
+                  />
+                  {t('health.takeBody', { count: preview.bodyEntries.length })}
+                </Check>
+                {preview.workouts.length > 0 && (
+                  <>
+                    <SubHeading>{t('health.preview')}</SubHeading>
+                    <Preview>
+                      {preview.workouts
+                        .slice(-PREVIEW)
+                        .reverse()
+                        .map(item => (
+                          <li key={item.id}>
+                            {t('health.workoutRow', {
+                              date: dateText(item.date),
+                              type: activityName(item.type, t),
+                              minutes: item.minutes ?? '–',
+                            })}
+                          </li>
+                        ))}
+                    </Preview>
+                  </>
+                )}
+                <Button
+                  type="button"
+                  onClick={takeOver}
+                  disabled={!take.workouts && !take.body}
+                >
+                  {t('health.import')}
+                </Button>
+              </Choice>
+            )}
+          </Steps>
+        )}
+      </Wrap>
+    </section>
   );
 }
 
-const Heading = styled.h2`
-  font-size: ${fontSizes.section};
-  font-weight: ${fontWeights.bold};
-`;
-
 const SubHeading = styled.h3`
-  font-size: ${fontSizes.body};
-  font-weight: ${fontWeights.bold};
+  font-size: 1rem;
 `;
 
-const Muted = styled.p`
-  color: ${colors.textMuted};
-  font-size: ${fontSizes.caption};
+const Title = styled.span`
+  flex: 1;
+  min-width: 0;
+`;
+
+const Chevron = styled(MdExpandMore)`
+  transform: ${props => (props.$open ? 'rotate(180deg)' : 'none')};
+  @media (prefers-reduced-motion: no-preference) {
+    transition: transform 180ms;
+  }
+`;
+
+const Wrap = styled.div`
+  display: grid;
+  gap: ${space.sm};
+`;
+
+const Steps = styled(Panel)`
+  gap: ${space.sm};
+  & > button {
+    justify-self: start;
+  }
 `;
 
 const Choice = styled.div`

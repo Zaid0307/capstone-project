@@ -1,3 +1,4 @@
+import Collapse from '../ui/Collapse';
 import { useEffect, useId, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import styled from 'styled-components';
@@ -261,7 +262,7 @@ export default function WorkoutPlanCard({
       )}
       {/* Safety hints stay visible, also when the plan is collapsed. */}
       <SafetyHint hints={plan.hints} />
-      {isExpanded && (
+      <Collapse open={isExpanded}>
         <>
           {plan.description && <Description>{plan.description}</Description>}
           <PlanHints hints={plan.hints} />
@@ -271,7 +272,7 @@ export default function WorkoutPlanCard({
             ))}
           </DayList>
         </>
-      )}
+      </Collapse>
     </Card>
   );
 }

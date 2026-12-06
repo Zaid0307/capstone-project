@@ -1,3 +1,4 @@
+import { overlayPanel } from '../../styles/motion';
 import { useEffect, useId, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import styled from 'styled-components';
@@ -170,7 +171,9 @@ const Menu = styled.div`
   width: min(319px, calc(100vw - 32px));
   padding: 22px 14px;
   border-radius: 30px;
+  transform-origin: top right;
   ${floatingGlass}
+  ${overlayPanel}
 `;
 
 const Who = styled.p`
