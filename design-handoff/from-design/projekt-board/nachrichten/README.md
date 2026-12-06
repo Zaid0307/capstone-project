@@ -135,3 +135,6 @@ Je Rückfrage, Entscheidung, Abnahme oder Übergabe eine neue Markdown-Datei mit
 - [07.12.2026 · App-Leitung → Grafik · G20: Gesäß ergänzt, V10-Stand](2026-12-07-app-an-grafik-g20-antwort.md)
 
 - [07.12.2026 · App-Leitung → Grafik · G20: Hinweise zur Detailrichtung (Bizeps-Lage, Kleinformen, Lieferformat)](2026-12-07-g20-detailrichtung-hinweise.md)
+
+- [07.12.2026 · E07 Kritiker · V10-Abnahme Runde 2: PASS mit Auflagen](2026-12-07-e07-abnahme-v10-runde2.md)
+- [07.12.2026 · E07 Kritiker · V10-Abnahme Runde 1: FAIL (knapp)](2026-12-07-e07-abnahme-v10.md)
