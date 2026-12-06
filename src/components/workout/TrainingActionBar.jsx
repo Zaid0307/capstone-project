@@ -14,7 +14,8 @@ const DOUBLE_TAP_MS = 800;
 // Main action of a running training (Figma V7 18-44): "Confirm set" for the next
 // open set, full width. It stays at the bottom of the screen while scrolling,
 // as the training shows every exercise one below the other.
-// confirm: { setLabel, onConfirm } or null when every set is done.
+// confirm: { setLabel, onConfirm, missing?, missingText? } or null when every set is
+// done. With a missing value the button shows what to enter (and still reacts).
 export default function TrainingActionBar({ confirm, now = () => Date.now() }) {
   const { t } = useTranslation();
   const lastTap = useRef(0);
@@ -29,9 +30,9 @@ export default function TrainingActionBar({ confirm, now = () => Date.now() }) {
 
   return (
     <Bar>
-      <Action type="button" onClick={handleClick}>
+      <Action type="button" onClick={confirm.missing ? confirm.onConfirm : handleClick} aria-disabled={confirm.missing ? 'true' : undefined} $missing={Boolean(confirm.missing)}>
         <AppIcon id="action/check" size="26px" fallback={<MdCheck aria-hidden="true" size={26} />} />
-        {t('workout.confirmSetButton')}
+        {confirm.missing ? confirm.missingText : t('workout.confirmSetButton')}
         <ScreenReaderOnly>{` (${confirm.setLabel})`}</ScreenReaderOnly>
       </Action>
     </Bar>
@@ -43,6 +44,7 @@ const Action = styled(PrimaryAction)`
   min-height: 64px;
   border-radius: 24px;
   font-size: 1.125rem;
+  ${props => props.$missing && 'outline: 2px dashed currentColor; outline-offset: -7px;'}
 `;
 
 const Bar = styled.div`

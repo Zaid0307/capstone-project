@@ -82,3 +82,18 @@ describe('TemplatePicker', () => {
     expect(screen.getAllByRole('region', { name: /^Preview of / })).toHaveLength(1);
   });
 });
+
+describe('TemplatePicker: text-light cards (E167)', () => {
+  it('shows fact chips and one line per template and hides the full description behind a tap', async () => {
+    renderPicker();
+    const template = PLAN_TEMPLATES[0];
+    const card = within(screen.getByRole('heading', { level: 4, name: template.name.en }).closest('article'));
+    expect(card.getByText(`${template.weeklyTrainingDays}×/wk`)).toBeInTheDocument();
+    expect(card.queryByText(template.description.en)).not.toBeInTheDocument();
+    const toggle = card.getByRole('button', { name: 'About this plan' });
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await userEvent.click(toggle);
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    expect(card.getByText(template.description.en)).toBeInTheDocument();
+  });
+});

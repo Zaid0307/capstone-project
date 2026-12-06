@@ -159,7 +159,7 @@ export const Segmented = styled.div`
   button {
     flex: 1 1 auto;
     min-width: ${sizes.touchTarget};
-    min-height: 40px;
+    min-height: 44px;
     padding: 0 ${space.md};
     border: 0;
     border-radius: ${radii.pill};

@@ -124,8 +124,12 @@ describe('WorkoutPage: supersets (E111)', () => {
 describe('WorkoutPage: training in the V10 look (E154)', () => {
   beforeEach(() => localStorage.clear());
 
-  function runningBench() {
-    const { plan, day } = benchPlan();
+  function runningBench({ warmupFirst = false, noHistory = false, noWeight = false } = {}) {
+    let { plan, day } = benchPlan();
+    if (noWeight) {
+      plan = updateAllSets(plan, day.id, day.entries[0].id, { weight: null });
+      day = plan.days[0];
+    }
     let before = createWorkoutFromPlan(plan, day, '2026-11-16');
     const [bench] = before.exercises;
     bench.sets.forEach(set => {
@@ -133,8 +137,12 @@ describe('WorkoutPage: training in the V10 look (E154)', () => {
     });
     before = finishWorkout(before);
     const today = createWorkoutFromPlan(plan, day, '2026-11-23');
+    if (warmupFirst) {
+      today.exercises[0].sets[0].type = 'warmup';
+      today.exercises[0].sets[0].planned = null;
+    }
     function Page() {
-      const [workouts, setWorkouts] = useState([before, today]);
+      const [workouts, setWorkouts] = useState(noHistory ? [today] : [before, today]);
       return (
         <WorkoutPage
           workouts={workouts}
@@ -181,6 +189,21 @@ describe('WorkoutPage: training in the V10 look (E154)', () => {
     expect(screen.getByRole('button', { name: 'Weight in kg: 62.5' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Repetitions: 8' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Take over suggestion' })).not.toBeInTheDocument();
+  });
+
+  it('prefills a warm-up set from last time, so the plates start from that value', async () => {
+    runningBench({ warmupFirst: true });
+    expect(screen.getByRole('button', { name: 'Weight in kg: 60' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: '2.5 kg more' }));
+    expect(screen.getByRole('button', { name: 'Weight in kg: 62.5' })).toBeInTheDocument();
+  });
+
+  it('says what is missing on the main button and opens that field instead of doing nothing', async () => {
+    runningBench({ noHistory: true, noWeight: true });
+    const main = screen.getByRole('button', { name: /^Enter weight/ });
+    expect(main).toHaveAttribute('aria-disabled', 'true');
+    await userEvent.click(main);
+    expect(screen.getByRole('textbox', { name: 'Weight in kg' })).toBeInTheDocument();
   });
 
   it('switches last time and average by tapping the chip', async () => {

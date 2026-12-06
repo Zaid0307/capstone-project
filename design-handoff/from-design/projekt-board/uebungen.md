@@ -1,3 +1,8 @@
+# Aktueller Lieferstand · 06.12.2026
+
+0/194 finale Übungsmedienpaare für den vereinbarten Ausgangsumfang97Übungen×2Figuren. Die99Karten darunter enthalten zwei spätere Ergänzungen. Alte Status „Prüfung“/„In Arbeit“ bezeichnen historische Teststände, keine aktuell laufenden Agenten oder fertigen Übungsmedien. App-Katalog431Einträge ist davon zu unterscheiden. Neue Medienserie weiterhin abhängig von freigegebener Figur/Anatomie/Bewegung; G20 hat aktuell Vorrang.
+
+---
 # Übungen und Varianten
 
 <!-- fortsetzung-2026-11-25 -->

@@ -30,7 +30,7 @@ export default function ExercisesPage() {
   const exercises = groups[muscle];
 
   return (
-    <PageLayout>
+    <PageLayout isWide>
       <MuscleGroupNav muscle={muscle} />
       <BackToTopButton />
       {exercises.length === 0 ? (

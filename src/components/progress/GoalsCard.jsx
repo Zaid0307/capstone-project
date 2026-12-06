@@ -199,7 +199,7 @@ export default function GoalsCard({
 
       {suggestions.length > 0 && (
         <Suggestions aria-label={t('goals.suggest.title')}>
-          <Muted as="h3">{t('goals.suggest.title')}</Muted>
+          <SuggestTitle>{t('goals.suggest.title')}</SuggestTitle>
           {suggestions.map(suggestion => {
             const name = goalName({ type: suggestion.type, ...suggestion.fields }, t, language);
             return (
@@ -359,6 +359,12 @@ const Reason = styled.p`
   overflow: hidden;
   color: ${colors.textMuted};
   font-size: ${fontSizes.caption};
+`;
+
+const SuggestTitle = styled.h3`
+  color: ${colors.text};
+  font-size: ${fontSizes.lead};
+  font-weight: ${fontWeights.bold};
 `;
 
 const Suggestions = styled.section`

@@ -357,8 +357,11 @@ const GridChip = styled.button`
     ${primaryGlassSurface}
     font-weight: ${fontWeights.bold};
   }
+  /* Zero hits: clearly "off" through a dashed edge, but text and edge keep their contrast. */
   &:disabled {
-    opacity: 0.45;
+    outline: 1px dashed ${colors.textMuted};
+    outline-offset: -2px;
+    color: ${colors.textMuted};
     cursor: not-allowed;
   }
 `;

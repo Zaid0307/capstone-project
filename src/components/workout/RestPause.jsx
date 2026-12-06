@@ -161,12 +161,9 @@ const FinishLink = styled.button`
   background: none;
   min-height: 44px;
   padding: 0 ${space.md};
-  color: ${colors.textMuted};
+  color: ${colors.text};
   font-weight: ${fontWeights.medium};
   text-decoration: underline;
-  &:hover {
-    color: ${colors.text};
-  }
   &:focus-visible {
     outline: 3px solid ${colors.focus};
     outline-offset: 3px;

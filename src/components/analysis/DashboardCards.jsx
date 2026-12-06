@@ -152,7 +152,7 @@ export function SeriesCard({ title, series, format: formatValue, valueName, refe
                 reference={reference}
                 max={max}
                 showValues={showValues ?? series.length <= 13}
-                inProgressLabel={t('analysis.inProgress')}
+                inProgressLabel={t('analysis.inProgressShort')}
                 {...ids}
               />
             )

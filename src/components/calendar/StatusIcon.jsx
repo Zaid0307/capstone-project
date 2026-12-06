@@ -5,7 +5,7 @@ import { DAY_STATUSES } from '../../utils/analysis';
 import { DUMBBELL } from '../progress/dumbbell';
 
 // Day status glyphs in the visual language of the week card (V10): trained =
-// filled dumbbell, planned = dashed outline, missed = muted dashed outline with
+// filled dumbbell, planned = solid outline in the accent colour (still ahead), missed = muted dashed outline with
 // an x, other training (e.g. from Health) = small dot in a second colour. Every
 // symbol has a text: in the legend, in the cell's name and in the day details,
 // so status never depends on colour or shape alone.
@@ -18,9 +18,8 @@ export default function StatusIcon({ status }) {
       {(status === 'onPlan' || status === 'deviated') && <path d={DUMBBELL} fill="currentColor" />}
       {status === 'deviated' && <circle cx="20" cy="4" r="3" fill={colors.text} />}
       {status === 'other' && <circle cx="12" cy="12" r="5" fill="currentColor" />}
-      {(status === 'planned' || status === 'missed') && (
-        <path d={DUMBBELL} fill="none" stroke="currentColor" strokeWidth="1.4" strokeDasharray="2 2" />
-      )}
+      {status === 'planned' && <path d={DUMBBELL} fill="none" stroke="currentColor" strokeWidth="1.8" />}
+      {status === 'missed' && <path d={DUMBBELL} fill="none" stroke="currentColor" strokeWidth="1.4" strokeDasharray="2 2" />}
       {status === 'missed' && <path d="m8.5 8.5 7 7m0-7-7 7" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />}
     </Glyph>
   );
@@ -30,7 +29,7 @@ const GLYPH_COLORS = {
   onPlan: colors.accent,
   deviated: colors.accent,
   other: colors.muscleHighlight,
-  planned: colors.text,
+  planned: colors.accent,
   missed: colors.textMuted,
 };
 

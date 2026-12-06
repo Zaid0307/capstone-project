@@ -45,6 +45,15 @@ Stand 28.11.2026, App-Leitung. Auslöser ist das Nutzerurteil zu V7/V8: „nicht
   - Charts in Akzentfarben auf Dunkel mit weichen Verläufen (Referenz 3), aber lesbar beschriftet, ohne Fake-Zahlensalat.
 - **Bewegung:** kurze, kräftige Übergänge (z. B. Ring füllt sich, Karte skaliert beim Tippen). `prefers-reduced-motion` wird beachtet.
 
+## Nachtrag 29.11.2026 · Nutzer: eigene Handschrift, nichts kopieren
+- Apple und Nike sind **Qualitätsmaßstab, keine Vorlage**: keine Aktivitätsringe, keine nachgebauten Muster.
+- Jede Anzeige bekommt eine eigene Bildidee aus dem Training selbst und muss trotzdem sofort verständlich sein. Erster Vorschlag (Mockup-Route `#woche`):
+  - **Trainings:** beladene Langhantel, eine Scheibe je Training.
+  - **Sätze:** Gewichtsstapel.
+  - **Muskelgruppen:** Block-Figur, die trainierten Gruppen leuchten.
+- Symbole statt Text, wo es eindeutig ist. Jedes Muster zuerst als Probekarte (Route `#probe`), dann überall.
+- Die bisherigen Schema-Figuren und Grafiken findet der Nutzer „schrecklich“. Sie sind nur Platzhalter.
+
 ## Pflichten
 - **Alle bestehenden App-Funktionen bleiben**; nur Gestaltung und Bildsprache ändern sich:
   - Satz-Eingabe mit Vorschlag und Umschalter „Letztes Mal / Durchschnitt“;

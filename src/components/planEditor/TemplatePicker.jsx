@@ -1,7 +1,10 @@
 import { useId, useMemo, useState } from 'react';
 import styled from 'styled-components';
+import { BiCalendar, BiTimeFive } from 'react-icons/bi';
 import Button from '../ui/Button';
+import Collapse from '../ui/Collapse';
 import PageTitle from '../ui/PageTitle';
+import ScreenReaderOnly from '../ui/ScreenReaderOnly';
 import TemplatePreview from './TemplatePreview';
 import {
   NO_TEMPLATE_FILTERS,
@@ -16,9 +19,19 @@ import {
 import { colors, fontSizes, fontWeights, radii, space } from '../../styles/tokens';
 import { cardHeading, chip, glassSurface } from './v5Styles';
 import { useTranslation } from '../../i18n/LanguageContext';
+import { estimateDayMinutes } from '../../utils/workoutLog';
 import { createStarterPlan, defaultDayName, suggestPlanName } from '../../utils/workoutPlan';
 
 const localized = (text, language) => text?.[language] ?? text?.en ?? '';
+
+// Average minutes of a training day of the template, rounded to 5 (null without data).
+function templateMinutes(template, language) {
+  const list = templateToPlan(template, language).days.map(estimateDayMinutes).filter(Boolean);
+  return list.length ? Math.round(list.reduce((a, b) => a + b, 0) / list.length / 5) * 5 || 5 : null;
+}
+
+// The first sentence of the description as the one-line goal.
+const firstSentence = text => text.split(/(?<=[.!?])\s/)[0];
 
 // First step of a new plan: start empty or copy a template and adapt it. Templates
 // can be narrowed by category, level, place and days per week, and one at a time
@@ -36,6 +49,11 @@ export default function TemplatePicker({ plans = [], onChoose }) {
   const shownCategories = (category === 'all' ? TEMPLATE_CATEGORIES : [category]).filter(key => counts[key] > 0);
   const isFiltered = Object.keys(filters).some(key => filters[key] !== 'all');
   // Copied once per opened preview, so "Use" takes over the plan that was shown.
+  const [detailsId, setDetailsId] = useState(null);
+  const minutesById = useMemo(
+    () => Object.fromEntries(PLAN_TEMPLATES.map(template => [template.id, templateMinutes(template, language)])),
+    [language]
+  );
   const previewPlan = useMemo(() => {
     const template = previewId && templateById(previewId);
     return template ? templateToPlan(template, language) : null;
@@ -119,11 +137,34 @@ export default function TemplatePicker({ plans = [], onChoose }) {
                   <li key={template.id}>
                     <Card as="article">
                       <h4>{name}</h4>
-                      <Muted>
-                        {t('planEditor.start.daysPerWeek', { count: template.weeklyTrainingDays })} ·{' '}
-                        {t(`planEditor.start.level.${template.level}`)}
-                      </Muted>
-                      <p>{localized(template.description, language)}</p>
+                      <Facts>
+                        <Fact>
+                          <ScreenReaderOnly>{t('planEditor.start.daysPerWeek', { count: template.weeklyTrainingDays })}</ScreenReaderOnly>
+                          <BiCalendar aria-hidden="true" />
+                          <span aria-hidden="true">{t('plans.fact.perWeekShort', { n: template.weeklyTrainingDays })}</span>
+                        </Fact>
+                        {minutesById[template.id] && (
+                          <Fact>
+                            <ScreenReaderOnly>{t('plans.fact.minutes', { n: minutesById[template.id] })}</ScreenReaderOnly>
+                            <BiTimeFive aria-hidden="true" />
+                            <span aria-hidden="true">{`${minutesById[template.id]}′`}</span>
+                          </Fact>
+                        )}
+                        <Fact>{t(`planEditor.start.level.${template.level}`)}</Fact>
+                        {template.goals?.[0] && <Fact>{t(`planCover.goal.${template.goals[0]}`)}</Fact>}
+                      </Facts>
+                      <OneLine>{firstSentence(localized(template.description, language))}</OneLine>
+                      <DetailsToggle
+                        type="button"
+                        aria-expanded={detailsId === template.id}
+                        aria-controls={`${previewDomId}-details`}
+                        onClick={() => setDetailsId(detailsId === template.id ? null : template.id)}
+                      >
+                        {t('planEditor.start.details')}
+                      </DetailsToggle>
+                      <Collapse open={detailsId === template.id}>
+                        <p id={`${previewDomId}-details`}>{localized(template.description, language)}</p>
+                      </Collapse>
                       <CardActions>
                         <Button
                           $variant="secondary"
@@ -252,4 +293,46 @@ const CategorySection = styled.section`
 
 const CategoryTitle = styled.h3`
   font-size: ${fontSizes.lead};
+`;
+
+const Facts = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  gap: ${space.xs};
+`;
+
+const Fact = styled.span`
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 ${space.sm};
+  border-radius: ${radii.pill};
+  background-color: ${colors.surfaceMuted};
+  font-size: ${fontSizes.caption};
+  font-weight: ${fontWeights.bold};
+  svg {
+    color: ${colors.accent};
+  }
+`;
+
+// One line of the goal; the full text opens behind "About this plan".
+const OneLine = styled.p`
+  overflow: hidden;
+  color: ${colors.textMuted};
+  font-size: ${fontSizes.caption};
+  text-overflow: ellipsis;
+  white-space: nowrap;
+`;
+
+const DetailsToggle = styled.button`
+  align-self: flex-start;
+  min-height: 44px;
+  padding: 0 ${space.xs};
+  border: 0;
+  background: none;
+  color: ${colors.accent};
+  font: inherit;
+  font-size: ${fontSizes.caption};
+  font-weight: ${fontWeights.bold};
 `;

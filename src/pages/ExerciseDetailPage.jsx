@@ -73,7 +73,7 @@ export default function ExerciseDetailPage({ exerciseId: exerciseIdProp }) {
   const chipGroups = MUSCLE_ROLES.map(([list, role]) => [role, muscleNames(exercise.muscles[list] ?? [])]);
 
   return (
-    <PageLayout>
+    <PageLayout columns>
       <TopBar>
         <PlateButton aria-label={group ? t(`muscle.${group}`) : t('exercises.title')} onClick={() => navigate(backTo)}>
           <BiArrowBack aria-hidden="true" />
@@ -121,6 +121,16 @@ export default function ExerciseDetailPage({ exerciseId: exerciseIdProp }) {
           ));
         })}
       </Chips>
+      <RoleLegend aria-label={t('exercisesPage.roleLegend')}>
+        <li>
+          <Dot $role="primary" aria-hidden="true" />
+          {t('exercisesPage.role.primary')}
+        </li>
+        <li>
+          <Dot $role="secondary" aria-hidden="true" />
+          {t('exercisesPage.role.secondary')}
+        </li>
+      </RoleLegend>
 
       <Tiles role="group" aria-label={t('exercisesPage.facts')}>
         <Tile role="group" aria-label={facts.equipmentLabel}>
@@ -224,7 +234,8 @@ const Title = styled.h1`
   font-weight: ${fontWeights.display};
   line-height: 1.02;
   text-transform: uppercase;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
+  hyphens: auto;
 `;
 
 // Picture area: calm panel surface with a subtle glass edge (no bright border).
@@ -251,13 +262,27 @@ const Dot = styled.span`
   background-color: ${props => ROLE_COLORS[props.$role]};
 `;
 
+const RoleLegend = styled.ul`
+  display: flex;
+  flex-wrap: wrap;
+  gap: ${space.xs} ${space.md};
+  color: ${colors.textMuted};
+  font-size: 0.75rem;
+  list-style: none;
+  li {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+`;
+
 const MuscleChip = styled.button`
   display: inline-flex;
   flex: 0 0 auto;
   width: auto;
   align-items: center;
   gap: 6px;
-  min-height: 36px;
+  min-height: 44px;
   padding: 0 ${space.md};
   border-radius: ${radii.pill};
   color: ${colors.text};

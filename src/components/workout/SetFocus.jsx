@@ -19,7 +19,7 @@ import AppIcon from '../ui/AppIcon';
 // sets: [{ id, number, state: 'done' | 'cur' | 'open' }]
 // last: { text, label, onToggle } | null      suggest: { text, onApply } | null
 // weight: { value, unit, step, ... } | null   amount: { value, step, key } (reps or seconds)
-export default function SetFocus({ name, sets, current, total, last, weight, amount, suggest, next }) {
+export default function SetFocus({ name, sets, current, total, last, weight, amount, suggest, next, missing = null, nudge = 0 }) {
   const { t, language } = useTranslation();
   const show = value => (value === null || value === undefined ? '–' : value.toLocaleString(language, { maximumFractionDigits: 2 }));
   const amountKey = amount.key; // 'reps' | 'seconds'
@@ -56,6 +56,8 @@ export default function SetFocus({ name, sets, current, total, last, weight, amo
                 decimal
                 value={weight.value}
                 onChange={weight.onChange}
+                needed={missing === 'weight'}
+                nudge={nudge}
               />
               <small>kg</small>
             </Value>
@@ -86,6 +88,8 @@ export default function SetFocus({ name, sets, current, total, last, weight, amo
               shown={show(amount.value)}
               value={amount.value}
               onChange={amount.onChange}
+              needed={missing === 'amount'}
+              nudge={nudge}
             />
             <small>{amountKey === 'seconds' ? 's' : t('workout.reps')}</small>
           </Value>
@@ -112,11 +116,18 @@ export default function SetFocus({ name, sets, current, total, last, weight, amo
 }
 
 // A big number that turns into an input when tapped; blur or Enter closes it.
-function NumberField({ label, shown, decimal = false, value, onChange }) {
+// needed: the value is missing (marked); each nudge tap opens the field to type it.
+function NumberField({ label, shown, decimal = false, value, onChange, needed = false, nudge = 0 }) {
   const [isEditing, setIsEditing] = useState(false);
+  // A new nudge tap opens the field (state adjusted while rendering, not in an effect).
+  const [seenNudge, setSeenNudge] = useState(nudge);
+  if (nudge !== seenNudge) {
+    setSeenNudge(nudge);
+    if (needed) setIsEditing(true);
+  }
   if (!isEditing) {
     return (
-      <Big type="button" aria-label={`${label}: ${shown}`} onClick={() => setIsEditing(true)}>
+      <Big type="button" $needed={needed} aria-label={`${label}: ${shown}`} onClick={() => setIsEditing(true)}>
         <Roll value={value}>{shown}</Roll>
       </Big>
     );
@@ -262,6 +273,7 @@ const bigNumber = `
 const Big = styled.button`
   ${bigNumber}
   cursor: text;
+  ${props => props.$needed && `border-bottom: 2px dashed ${colors.accent}; border-radius: 0;`}
 `;
 
 const BigInput = styled.input`

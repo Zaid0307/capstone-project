@@ -65,5 +65,12 @@ describe('MonthGrid', () => {
       const cell = screen.getByRole('button', { name: `${date}, ${names[status]}` });
       expect(cell.querySelector(`svg[data-status="${status}"]`)).toBeInTheDocument();
     }
+    // Still ahead = solid outline without a cross, missed = dashed with a cross.
+    const planned = screen.getByRole('button', { name: '2026-03-03, planned' }).querySelector('svg');
+    const missed = screen.getByRole('button', { name: '2026-03-04, missed' }).querySelector('svg');
+    expect(planned.querySelectorAll('path')).toHaveLength(1);
+    expect(planned.querySelector('path')).not.toHaveAttribute('stroke-dasharray');
+    expect(missed.querySelectorAll('path')).toHaveLength(2);
+    expect(missed.querySelector('path')).toHaveAttribute('stroke-dasharray');
   });
 });

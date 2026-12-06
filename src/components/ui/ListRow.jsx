@@ -100,7 +100,8 @@ const Title = styled.span`
   font-size: 1rem;
   font-weight: 700;
   line-height: 1.35;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
+  hyphens: auto;
 `;
 
 const Description = styled.span`

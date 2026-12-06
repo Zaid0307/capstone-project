@@ -146,9 +146,16 @@ function DayGlyph({ state }) {
       </svg>
     );
   }
-  if (state === 'planned' || state === 'missed') {
+  if (state === 'planned') {
     return (
-      <svg viewBox="0 0 24 24" aria-hidden="true">
+      <svg viewBox="0 0 24 24" aria-hidden="true" data-state="planned">
+        <path d={DUMBBELL} fill="none" stroke="currentColor" strokeWidth="1.8" />
+      </svg>
+    );
+  }
+  if (state === 'missed') {
+    return (
+      <svg viewBox="0 0 24 24" aria-hidden="true" data-state="missed">
         <path d={DUMBBELL} fill="none" stroke="currentColor" strokeWidth="1.4" strokeDasharray="2 2" />
         {state === 'missed' && <path d="m8.5 8.5 7 7m0-7-7 7" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />}
       </svg>
@@ -325,15 +332,16 @@ const Fill = styled.rect`
 const Strip = styled.div`
   ${staggerChildren('> *', staggerPop)}
   display: grid;
-  grid-template-columns: repeat(7, 1fr);
-  gap: 6px;
+  grid-template-columns: repeat(7, minmax(44px, 1fr));
+  gap: 2px;
 `;
 
 const Day = styled.button`
   display: grid;
   justify-items: center;
   gap: ${space.xs};
-  min-width: 0;
+  min-width: 44px;
+  min-height: 44px;
   padding: ${space.sm} 0;
   border: 0;
   border-radius: 14px;
@@ -342,7 +350,7 @@ const Day = styled.button`
   outline-offset: -2px;
   ${pressable}
   background: ${props => (props.$state === 'done' ? colors.accentSoft : colors.surfaceMuted)};
-  color: ${props => (props.$state === 'done' ? colors.accent : props.$state === 'planned' ? colors.text : colors.textMuted)};
+  color: ${props => (props.$state === 'done' ? colors.accent : props.$state === 'planned' ? colors.accent : colors.textMuted)};
   svg {
     width: 28px;
     height: 28px;

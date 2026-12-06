@@ -121,6 +121,8 @@ export default function WorkoutPage({ workouts, onUpdateWorkout }) {
   // A set whose values were typed in while training: it counts as done, but is
   // confirmed (and the rest started) only with "Confirm set" or Enter.
   const [pendingSetId, setPendingSetId] = useState(null);
+  // Counts taps on "Confirm set" while a value is missing: opens that field of the big set.
+  const [nudge, setNudge] = useState(0);
   // Exercises whose note field was opened; a note with text stays open anyway.
   const [openNotes, setOpenNotes] = useState([]);
   // Upcoming exercises opened from their compact row.
@@ -344,20 +346,59 @@ export default function WorkoutPage({ workouts, onUpdateWorkout }) {
         .map(exercise => ({ exercise, set: exercise.sets.find(set => set.id === pendingSetId) }))
         .find(item => item.set && isSetDone(item.set)) ?? null
     : null;
+  // Values the big set shows: typed in, else the suggestion, the plan's target or
+  // last time's first set (also for warm-up sets, which get no suggestion).
+  function effectiveOf(exercise, set) {
+    const amountKey = amountKeyOf(exercise, set);
+    const { previous, suggestions } = prefillOf(exercise);
+    const suggestion = suggestions[set.id];
+    const values = exercise.perSide ? set.sides.left : set;
+    const suggested = exercise.perSide ? suggestion?.left : suggestion;
+    const lastSet = previous?.sets[0];
+    const lastValues = lastSet && 'left' in lastSet ? lastSet.left : lastSet;
+    return {
+      suggestion,
+      amountKey,
+      weight: values.weight ?? suggested?.weight ?? set.planned?.weight ?? lastValues?.weight ?? null,
+      amount: values[amountKey] ?? suggested?.[amountKey] ?? set.planned?.dose?.min ?? lastValues?.[amountKey] ?? null,
+    };
+  }
+
+  // What the main button still needs: 'weight' | 'amount' | null.
+  function missingOf(exercise, set) {
+    const { weight, amount } = effectiveOf(exercise, set);
+    if (!hasValue(amount)) return 'amount';
+    return usesWeight(exercise.exerciseId) && !hasValue(weight) ? 'weight' : null;
+  }
+
   const confirm = pending
     ? { setLabel: setLabelOf(pending.exercise, pending.set), onConfirm: () => confirmed(pending.exercise, pending.set) }
     : currentSet
     ? {
         setLabel: setLabelOf(currentExercise, currentSet),
+        missing: missingOf(currentExercise, currentSet),
+        missingText: t(
+          missingOf(currentExercise, currentSet) === 'weight'
+            ? 'workout.v10.enterWeight'
+            : amountKeyOf(currentExercise, currentSet) === 'seconds'
+              ? 'workout.v10.enterSeconds'
+              : 'workout.v10.enterReps'
+        ),
         onConfirm: () => {
-          const suggestion = prefillOf(currentExercise).suggestions[currentSet.id];
-          // Without a suggestion there is nothing to take over: go to its fields.
-          if (!suggestion) {
-            focusSetId.current = currentSet.id;
-            setOpenMore(currentSet.id);
+          // A value is still missing: the main button says which and opens that field.
+          if (missingOf(currentExercise, currentSet)) {
+            setNudge(count => count + 1);
             return;
           }
-          takeOver(currentExercise, currentSet, suggestion, amountKeyOf(currentExercise, currentSet), usesWeight(currentExercise.exerciseId));
+          const { suggestion, weight, amount, amountKey } = effectiveOf(currentExercise, currentSet);
+          const filled = { weight, [amountKey]: amount };
+          takeOver(
+            currentExercise,
+            currentSet,
+            currentExercise.perSide ? { left: suggestion?.left ?? filled, right: suggestion?.right ?? filled } : suggestion ?? filled,
+            amountKey,
+            usesWeight(currentExercise.exerciseId)
+          );
         },
       }
     : null;
@@ -519,12 +560,8 @@ export default function WorkoutPage({ workouts, onUpdateWorkout }) {
     const { exercise, set } = focus;
     const hasWeight = usesWeight(exercise.exerciseId);
     const amountKey = amountKeyOf(exercise, set);
-    const { previous, average, prefillKey, prefillMode, suggestions, progression } = prefillOf(exercise);
-    const suggestion = suggestions[set.id];
-    const values = exercise.perSide ? set.sides.left : set;
-    const suggested = exercise.perSide ? suggestion?.left : suggestion;
-    const shownWeight = values.weight ?? suggested?.weight ?? set.planned?.weight ?? null;
-    const shownAmount = values[amountKey] ?? suggested?.[amountKey] ?? set.planned?.dose?.min ?? null;
+    const { previous, average, prefillKey, prefillMode, progression } = prefillOf(exercise);
+    const { weight: shownWeight, amount: shownAmount } = effectiveOf(exercise, set);
     const apply = changes => {
       const result = {
         ...(hasWeight && hasValue(shownWeight) ? { weight: shownWeight } : {}),
@@ -578,6 +615,8 @@ export default function WorkoutPage({ workouts, onUpdateWorkout }) {
               }
             : null
         }
+        missing={pending ? null : confirm?.missing ?? null}
+        nudge={nudge}
         amount={{
           key: amountKey,
           value: shownAmount,
@@ -715,8 +754,8 @@ export default function WorkoutPage({ workouts, onUpdateWorkout }) {
                       <ScreenReaderOnly as="h2">{name}</ScreenReaderOnly>
                       <Toolbar>
                         <PlateButton
-                          aria-label={t('workout.perSide', { name })}
-                          title={t('workout.perSide', { name })}
+                          aria-label={t('workout.v10.sidesSeparate')}
+                          title={t('workout.v10.sidesSeparate')}
                           aria-pressed={exercise.perSide}
                           $variant={exercise.perSide ? 'volt' : undefined}
                           onClick={() => change(item => setExercisePerSide(item, exercise.id, !exercise.perSide))}

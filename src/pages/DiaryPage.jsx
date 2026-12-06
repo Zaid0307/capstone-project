@@ -535,7 +535,7 @@ const EntryList = styled.ul`
 const Entry = styled.li`
   display: flex;
   align-items: center;
-  gap: ${space.xs};
+  gap: ${space.md};
   opacity: ${props => (props.$isSkipped ? 0.75 : 1)};
   animation: ${rise} ${duration.base} ${easing.smooth} backwards;
   animation-delay: calc(var(--i, 0) * ${STAGGER_MS}ms);

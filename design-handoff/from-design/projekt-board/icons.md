@@ -1,3 +1,8 @@
+# Aktueller Vorrang · 06.12.2026 · G20
+
+Neue V10-Familie zuerst nach [G20](nachrichten/2026-12-06-g20-symbolsatz-auftrag.md): 2–3 Stilproben mit denselben6Symbolen plus Zeile ohne Text, 24/48px; danach Nutzerwahl und36SVGs. Erste A/B/C-Probe mit18SVGs geliefert, alle drei Richtungen vom Nutzer verworfen. Neue Bildsprache in Klärung; keine Familie zur weiteren Ausarbeitung gewählt. Älteres Register darunter ist Herkunft/Prüfstand, keine Freigabe für V10. IC-093 Gesäß bleibt zusätzlich offen und fehlt in der neuen6erMuskelgruppenliste; App-Team-Zuordnung klären.
+
+---
 # Icons
 
 <!-- fortsetzung-2026-11-25 -->
