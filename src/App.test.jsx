@@ -669,7 +669,7 @@ describe('App', () => {
       // A type tile sets the type filter: the cards give way to the hits.
       await userEvent.click(screen.getAllByRole('button', { name: /^Yoga/ }).at(-1));
       expect(screen.queryByRole('link', { name: 'Arms' })).not.toBeInTheDocument();
-      expect(screen.getAllByRole('button', { name: /^Yoga/, pressed: true })).toHaveLength(1);
+      expect(screen.getByRole('button', { name: 'Remove Yoga' })).toBeInTheDocument();
       await userEvent.click(screen.getByRole('button', { name: 'Reset filters' }));
       expect(screen.getByRole('link', { name: 'Arms' })).toBeInTheDocument();
 

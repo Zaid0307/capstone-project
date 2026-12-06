@@ -234,17 +234,6 @@ export default function ExercisePicker({
         </IconButton>
       </Header>
 
-      <Field>
-        <Label htmlFor={`${id}-search`}>{t('planEditor.picker.search')}</Label>
-        <Input
-          id={`${id}-search`}
-          type="search"
-          value={filters.query}
-          placeholder={t('exercisesPage.searchPlaceholder')}
-          onChange={event => setFilters({ ...filters, query: event.target.value })}
-        />
-      </Field>
-
       {usableEquipment && (
         <EquipmentSwitch>
           <input
@@ -260,7 +249,24 @@ export default function ExercisePicker({
         </EquipmentSwitch>
       )}
 
-      <ExerciseFilterBar filters={filters} counts={counts} resultCount={results.length} onChange={setFilters} />
+      <ExerciseFilterBar
+        filters={filters}
+        counts={counts}
+        resultCount={results.length}
+        onChange={setFilters}
+        search={
+          <Field>
+            <Label htmlFor={`${id}-search`}>{t('planEditor.picker.search')}</Label>
+            <Input
+              id={`${id}-search`}
+              type="search"
+              value={filters.query}
+              placeholder={t('exercisesPage.searchPlaceholder')}
+              onChange={event => setFilters({ ...filters, query: event.target.value })}
+            />
+          </Field>
+        }
+      />
 
       <Status role="status">{lastAdded}</Status>
 

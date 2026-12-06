@@ -36,13 +36,28 @@ describe('ExerciseSearch filters', () => {
   it('lists bodyweight yoga exercises from the filter chips alone and resets them', async () => {
     renderWithProviders(<ExerciseSearch />);
     const group = name => within(screen.getByRole('group', { name }));
+    await userEvent.click(screen.getByRole('button', { name: 'Filter, 0 active' }));
     await userEvent.click(group('Equipment').getByRole('button', { name: /^Bodyweight \d+$/ }));
     await userEvent.click(group('Kind').getByRole('button', { name: /^Yoga \d+$/ }));
     const rows = within(screen.getByRole('list', { name: 'Search results' })).getAllByRole('link');
     expect(rows.length).toBeGreaterThan(3);
     expect(screen.getByRole('status')).toHaveTextContent(`${rows.length} exercises found`);
 
-    await userEvent.click(screen.getByRole('button', { name: 'Reset filters' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Reset all' }));
+    expect(screen.queryByRole('list', { name: 'Search results' })).not.toBeInTheDocument();
+  });
+
+  it('shows the active count on the Filter button and removes a filter through its pill', async () => {
+    renderWithProviders(<ExerciseSearch />);
+    expect(screen.getByRole('button', { name: 'Filter, 0 active' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Filter, 0 active' }));
+    await userEvent.click(within(screen.getByRole('group', { name: 'Equipment' })).getByRole('button', { name: /^Bands \d+$/ }));
+    expect(screen.getByRole('button', { name: 'Filter, 1 active' })).toBeInTheDocument();
+    const pill = screen.getByRole('button', { name: 'Remove Bands' });
+    expect(screen.getByRole('list', { name: 'Search results' })).toBeInTheDocument();
+    await userEvent.click(pill);
+    expect(screen.queryByRole('button', { name: 'Remove Bands' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Filter, 0 active' })).toBeInTheDocument();
     expect(screen.queryByRole('list', { name: 'Search results' })).not.toBeInTheDocument();
   });
 });

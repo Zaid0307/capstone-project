@@ -1,78 +1,165 @@
 import { chipMotion } from '../../styles/motion';
-import { useId } from 'react';
+import { useId, useState } from 'react';
 import styled from 'styled-components';
-import { chip } from '../planEditor/v5Styles';
+import { MdClose, MdTune } from 'react-icons/md';
+import Collapse from '../ui/Collapse';
+import PlateButton from '../ui/PlateButton';
+import { glassSurface, pressable, primaryGlassSurface } from '../ui/glass';
 import { MUSCLE_GROUP_NAMES } from '../../data/muscleGroups';
-import { colors, fontSizes, fontWeights, space } from '../../styles/tokens';
+import { colors, fontSizes, fontWeights, radii, sizes, space } from '../../styles/tokens';
 import { useTranslation } from '../../i18n/LanguageContext';
 import { ALL, EQUIPMENT_FILTERS, KIND_FILTERS, NO_FILTERS, hasActiveFilters, toggleFilterValue } from '../../utils/exerciseFilters';
 
-// Chip rows of the exercise filters (library and plan editor): muscle group (one),
-// equipment and kind of training (several each). Each row scrolls sideways on
-// phones. Chips show how many exercises they would give with the other filters;
-// a chip without hits stays visible but is dimmed. Below: result count and reset.
+// Slim filters of the exercise library and the plan editor (E164): a top row
+// with the search field (`search`, optional) and a round Filter button with the
+// number of active filters, one row of six muscle group chips, the active
+// filters as removable pills, and a panel (opened by the Filter button) with
+// the grids for equipment and kind of training. Chips show how many exercises
+// they would give with the other filters; a chip without hits is disabled.
+// `icon(type, value)` is the slot for later AppIcon ids (`muscle/chest`,
+// `equipment/dumbbells`, `type/yoga`); it returns nothing for now.
 // Props: filters ({ query, muscle, equipment, kinds }), counts (filterCounts),
-// resultCount, onChange(filters).
-export default function ExerciseFilterBar({ filters, counts, resultCount, onChange }) {
+// resultCount, onChange(filters), search (node), icon (function).
+export default function ExerciseFilterBar({ filters, counts, resultCount, onChange, search = null, icon = () => null }) {
   const { t } = useTranslation();
   const id = useId();
+  const [open, setOpen] = useState(false);
 
-  const row = (key, label, values, isChosen, choose, nameOf) => (
-    <Group>
+  const muscleActive = filters.muscle !== ALL;
+  const activeCount = (muscleActive ? 1 : 0) + filters.equipment.length + filters.kinds.length;
+  const nameOf = {
+    muscle: value => t(`muscle.${value}`),
+    equipment: value => t(`exerciseFilters.equipmentNames.${value}`),
+    kinds: value => t(`exerciseFilters.kindNames.${value}`),
+  };
+  const pills = [
+    ...(muscleActive ? [{ key: 'muscle', value: filters.muscle, remove: () => onChange({ ...filters, muscle: ALL }) }] : []),
+    ...filters.equipment.map(value => ({ key: 'equipment', value, remove: () => onChange(toggleFilterValue(filters, 'equipment', value)) })),
+    ...filters.kinds.map(value => ({ key: 'kinds', value, remove: () => onChange(toggleFilterValue(filters, 'kinds', value)) })),
+  ];
+  const resetPanel = () => onChange({ ...filters, equipment: [], kinds: [] });
+  const resetAll = () => onChange({ ...NO_FILTERS, query: '' });
+
+  const grid = (key, label, values, isChosen, choose, slot) => (
+    <PanelGroup>
       <RowLabel id={`${id}-${key}`}>{label}</RowLabel>
-      <Chips role="group" aria-labelledby={`${id}-${key}`}>
+      <Grid role="group" aria-labelledby={`${id}-${key}`}>
         {values.map(value => {
           const count = counts[key][value] ?? 0;
+          const chosen = isChosen(value);
           return (
-            <Chip
+            <GridChip
               key={value}
               type="button"
-              aria-pressed={isChosen(value)}
-              $isEmpty={count === 0 && !isChosen(value)}
+              aria-pressed={chosen}
+              disabled={count === 0 && !chosen}
               onClick={() => choose(value)}
             >
-              {nameOf(value)} <Count>{count}</Count>
-            </Chip>
+              {icon(slot, value) && <IconSlot aria-hidden="true">{icon(slot, value)}</IconSlot>}
+              <ChipName>{nameOf[key](value)}</ChipName>{' '}
+              <Count>{count}</Count>
+            </GridChip>
           );
         })}
-      </Chips>
-    </Group>
+      </Grid>
+    </PanelGroup>
   );
 
   return (
     <Bar>
-      {row(
-        'muscle',
-        t('exerciseFilters.muscle'),
-        [ALL, ...MUSCLE_GROUP_NAMES],
-        value => filters.muscle === value,
-        value => onChange({ ...filters, muscle: value }),
-        value => (value === ALL ? t('exerciseFilters.all') : t(`muscle.${value}`))
+      <TopRow>
+        {search && <SearchSlot>{search}</SearchSlot>}
+        <FilterButtonWrap>
+          <PlateButton
+            aria-label={t('exerciseFilters.button', { count: activeCount })}
+            aria-expanded={open}
+            aria-controls={`${id}-panel`}
+            $variant={open ? 'volt' : undefined}
+            onClick={() => setOpen(!open)}
+          >
+            <MdTune aria-hidden="true" />
+          </PlateButton>
+          {activeCount > 0 && <Badge aria-hidden="true">{activeCount}</Badge>}
+        </FilterButtonWrap>
+      </TopRow>
+
+      <MuscleRow role="group" aria-label={t('exerciseFilters.muscle')}>
+        {MUSCLE_GROUP_NAMES.map(value => {
+          const chosen = filters.muscle === value;
+          return (
+            <MuscleChip
+              key={value}
+              type="button"
+              aria-pressed={chosen}
+              aria-label={`${t(`muscle.${value}`)} ${counts.muscle[value] ?? 0}`}
+              $isEmpty={(counts.muscle[value] ?? 0) === 0 && !chosen}
+              onClick={() => onChange({ ...filters, muscle: chosen ? ALL : value })}
+            >
+              {icon('muscle', value) && <IconSlot aria-hidden="true">{icon('muscle', value)}</IconSlot>}
+              {t(`muscle.${value}`)}
+            </MuscleChip>
+          );
+        })}
+      </MuscleRow>
+
+      {pills.length > 0 && (
+        <Pills>
+          {pills.map(pill => (
+            <Pill
+              key={`${pill.key}-${pill.value}`}
+              type="button"
+              aria-label={t('exerciseFilters.remove', { name: nameOf[pill.key](pill.value) })}
+              onClick={pill.remove}
+            >
+              {nameOf[pill.key](pill.value)}
+              <MdClose aria-hidden="true" />
+            </Pill>
+          ))}
+          {pills.length >= 2 && (
+            <TextButton type="button" onClick={resetAll}>
+              {t('exerciseFilters.resetAll')}
+            </TextButton>
+          )}
+        </Pills>
       )}
-      {row(
-        'equipment',
-        t('exerciseFilters.equipment'),
-        EQUIPMENT_FILTERS,
-        value => filters.equipment.includes(value),
-        value => onChange(toggleFilterValue(filters, 'equipment', value)),
-        value => t(`exerciseFilters.equipmentNames.${value}`)
-      )}
-      {row(
-        'kinds',
-        t('exerciseFilters.kind'),
-        KIND_FILTERS,
-        value => filters.kinds.includes(value),
-        value => onChange(toggleFilterValue(filters, 'kinds', value)),
-        value => t(`exerciseFilters.kindNames.${value}`)
-      )}
+
+      <Collapse open={open} id={`${id}-panel`}>
+        <Panel>
+          {grid(
+            'equipment',
+            t('exerciseFilters.equipment'),
+            EQUIPMENT_FILTERS,
+            value => filters.equipment.includes(value),
+            value => onChange(toggleFilterValue(filters, 'equipment', value)),
+            'equipment'
+          )}
+          {grid(
+            'kinds',
+            t('exerciseFilters.kind'),
+            KIND_FILTERS,
+            value => filters.kinds.includes(value),
+            value => onChange(toggleFilterValue(filters, 'kinds', value)),
+            'type'
+          )}
+          <PanelActions>
+            <TextButton type="button" onClick={resetPanel} disabled={filters.equipment.length + filters.kinds.length === 0}>
+              {t('exerciseFilters.panelReset')}
+            </TextButton>
+            <Done type="button" onClick={() => setOpen(false)}>
+              {t('exerciseFilters.done')}
+            </Done>
+          </PanelActions>
+        </Panel>
+      </Collapse>
+
       <Summary>
         <p role="status">
           {resultCount === 1 ? t('exercisesPage.resultOne') : t('exercisesPage.results', { count: resultCount })}
         </p>
-        {hasActiveFilters(filters) && (
-          <Reset type="button" onClick={() => onChange({ ...NO_FILTERS, query: '' })}>
+        {hasActiveFilters(filters) && pills.length < 2 && (
+          <TextButton type="button" onClick={resetAll}>
             {t('exerciseFilters.reset')}
-          </Reset>
+          </TextButton>
         )}
       </Summary>
     </Bar>
@@ -86,8 +173,40 @@ const Bar = styled.div`
   min-width: 0;
 `;
 
-const Group = styled.div`
+const TopRow = styled.div`
+  display: flex;
+  align-items: center;
+  gap: ${space.sm};
   min-width: 0;
+`;
+
+const SearchSlot = styled.div`
+  flex: 1 1 auto;
+  min-width: 0;
+`;
+
+const FilterButtonWrap = styled.div`
+  position: relative;
+  flex-shrink: 0;
+  margin-left: auto;
+`;
+
+const Badge = styled.span`
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  display: grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 ${space.xs};
+  border-radius: ${radii.pill};
+  background: ${colors.primary};
+  color: ${colors.onPrimary};
+  font-size: 0.6875rem;
+  font-weight: ${fontWeights.bold};
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
 `;
 
 const RowLabel = styled.p`
@@ -96,31 +215,171 @@ const RowLabel = styled.p`
   font-weight: ${fontWeights.bold};
 `;
 
-// One row that scrolls sideways; the padding keeps focus rings and the glow of
-// the selected chip visible (overflow-x clips the y axis as well).
-const Chips = styled.div`
+const MuscleRow = styled.div`
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: ${space.xs};
+`;
+
+const MuscleChip = styled.button`
+  ${chipMotion}
+  ${glassSurface}
+  ${pressable}
   display: flex;
-  gap: ${space.sm};
-  margin: -10px calc(-1 * ${space.xs});
-  padding: 14px ${space.xs};
-  overflow-x: auto;
-  scrollbar-width: none;
-  & > * {
-    flex-shrink: 0;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  min-height: ${sizes.touchTarget};
+  padding: 0 2px;
+  border-radius: ${radii.pill};
+  color: ${colors.text};
+  font-size: 0.6875rem;
+  font-weight: ${fontWeights.medium};
+  opacity: ${props => (props.$isEmpty ? 0.55 : 1)};
+  &[aria-pressed='true'] {
+    border-color: ${colors.primary};
+    box-shadow: inset 0 0 0 1px ${colors.primary};
+    font-weight: ${fontWeights.bold};
   }
 `;
 
-const Chip = styled.button`
+const IconSlot = styled.span`
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  font-size: 1.25rem;
+`;
+
+const Pills = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: ${space.sm};
+`;
+
+// Small pill; the transparent padding of ::before brings the touch target to 44px.
+const Pill = styled.button`
   ${chipMotion}
-  ${chip}
-  opacity: ${props => (props.$isEmpty ? 0.55 : 1)};
+  ${glassSurface}
+  ${pressable}
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: ${space.xs};
+  min-height: 32px;
+  padding: 0 ${space.sm} 0 ${space.md};
+  border-radius: ${radii.pill};
+  color: ${colors.text};
+  font-size: ${fontSizes.caption};
+  font-weight: ${fontWeights.medium};
+  &::before {
+    content: '';
+    position: absolute;
+    inset: -6px 0;
+  }
+  svg {
+    font-size: 1rem;
+    color: ${colors.textMuted};
+  }
+`;
+
+const TextButton = styled.button`
+  min-height: ${sizes.touchTarget};
+  padding: 0 ${space.sm};
+  border: none;
+  background: none;
+  color: ${colors.link};
+  font-size: ${fontSizes.caption};
+  font-weight: ${fontWeights.bold};
+  &:disabled {
+    color: ${colors.disabledText};
+  }
+  &:focus-visible {
+    outline: 3px solid ${colors.focus};
+    outline-offset: 2px;
+  }
+`;
+
+const Panel = styled.div`
+  display: grid;
+  gap: ${space.md};
+  padding: ${space.md};
+  border: 1px solid ${colors.line};
+  border-radius: ${radii.small};
+  background-color: ${colors.panel};
+`;
+
+const PanelGroup = styled.div`
+  display: grid;
+  gap: ${space.sm};
+  min-width: 0;
+`;
+
+const Grid = styled.div`
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: ${space.sm};
+  @media (min-width: 560px) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+`;
+
+const GridChip = styled.button`
+  ${chipMotion}
+  ${glassSurface}
+  ${pressable}
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  min-height: ${sizes.touchTarget};
+  padding: ${space.xs};
+  border-radius: ${radii.small};
+  color: ${colors.text};
+  font-size: ${fontSizes.caption};
+  font-weight: ${fontWeights.medium};
+  text-align: center;
+  &[aria-pressed='true'] {
+    ${primaryGlassSurface}
+    font-weight: ${fontWeights.bold};
+  }
+  &:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+`;
+
+const ChipName = styled.span`
+  max-width: 100%;
+  font-size: 0.75rem;
+  line-height: 1.15;
 `;
 
 const Count = styled.span`
   color: inherit;
-  font-size: 0.75rem;
+  font-size: 0.6875rem;
   font-variant-numeric: tabular-nums;
   opacity: 0.8;
+`;
+
+const PanelActions = styled.div`
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: ${space.sm};
+`;
+
+const Done = styled.button`
+  ${primaryGlassSurface}
+  ${pressable}
+  min-height: ${sizes.touchTarget};
+  padding: 0 ${space.xl};
+  border-radius: ${radii.pill};
+  font-weight: ${fontWeights.bold};
 `;
 
 const Summary = styled.div`
@@ -133,13 +392,4 @@ const Summary = styled.div`
     color: ${colors.textMuted};
     font-size: ${fontSizes.caption};
   }
-`;
-
-const Reset = styled.button`
-  min-height: 44px;
-  padding: 0 ${space.sm};
-  border: none;
-  background: none;
-  color: ${colors.link};
-  font-weight: ${fontWeights.bold};
 `;

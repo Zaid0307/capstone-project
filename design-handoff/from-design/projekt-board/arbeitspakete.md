@@ -376,6 +376,7 @@ Verantwortlich ist die App-Leitung; Helfer-Agenten bekommen den Board-Pfad und i
 
 | E162 | App · Sonnet-Helfer | Einstellungen, Konto, Tagebuch, Abschluss nach V10 | Erledigt · Einstellungen als Glas-Zeilen (SettingRow, Wert rechts, Auswahl per Collapse als Chips/Farbplatten, Info-Plate); Konto mit großem Markentitel, Ohne-Anmeldung-Zeile, Felder im Panel, Pillen-Links; Tagebuch mit Datumsblock, Icon-Chips, Status-Glyph; Abschluss GESCHAFFT mit Count-up-Zahlen, Rekord-Chips, WeekCard, Gefühl als Plates |
 | E163 | App · Sonnet-Helfer | Korrekturen aus der Gesamtprüfung | Erledigt · Einmal-Migration light+blue zu dark/volt (lokal vor dem ersten Bild und aus dem Profil, Flag appearanceV10); Heute mit Ruhetag-Chip-Zeilen und kompakten Verpasst-Zeilen (3 Plates, +n per Collapse); Serie-Kacheln mit großer Zahl und kurzer Einheit; Vorschläge mit Dezimalkomma und kurzer Zeile; Tagebuch ohne 0 min, Tagesname groß, Start-Panel in V10 |
+| E164 | App · Sonnet-Helfer | Übungen: schlanke Filterleiste | Erledigt · Suche + runder Filter-Button mit Zähler-Badge, eine Zeile mit 6 Muskelgruppen-Chips, aktive Filter als entfernbare Pills (Alle zurücksetzen ab 2), Panel (Collapse) mit Raster Ausstattung/Art samt Fertig/Zurücksetzen; gleiche Leiste im Plan-Editor-Picker; Icon-Slot `icon(typ, wert)` für spätere AppIcons; Bedienelemente ca. 105 px hoch bei 390 px; Tests angepasst + neu |
 
 
 

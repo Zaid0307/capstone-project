@@ -230,6 +230,7 @@ describe('PlanEditor', () => {
     const group = name => within(screen.getByRole('group', { name }));
     const results = () => within(screen.getByRole('list', { name: 'Exercises' }));
     await userEvent.click(group('Muscle group').getByRole('button', { name: /^Arms \d+$/ }));
+    await userEvent.click(screen.getByRole('button', { name: /^Filter, \d+ active$/ }));
     await userEvent.click(group('Equipment').getByRole('button', { name: /^Bands \d+$/ }));
     expect(results().getByRole('button', { name: 'Select Band biceps curl' })).toBeInTheDocument();
     expect(results().queryByRole('button', { name: 'Select Hammer curl' })).not.toBeInTheDocument();
@@ -239,12 +240,13 @@ describe('PlanEditor', () => {
     expect(results().getByRole('button', { name: 'Select Hammer curl' })).toBeInTheDocument();
     expect(group('Equipment').getByRole('button', { name: /^Bands \d+$/ })).toHaveAttribute('aria-pressed', 'true');
 
-    // Kind of training on top, e.g. only yoga: no arm exercise with bands or dumbbells.
-    await userEvent.click(group('Kind').getByRole('button', { name: /^Yoga \d+$/ }));
-    expect(screen.getByText(/No exercises found/)).toBeInTheDocument();
+    // Kind of training on top: yoga has no arm exercise with bands or dumbbells, so it stays disabled.
+    expect(group('Kind').getByRole('button', { name: /^Yoga \d+$/ })).toBeDisabled();
+    await userEvent.click(screen.getByRole('button', { name: 'Remove Bands' }));
+    expect(screen.getByRole('button', { name: 'Remove Dumbbells' })).toBeInTheDocument();
 
-    await userEvent.click(screen.getByRole('button', { name: 'Reset filters' }));
-    expect(group('Muscle group').getByRole('button', { name: /^All \d+$/ })).toHaveAttribute('aria-pressed', 'true');
+    await userEvent.click(screen.getByRole('button', { name: 'Reset all' }));
+    expect(group('Muscle group').getByRole('button', { name: /^Arms \d+$/ })).toHaveAttribute('aria-pressed', 'false');
     expect(results().getByRole('button', { name: 'Select Barbell back squat' })).toBeInTheDocument();
   }, 30000);
 

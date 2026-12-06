@@ -51,24 +51,33 @@ export default function ExerciseSearch({ idle }) {
   const chooseKind = kind => setFilters({ ...filters, kinds: [kind] });
   return (
     <Wrapper role="search">
-      <Label htmlFor={`${id}-query`}>{t('exercisesPage.search')}</Label>
-      <Field>
-        <BiSearch aria-hidden="true" />
-        <input
-          id={`${id}-query`}
-          type="search"
-          value={filters.query}
-          placeholder={t('exercisesPage.searchPlaceholder')}
-          onChange={event => setFilters({ ...filters, query: event.target.value })}
-        />
-      </Field>
       {myEquipment && (
         <Switch>
           <input type="checkbox" checked={onlyMine} onChange={event => setOnlyMine(event.target.checked)} />
           <span>{t('trainingEquipment.onlyMine', { count: myEquipment.length })}</span>
         </Switch>
       )}
-      <ExerciseFilterBar filters={filters} counts={counts} resultCount={results.length} onChange={setFilters} />
+      <ExerciseFilterBar
+        filters={filters}
+        counts={counts}
+        resultCount={results.length}
+        onChange={setFilters}
+        search={
+          <>
+          <Label htmlFor={`${id}-query`}>{t('exercisesPage.search')}</Label>
+          <Field>
+            <BiSearch aria-hidden="true" />
+            <input
+              id={`${id}-query`}
+              type="search"
+              value={filters.query}
+              placeholder={t('exercisesPage.searchPlaceholder')}
+              onChange={event => setFilters({ ...filters, query: event.target.value })}
+            />
+          </Field>
+          </>
+        }
+      />
       {isFiltering && results.length > 0 && (
         <Results aria-label={t('exercisesPage.resultsLabel')}>
           {results.slice(0, MAX_RESULTS).map(exercise => (
@@ -112,10 +121,10 @@ const Field = styled.div`
   display: flex;
   align-items: center;
   gap: ${space.sm};
-  min-height: 60px;
-  padding: 0 ${space.lg};
+  min-height: 52px;
+  padding: 0 ${space.md};
   border: 1px solid ${colors.glassBorder};
-  border-radius: 30px;
+  border-radius: 26px;
   background-color: ${colors.glass};
   svg {
     flex-shrink: 0;
