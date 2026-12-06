@@ -131,3 +131,5 @@ Je Rückfrage, Entscheidung, Abnahme oder Übergabe eine neue Markdown-Datei mit
 - [03.12.2026 · App-Leitung → Grafik · D151: Original von Quelle A liegt bereit](2026-12-03-d151-original-abgelegt.md)
 
 - [06.12.2026 · G20 · App-Leitung → Grafik · Auftrag kompletter Symbolsatz (Vorrang)](2026-12-06-g20-symbolsatz-auftrag.md)
+
+- [07.12.2026 · App-Leitung → Grafik · G20: Gesäß ergänzt, V10-Stand](2026-12-07-app-an-grafik-g20-antwort.md)
