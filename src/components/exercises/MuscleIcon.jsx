@@ -2,6 +2,8 @@ import { useState } from 'react';
 import styled from 'styled-components';
 import { BiDumbbell } from 'react-icons/bi';
 import muscleIcons from './muscleIcons';
+import AppIcon from '../ui/AppIcon';
+import { muscleIconId } from '../../assets/iconIds';
 import { colors } from '../../styles/tokens';
 
 // The graphic of a muscle group. Falls back to a neutral symbol when the
@@ -9,24 +11,18 @@ import { colors } from '../../styles/tokens';
 export default function MuscleIcon({ muscle, size }) {
   const [hasFailed, setHasFailed] = useState(false);
   const src = muscleIcons[muscle];
+  const id = muscleIconId(muscle);
 
-  if (!src || hasFailed) {
-    return (
+  const placeholder =
+    !src || hasFailed ? (
       <Fallback aria-hidden="true" $size={size}>
         <BiDumbbell />
       </Fallback>
+    ) : (
+      <Image src={src} alt="" width={size} height={size} $size={size} onError={() => setHasFailed(true)} />
     );
-  }
-  return (
-    <Image
-      src={src}
-      alt=""
-      width={size}
-      height={size}
-      $size={size}
-      onError={() => setHasFailed(true)}
-    />
-  );
+  // The graphics team's two-coloured icon wins when its package exists.
+  return id ? <AppIcon id={id} size={`${size}px`} fallback={placeholder} /> : placeholder;
 }
 
 const Image = styled.img`

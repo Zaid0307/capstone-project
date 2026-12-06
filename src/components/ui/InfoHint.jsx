@@ -5,6 +5,7 @@ import { useTranslation } from '../../i18n/LanguageContext';
 import { colors, fontSizes, space } from '../../styles/tokens';
 import Collapse from './Collapse';
 import PlateButton from './PlateButton';
+import AppIcon from './AppIcon';
 
 // Long explanations stay out of sight (V10): a small info plate opens the text
 // below it. The text is only in the DOM while it is open.
@@ -16,7 +17,7 @@ export default function InfoHint({ children, className }) {
     <Wrap className={className}>
       <Plate>
         <PlateButton aria-label={t('analysis.info')} aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}>
-          <BiInfoCircle aria-hidden="true" />
+          <AppIcon id="action/info" fallback={<BiInfoCircle aria-hidden="true" />} />
         </PlateButton>
       </Plate>
       <Collapse open={open}>

@@ -14,6 +14,9 @@ Muscle maps (D78): entries of kind "muscle-map" with "figure" (male/female),
 "view" (front/back) and "file" (an SVG whose regions are <path data-region="…">
 with the ids of src/components/figure/muscleRegions.js). Packages named
 internal-preview-musclemap-* are picked up automatically.
+Packages named internal-preview-icons-v10-* (G20 icon set: muscle/*, type/*,
+equipment/*, navigation/*, action/*) are picked up automatically; muscle/* icons
+are two-coloured and drawn as <img> by AppIcon.
 Paths are relative to the site root (start with /test-assets/).
 """
 import hashlib
@@ -43,7 +46,14 @@ def main():
     copied, problems = 0, []
     # Muscle map packages (D78) follow their own numbering; newer ones win.
     muscle_map_packages = sorted(path.name for path in SOURCE.glob('internal-preview-musclemap-*') if path.is_dir())
-    for package in PACKAGES + muscle_map_packages:
+    # G20 icon set (E166): internal-preview-icons-v10-NN with { kind: "icon", id, file };
+    # later numbers win. Packages without a "files" list (style studies) are skipped.
+    icon_v10_packages = sorted(
+        path.name for path in SOURCE.glob('internal-preview-icons-v10-*')
+        if path.is_dir() and 'files' in json.loads((path / 'manifest.json').read_text(encoding='utf-8')
+                                                    if (path / 'manifest.json').exists() else '{}')
+    )
+    for package in PACKAGES + muscle_map_packages + icon_v10_packages:
         base = SOURCE / package
         package_manifest = base / 'manifest.json'
         if not package_manifest.exists():

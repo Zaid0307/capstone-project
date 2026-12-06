@@ -5,6 +5,7 @@ import { useTranslation } from '../../i18n/LanguageContext';
 import { space } from '../../styles/tokens';
 import PrimaryAction from '../ui/PrimaryAction';
 import ScreenReaderOnly from '../ui/ScreenReaderOnly';
+import AppIcon from '../ui/AppIcon';
 
 // Taps on "Confirm set" closer together than this count as one (a double tap
 // would otherwise confirm the next set too when no rest follows).
@@ -29,7 +30,7 @@ export default function TrainingActionBar({ confirm, now = () => Date.now() }) {
   return (
     <Bar>
       <Action type="button" onClick={handleClick}>
-        <MdCheck aria-hidden="true" size={26} />
+        <AppIcon id="action/check" size="26px" fallback={<MdCheck aria-hidden="true" size={26} />} />
         {t('workout.confirmSetButton')}
         <ScreenReaderOnly>{` (${confirm.setLabel})`}</ScreenReaderOnly>
       </Action>

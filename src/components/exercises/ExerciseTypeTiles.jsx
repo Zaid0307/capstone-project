@@ -2,6 +2,8 @@ import styled from 'styled-components';
 import { BiDumbbell } from 'react-icons/bi';
 import { colors, fonts, fontWeights, radii, space } from '../../styles/tokens';
 import { useTranslation } from '../../i18n/LanguageContext';
+import AppIcon from '../ui/AppIcon';
+import { typeIconId } from '../../assets/iconIds';
 import { KIND_FILTERS } from '../../utils/exerciseFilters';
 
 // "More types of training" (V9, E151): tiles for yoga, Pilates, mobility ... that
@@ -17,7 +19,7 @@ export default function ExerciseTypeTiles({ counts, onChoose, images = {} }) {
         {TYPE_TILES.map(kind => (
           <li key={kind}>
             <Tile type="button" onClick={() => onChoose(kind)}>
-              {images[kind] ? <img src={images[kind]} alt="" loading="lazy" /> : <BiDumbbell aria-hidden="true" />}
+              {images[kind] ? <img src={images[kind]} alt="" loading="lazy" /> : <TypeIcon id={typeIconId(kind)} size="1.75rem" fallback={<BiDumbbell aria-hidden="true" />} />}
               <Name>{t(`exerciseFilters.kindNames.${kind}`)}</Name>
               <Count>{t('exercisesPage.exerciseCount', { count: counts?.kinds?.[kind] ?? 0 })}</Count>
               {!images[kind] && <Chip>{t('exercisesPage.imageChip')}</Chip>}
@@ -75,6 +77,14 @@ const Tile = styled.button`
     height: 100%;
     object-fit: cover;
   }
+`;
+
+// The graphics team's icon sits where the placeholder icon sits.
+const TypeIcon = styled(AppIcon)`
+  position: absolute;
+  top: ${space.md};
+  left: ${space.lg};
+  color: ${colors.textMuted};
 `;
 
 const Name = styled.span`

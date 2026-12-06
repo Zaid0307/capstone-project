@@ -3,6 +3,7 @@ import { MdInfoOutline } from 'react-icons/md';
 import PlateButton from '../ui/PlateButton';
 import { useTranslation } from '../../i18n/LanguageContext';
 import { CardTitle, Head, InfoPanel, Tools } from './styles';
+import AppIcon from '../ui/AppIcon';
 
 // Title row of a panel: the title, optional round tools on the right (e.g. the
 // table switch) and an info button "i" that opens the explanation below the row.
@@ -25,7 +26,7 @@ export default function CardHeader({ id, title, info, tools }) {
                 aria-controls={open ? infoId : undefined}
                 onClick={() => setOpen(!open)}
               >
-                <MdInfoOutline aria-hidden="true" />
+                <AppIcon id="action/info" fallback={<MdInfoOutline aria-hidden="true" />} />
               </PlateButton>
             )}
           </Tools>

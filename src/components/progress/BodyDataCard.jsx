@@ -31,6 +31,7 @@ import {
   Section,
   SectionTitle,
 } from './progressStyles';
+import AppIcon from '../ui/AppIcon';
 
 const HISTORY = 5;
 const SPARK_POINTS = 12;
@@ -194,7 +195,7 @@ export default function BodyDataCard({ entries, onSave, onRemove, today }) {
             aria-controls={`${id}-history`}
             onClick={() => setHistoryOpen(!historyOpen)}
           >
-            <MdHistory aria-hidden="true" />
+            <AppIcon id="action/history" fallback={<MdHistory aria-hidden="true" />} />
             {t('body.history')}
           </GlassRow>
           {historyOpen && (

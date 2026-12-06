@@ -3,11 +3,14 @@ import { useId, useState } from 'react';
 import styled from 'styled-components';
 import { MdClose, MdTune } from 'react-icons/md';
 import Collapse from '../ui/Collapse';
+import AppIcon from '../ui/AppIcon';
 import PlateButton from '../ui/PlateButton';
 import { glassSurface, pressable, primaryGlassSurface } from '../ui/glass';
 import { MUSCLE_GROUP_NAMES } from '../../data/muscleGroups';
 import { colors, fontSizes, fontWeights, radii, sizes, space } from '../../styles/tokens';
 import { useTranslation } from '../../i18n/LanguageContext';
+import { useTestAssets } from '../../assets/testAssets';
+import { iconIdOf } from '../../assets/iconIds';
 import { ALL, EQUIPMENT_FILTERS, KIND_FILTERS, NO_FILTERS, hasActiveFilters, toggleFilterValue } from '../../utils/exerciseFilters';
 
 // Slim filters of the exercise library and the plan editor (E164): a top row
@@ -16,12 +19,19 @@ import { ALL, EQUIPMENT_FILTERS, KIND_FILTERS, NO_FILTERS, hasActiveFilters, tog
 // filters as removable pills, and a panel (opened by the Filter button) with
 // the grids for equipment and kind of training. Chips show how many exercises
 // they would give with the other filters; a chip without hits is disabled.
-// `icon(type, value)` is the slot for later AppIcon ids (`muscle/chest`,
-// `equipment/dumbbells`, `type/yoga`); it returns nothing for now.
+// Icons come from the graphics team's set (`muscle/chest`, `equipment/dumbbells`,
+// `type/yoga`, `action/filter`) when the package exists; without it only words
+// and the react-icon are shown. `icon(slot, value)` can override them.
 // Props: filters ({ query, muscle, equipment, kinds }), counts (filterCounts),
 // resultCount, onChange(filters), search (node), icon (function).
-export default function ExerciseFilterBar({ filters, counts, resultCount, onChange, search = null, icon = () => null }) {
+export default function ExerciseFilterBar({ filters, counts, resultCount, onChange, search = null, icon = null }) {
   const { t } = useTranslation();
+  const { icons } = useTestAssets();
+  const slotIcon = (slot, value) => {
+    if (icon) return icon(slot, value);
+    const id = iconIdOf(slot, value);
+    return id && icons?.[id] ? <AppIcon id={id} size="1.25rem" /> : null;
+  };
   const id = useId();
   const [open, setOpen] = useState(false);
 
@@ -55,7 +65,7 @@ export default function ExerciseFilterBar({ filters, counts, resultCount, onChan
               disabled={count === 0 && !chosen}
               onClick={() => choose(value)}
             >
-              {icon(slot, value) && <IconSlot aria-hidden="true">{icon(slot, value)}</IconSlot>}
+              {slotIcon(slot, value) && <IconSlot aria-hidden="true">{slotIcon(slot, value)}</IconSlot>}
               <ChipName>{nameOf[key](value)}</ChipName>{' '}
               <Count>{count}</Count>
             </GridChip>
@@ -77,7 +87,7 @@ export default function ExerciseFilterBar({ filters, counts, resultCount, onChan
             $variant={open ? 'volt' : undefined}
             onClick={() => setOpen(!open)}
           >
-            <MdTune aria-hidden="true" />
+            <AppIcon id="action/filter" size="1.375rem" fallback={<MdTune aria-hidden="true" />} />
           </PlateButton>
           {activeCount > 0 && <Badge aria-hidden="true">{activeCount}</Badge>}
         </FilterButtonWrap>
@@ -95,7 +105,7 @@ export default function ExerciseFilterBar({ filters, counts, resultCount, onChan
               $isEmpty={(counts.muscle[value] ?? 0) === 0 && !chosen}
               onClick={() => onChange({ ...filters, muscle: chosen ? ALL : value })}
             >
-              {icon('muscle', value) && <IconSlot aria-hidden="true">{icon('muscle', value)}</IconSlot>}
+              {slotIcon('muscle', value) && <IconSlot aria-hidden="true">{slotIcon('muscle', value)}</IconSlot>}
               {t(`muscle.${value}`)}
             </MuscleChip>
           );

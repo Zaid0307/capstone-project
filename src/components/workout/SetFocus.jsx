@@ -9,6 +9,7 @@ import PlateButton from '../ui/PlateButton';
 import Roll from '../ui/Roll';
 import { duration, easing, stamp } from '../../styles/motion';
 import { glassSurface, panelSurface, pressable, sheen } from '../ui/glass';
+import AppIcon from '../ui/AppIcon';
 
 // The current set of a running training (V10 "Training"): exercise name, set
 // plates, last-time chip, big weight and reps with − / + plates (tap the number
@@ -46,7 +47,7 @@ export default function SetFocus({ name, sets, current, total, last, weight, amo
               aria-label={t('workout.v10.weightLess', { step: show(weight.step) })}
               onClick={() => weight.onChange(Math.max(0, Math.round(((weight.value ?? 0) - weight.step) * 100) / 100))}
             >
-              <MdRemove aria-hidden="true" />
+              <AppIcon id="action/minus" fallback={<MdRemove aria-hidden="true" />} />
             </PlateButton>
             <Value>
               <NumberField
@@ -62,7 +63,7 @@ export default function SetFocus({ name, sets, current, total, last, weight, amo
               aria-label={t('workout.v10.weightMore', { step: show(weight.step) })}
               onClick={() => weight.onChange(Math.round(((weight.value ?? 0) + weight.step) * 100) / 100)}
             >
-              <MdAdd aria-hidden="true" />
+              <AppIcon id="action/plus" fallback={<MdAdd aria-hidden="true" />} />
             </PlateButton>
           </Stepper>
         )}
@@ -77,7 +78,7 @@ export default function SetFocus({ name, sets, current, total, last, weight, amo
             aria-label={t(`workout.v10.${amountKey}Less`, { step: show(amount.step) })}
             onClick={() => amount.onChange(Math.max(0, (amount.value ?? 0) - amount.step))}
           >
-            <MdRemove aria-hidden="true" />
+            <AppIcon id="action/minus" fallback={<MdRemove aria-hidden="true" />} />
           </PlateButton>
           <Value>
             <NumberField
@@ -92,7 +93,7 @@ export default function SetFocus({ name, sets, current, total, last, weight, amo
             aria-label={t(`workout.v10.${amountKey}More`, { step: show(amount.step) })}
             onClick={() => amount.onChange((amount.value ?? 0) + amount.step)}
           >
-            <MdAdd aria-hidden="true" />
+            <AppIcon id="action/plus" fallback={<MdAdd aria-hidden="true" />} />
           </PlateButton>
         </Stepper>
       </Card>

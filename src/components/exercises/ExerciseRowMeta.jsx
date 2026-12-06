@@ -1,6 +1,8 @@
 import styled from 'styled-components';
 import { EquipmentGlyph, LevelBars, TimerGlyph, exerciseFacts } from './exerciseFacts';
 import { colors, fontWeights } from '../../styles/tokens';
+import AppIcon from '../ui/AppIcon';
+import { equipmentIconId } from '../../assets/iconIds';
 import { useTranslation } from '../../i18n/LanguageContext';
 
 // Icon strip of an exercise row (V10, variant B): equipment glyph + word, level
@@ -14,7 +16,7 @@ export default function ExerciseRowMeta({ exercise }) {
     <Strip>
       <Fact>
           <Hidden>{facts.equipmentLabel}</Hidden>
-        <EquipmentGlyph aria-hidden="true" />
+        <GlyphIcon id={equipmentIconId(exercise.equipment?.[0] ?? 'bodyweight')} size="16px" fallback={<EquipmentGlyph aria-hidden="true" />} />
         <span aria-hidden="true">{facts.equipment}</span>
       </Fact>
       {facts.level && (
@@ -48,6 +50,11 @@ const Strip = styled.span`
   flex-wrap: wrap;
   gap: 4px;
   margin-top: 4px;
+`;
+
+// App icon (mask) in the accent colour, like the react-icons beside it.
+const GlyphIcon = styled(AppIcon)`
+  color: ${colors.accent};
 `;
 
 const Hidden = styled.span`

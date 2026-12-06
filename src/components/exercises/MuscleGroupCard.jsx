@@ -5,6 +5,8 @@ import { muscleGroupCard } from '../figure/muscleGroupCards';
 import { colors, fonts, fontWeights, radii, space } from '../../styles/tokens';
 import { useTranslation } from '../../i18n/LanguageContext';
 import { routes } from '../../routes';
+import AppIcon from '../ui/AppIcon';
+import { muscleIconId } from '../../assets/iconIds';
 
 // Large muscle group card of the V9 overview (E151): name huge and uppercase on
 // the left, exercise count below, figure on the right. `image` is the slot for
@@ -18,6 +20,7 @@ export default function MuscleGroupCard({ group, count, image }) {
   return (
     <Card to={routes.muscleGroup(group)} aria-label={t(`muscle.${group}`)}>
       <Text>
+        <AppIcon id={muscleIconId(group)} size="2rem" />
         <Name>{t(`muscle.${group}`)}</Name>
         <Count>{t('exercisesPage.exerciseCount', { count })}</Count>
       </Text>
