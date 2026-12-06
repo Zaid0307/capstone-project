@@ -37,6 +37,9 @@ In der letzten Woche sind über 25 Einzelstudien entstanden (D100–D126) und 93
    - Browserprofile und Zwischenrenders nach jeder Lieferung löschen.
    - Behalte nur Quell-`.blend`, finale Renders und Manifeste.
 
+## Vorrang ab 06.12.2026: Symbolsatz G20
+Der Nutzer will die Symbole ausschließlich vom Grafik-Team; der Entwurf der App-Leitung ist abgelehnt. Zuerst G20 (Stilproben A/B/C, dann 36 Symbole), siehe `projekt-board/nachrichten/2026-12-06-g20-symbolsatz-auftrag.md`. Danach weiter mit der Figur (D148, D155/D156).
+
 ## Reihenfolge (verbindlich)
 1. **Figur männlich und weiblich als Ganzkörper:**
    - Ziel ist die Übersicht-Referenz `nutzer-referenz/uebersicht-referenz-2026-11-13.png`: massig, klar gegliedert, athletisch.
@@ -65,6 +68,7 @@ In der letzten Woche sind über 25 Einzelstudien entstanden (D100–D126) und 93
 
 ## Was der Nutzer will (zur Orientierung)
 - Figuren und Icons sollen **Fitness und Muskelmasse ausstrahlen**. Der Look ist ein Mix aus **Apple Fitness und Nike Training Club**: dunkel, kräftig, bildstark.
+- **Eigene Handschrift, nichts kopieren (Nutzer, 29.11.):** Die Referenzen und Apple/Nike zeigen die Qualität, nicht die Vorlage. Figuren und Icons brauchen einen eigenen, wiedererkennbaren Stil. Die grauen Schema-Figuren im Mockup findet der Nutzer „schrecklich“; sie sind kein Maßstab.
 - Referenzbilder liegen in `design-handoff/nutzer-referenz/` (vor allem die drei vom 27.11.).
 - Der Nutzer will am Ende nur noch „ja“ sagen müssen. Zeig ihm deshalb Auswahl statt Zwischenschritte.
 

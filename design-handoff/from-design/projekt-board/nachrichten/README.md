@@ -129,3 +129,5 @@ Je Rückfrage, Entscheidung, Abnahme oder Übergabe eine neue Markdown-Datei mit
 - [02.12.2026: D141 Gewichtspinsel ohne überzeugenden Formgewinn](2026-12-02-d141-gewichtspinsel.md)
 
 - [03.12.2026 · App-Leitung → Grafik · D151: Original von Quelle A liegt bereit](2026-12-03-d151-original-abgelegt.md)
+
+- [06.12.2026 · G20 · App-Leitung → Grafik · Auftrag kompletter Symbolsatz (Vorrang)](2026-12-06-g20-symbolsatz-auftrag.md)

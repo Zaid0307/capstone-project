@@ -174,3 +174,105 @@ Belege liegen in [`belege-e07-v9/`](belege-e07-v9/). Die Selbstprüfung des Expe
 ## Nächster Schritt
 
 Zurück an den Mockup-Experten: B1–B7, danach erneute Abnahme durch mich mit derselben Methode. B7 hängt teilweise an D78 (Grafik-Team). Die Schemafigur kann der Experte aber selbst massiger machen. Erst nach bestandener Abnahme geht V9 an den Nutzer.
+
+---
+
+# Nachtrag E07 · 29.11.2026 · Runde 2
+
+## Urteil: **NICHT BESTANDEN** · Note **7,5 / 10**
+
+Meine 15 Mängel aus Runde 1 sind fast vollständig und sauber behoben, der Zustand vor/nach dem Training ist jetzt überall widerspruchsfrei. Es gibt aber einen **neuen Blocker** (nicht lesbarer Text), den das Audit nicht findet: Auf dem Übungsdetail laufen lange Übungsnamen bei 390 px unter den Avatar und aus dem Bild heraus. Das betrifft viele der 431 Übungen, in allen drei Varianten. Dazu kommen zwei kleinere Layoutfehler.
+
+**Methode:**
+- Eigener Lauf des aktuellen `v9-browsercheck.mjs`: 173 Bilder (390 × 844 und 1280 × 800, vorher und nachher mit `?after=1`, Varianten A/B/C). Audit leer, 0 JS-Fehler.
+- 2×-Zoomaufnahmen: Beine, Arme, Suche „curl“, Gast, Detail.
+- Vergleichsseite bei 1400 px.
+- Eigenes Skript über alle 431 Detailtitel × 3 Varianten (Titelbox gegen `scrollWidth`), mit Stichproben-Screenshots.
+- B1–B7 des zweiten Kritikers: in der Stichprobe nachgeprüft:
+  - Zustand und Logik: ✔;
+  - Ring-Beschriftung und Abstände: ✔;
+  - Figur: ✔ massiger;
+  - Navigation: ✔.
+  - Darüber hinaus keine neuen Befunde zu B1–B7.
+
+## Prüfung meiner Mängel 1–15
+
+| # | Befund Runde 2 |
+|---|---|
+| 1 Zwei Zeitpunkte | ✔ **Vorher:** Heute 2/3 und Serie 4. Auswertung 22 Trainings, +5 kg, 51 min (Mo 23.11.), laufende Woche 2 gestrichelt, Sätze `weekBefore`. Chart „heute“ offen, Kalender Fr „heute geplant · starten“. **Nachher:** 3/3 · 48/48 · 5/6, Serie 5, „Nur Bauch noch unter 10“, „Heute erledigt“. |
+| 2 Karten | ✔ Schultern vorne/hinten komplett, kein Überlappen. **Arme** zeigt zwei senkrecht hart abgeschnittene Halbfiguren (R6). |
+| 3 Thumbnails | ✔ Ganzfigur, vorne/hinten, Geräte-Glyph, „Schema“; Waden sichtbar. Rest: Dehnungen (R4), kleine Markierungen (R8). |
+| 4 Katalog | ✔ „Weitere Trainingsarten“, Filter nach `exerciseFilters.js` mit Trefferzahlen. |
+| 5 Kopfzahl | ✔ „0 von 59 · gefiltert“, Leerzustand, „Weitere 161 anzeigen“. |
+| 6 Kalender | ✔ ein Bild je Plan. |
+| 7 Variante C | ✔ kein Überlauf im Training. Rest: Hero „GANZKÖRPER / A“ (R3). |
+| 8 Vergleichsseite | ✔ 4 Screens je Variante, Kontraste, keine Scrollleisten. |
+| 9 Hero-Kontrast | ✔ min. 5,14 : 1. Nebeneffekt: Hero mobil fast schwarz (R9). |
+| 10–15 | ✔ Navigation gefüllt mit Balken; Gruppenfarben ohne Akzent und Ringfarben; „45 s · bestes Halten“; Beschriftung mit Zählhinweis; „Ausführung“ und Fokusmodus; Figur athletischer. |
+
+## Matrix Runde 2
+
+| # | Kriterium | Note |
+|---|---|---|
+| 1 | Apple×Nike-Anmutung | 8 |
+| 2 | Bildsprache | 8 |
+| 3 | Icons | 9 |
+| 4 | Kennzahlen/Charts | 9 |
+| 5 | Logik und Daten | 8 |
+| 6 | Pflichtfunktionen | 9 |
+| 7 | Lesbarkeit/Barrierefreiheit | **5** (Blocker R1) |
+| 8 | Responsiv | 7 (R1, R2, R3) |
+| 9 | Vergleichsseite | 8 |
+
+## Restmängel
+
+**Pflicht: R1–R5.** Danach gilt die Abnahme als bestanden, wenn das erweiterte Audit leer ist.
+
+**R1 · Blocker · Übungstitel im Detail abgeschnitten.** Das tritt bei 390 px in allen Varianten auf.
+- Belege:
+  - „SCHMETTERLIN|G“ liegt unter dem Avatar.
+  - „BRUSTGESTÜTZTES / KURZHANTELRUDERN“ läuft aus dem Bild.
+  - „KOORDINATIONSLEITER“ ist abgeschnitten.
+  - In Variante C liegt „LANGHANTEL-“ unter dem Avatar, „TRIZEPSSTRECKEN“ ist abgeschnitten.
+- Die `h1` ist 246 px breit, `scrollWidth` beträgt 289–418 px. Das Audit prüft nur den Seitenüberlauf.
+- **Korrektur:**
+  1. Im Detail den Titel aus der Kopfzeile lösen: Zeile 1 mit Zurück, Eyebrow und Avatar, darunter die `h1` über die volle Breite (358 px).
+  2. Fit-Funktion: per Canvas `measureText` das längste Wort in der Display-Schrift messen und daraus `font-size = min(48px·scale, 358 / Wortbreite@1px)` setzen, mindestens 26 px.
+  3. Als Sicherung `hyphens: auto` und `overflow-wrap: break-word`.
+  4. Dieselbe Funktion für alle großen Titel verwenden (Gruppen, Arten, Hero).
+  5. Audit erweitern: Bei jedem Textelement `Range.getClientRects()` gegen die eigene Box und gegen die Viewportbreite prüfen. Alle 431 `#exercise/…` in A, B und C durchlaufen, Ergebnis muss 0 sein.
+
+**R2 · Trainingskopf beim Öffnen weggescrollt.**
+- Belege: `m-training.png`, `m-varC-training.png`, Vergleichsseite.
+- Schließen-X, „Ganzkörper A“ und „Übung 1 von 6 · Satz 2 von 3“ sind abgeschnitten.
+- **Korrektur:**
+  - `.train-top` mit `position: sticky; top: 0` und Hintergrund `--bg`.
+  - Die aktive Zeile per `scrollIntoView({block: 'nearest'})` holen, mit `scroll-margin-top` = Kopfhöhe und `scroll-margin-bottom` = Aktionsleiste + 16 px.
+  - Nur scrollen, wenn die Zeile verdeckt ist.
+
+**R3 · Variante C: Hero „GANZKÖRPER / A“ stößt an den rechten Rand.**
+- Beleg: `m-varC-today.png`.
+- **Korrektur:** die Fit-Funktion aus R1 auf den Hero anwenden. Ziel: einzeilig mit mindestens 16 px Rand, dazu `text-wrap: balance`.
+
+**R4 · Dehnungen zeigen im Thumbnail die falsche Seite.**
+- Bei `supine_hamstring_strap_stretch` ist nur vorne zu sehen (Adduktoren), die gedehnte Oberschenkelrückseite fehlt.
+- Bei `half_kneeling_hip_flexor_overhead_reach` fehlen Latissimus und Rückenstrecker.
+- Ursache: `thumb()` (`v9.js` Z. 129–130) zählt nur `'p'`, Dehnungen sind aber mit `'d'` markiert.
+- **Korrektur:** `const strong = v => v === 'p' || v === 'd';` für `pFront` und `pBack` verwenden; sind beide Seiten markiert, beide Ansichten zeigen.
+
+**R5 · Einheit fehlt bei „Zuletzt 60“ und „Zuletzt 12“.**
+- Betrifft die Gruppen- und Suchlisten.
+- **Korrektur:** „60 kg“ bzw. „12 kg je Hand“ wie auf Heute.
+
+## Empfohlen
+
+Kein Blocker, am besten gleich mit erledigen:
+
+- **R6 · Arme-Karte:** Zwei Halbfiguren sind hart abgeschnitten. Besser den Oberkörper vorne und hinten wie bei Schultern zeigen (Schulter bis Hand), oder die Schnittkanten mit `mask-image: linear-gradient(90deg, transparent, #000 18%)` ausblenden.
+- **R7 · Titel „ÜBUNGEN“:** Die Umlautpunkte berühren die Eyebrow „431 Übungen im Katalog“ (`d-z-search.png`, auch mobil). Abhilfe: `margin-top: 6px` vor der `h1`.
+- **R8 · Thumbnail-Markierungen zu klein:** Der Bizeps ist bei 1× nur 2–3 px groß. Thumbnail auf 84 × 104 px vergrößern; bei nur einer Ansicht die Figur 15 % größer, Füße angeschnitten.
+- **R9 · Hero mobil fast schwarz:** Den Verlauf erst ab 45 % Höhe abdunkeln, danach die Pixelprüfung wiederholen (≥ 4,5 : 1).
+- **R10 · Pause beendet:** Die Aktionsleiste zeigt dann „-:--“. Den Chip ausblenden oder als „Pause“-Knopf zeigen.
+- **R11 · Leerzustand:** „Filter zurücksetzen“ steht doppelt da (Link und Knopf). Nur den Knopf behalten.
+
+Nach R1–R5 ist V9 aus meiner Sicht reif für den Nutzer.

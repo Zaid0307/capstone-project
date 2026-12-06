@@ -2,7 +2,8 @@ import { Link } from 'react-router-dom';
 import styled from 'styled-components';
 import { MdStar } from 'react-icons/md';
 import { useTranslation } from '../../i18n/LanguageContext';
-import { colors, space } from '../../styles/tokens';
+import { colors, fontSizes, fontWeights, space } from '../../styles/tokens';
+import ScreenReaderOnly from '../ui/ScreenReaderOnly';
 import { MUSCLE_GROUP_NAMES } from '../../data/muscleGroups';
 import BulletBars from './BulletBars';
 import ChartCard from './ChartCard';
@@ -30,6 +31,41 @@ export function useBucketLabels() {
 
 const mean = values => (values.length ? values.reduce((total, value) => total + value, 0) / values.length : null);
 
+// Big number with a short unit; the full phrase is for screen readers only.
+function WeeksValue({ count, text, unit }) {
+  return (
+    <dd>
+      <span aria-hidden="true">
+        <b>{count}</b> <small>{unit}</small>
+      </span>
+      <ScreenReaderOnly>{text}</ScreenReaderOnly>
+    </dd>
+  );
+}
+
+// Tiles with the label below the number; text wraps and is never cut.
+const StreakStats = styled(Stats)`
+  & > div {
+    overflow-wrap: anywhere;
+  }
+  dt {
+    order: 3;
+  }
+  dd {
+    overflow-wrap: break-word;
+  }
+  small {
+    color: ${colors.textMuted};
+    font-family: inherit;
+    font-size: ${fontSizes.caption};
+    font-weight: ${fontWeights.regular};
+  }
+  dd + dd {
+    order: 2;
+    font-family: inherit;
+  }
+`;
+
 // 2 – Weekly streak and schedule adherence (3.5).
 export function StreakCard({ streak, schedule, emptyText }) {
   const { t } = useTranslation();
@@ -54,15 +90,15 @@ export function StreakCard({ streak, schedule, emptyText }) {
         <p>{emptyText}</p>
       ) : (
         <>
-          <Stats>
+          <StreakStats>
             <div>
               <dt>{t('analysis.streak.current')}</dt>
-              <dd>{tCount(t, 'analysis.streak.weeks', streak.current)}</dd>
+              <WeeksValue count={streak.current} text={tCount(t, 'analysis.streak.weeks', streak.current)} unit={t('analysis.streak.unit')} />
               <dd>{tCount(t, 'analysis.streak.target', streak.weeklyTarget)}</dd>
             </div>
             <div>
               <dt>{t('analysis.streak.longest')}</dt>
-              <dd>{tCount(t, 'analysis.streak.weeks', streak.longest)}</dd>
+              <WeeksValue count={streak.longest} text={tCount(t, 'analysis.streak.weeks', streak.longest)} unit={t('analysis.streak.unit')} />
             </div>
             <div>
               <dt>{t('analysis.schedule.title')}</dt>
@@ -73,7 +109,7 @@ export function StreakCard({ streak, schedule, emptyText }) {
                   : t('analysis.schedule.none')}
               </dd>
             </div>
-          </Stats>
+          </StreakStats>
         </>
       )}
     </Card>

@@ -371,10 +371,11 @@ Verantwortlich ist die App-Leitung; Helfer-Agenten bekommen den Board-Pfad und i
 | E157 | App · Sonnet-Helfer | Übungen und Detail nach V10, Feinschliff | Erledigt · Zeilen mit Symbolstreifen (Gerät, Niveau-Balken, Sätze × Wdh., Pause), Detailseite mit Plate-Kopfzeile, Muskel-Chips, vier Fakten-Kacheln, aufklappbaren Schritten, Verlauf + Volt „Zum Plan“; Filter-Glow nicht mehr abgeschnitten; Heute-Links als Glas-Zeilen |
 | E158 | App · Sonnet-Helfer | Übungsdetail-Feinschliff, Pläne nach V10 | Erledigt · Medienfläche mit Panel-Fläche und Glaskante, Plan-Karten als Panels mit Cover, Fakten-Chips (×/Wo, Minuten, Übungen), Volt-Start und PlateButton-Menü, Leerzustand mit großer Neuer-Plan-Kachel und Glass-Zeilen, Plan-Editor/-Ansicht in Glas (Tabs als Segmented Control); Tests grün (1319) |
 | E159 | App · Sonnet-Helfer | Planeditor entrümpeln, Kalender nach V10 | Erledigt · Sicherheit als Glass-Zeile mit Schild (aria-expanded), Editor-Kopf mit PlateButtons und Volt-Speichern, Planname als Überschrift, Einstellungen als PlateButton, Hinweise nur für Screenreader, Kurzlabels; Kalender mit Plate-Monatskopf, Glyphen je Status (Hantel/gestrichelt/x/Punkt), Tag als Panel mit Icon-Chips, Wochenansicht als Glass-Zeilen; Tests grün |
-| E160 | App · Sonnet-Helfer | Bewegungssystem: flüssig, unterschiedliche Animationen | Erledigt · src/styles/motion.js (Tokens, Keyframes, useCountUp), Seitenwechsel per View Transitions + Mount-Fallback, Stagger-Listen, Federdruck, Nav-Pille gleitet, Zahlen Count-up/Roll, Stufen/Tage/Stempel/Check-Zeichnen, Collapse (0fr→1fr), Chip-Bounce, Overlay-Blur; Glanz nur noch auf Primär-Button und aktiver Pille |
+| E160 | App · Sonnet-Helfer | Bewegungssystem: flüssig, unterschiedliche Animationen | Erledigt · src/styles/motion.js (Tokens, Keyframes, useCountUp), Seitenwechsel per View Transitions + Mount-Fallback, Stagger-Listen, Federdruck, Nav-Pille gleitet, Zahlen Count-up/Roll, Stufen/Tage/Stempel/Check-Zeichnen, Collapse (0fr→1fr), Chip-Bounce, Overlay-Blur; Glanz nur noch auf Primär-Button und aktiver Pille |
 | E161 | App · Sonnet-Helfer | Auswertung und Fortschritt nach V10 | Erledigt · Auswertung: 4 tippbare Zahlenkacheln (Trainings, Sätze, Volumen in t, Serie) springen zum Diagramm, Zeitraum als Glass-Segment (4 W/3 M/6 M/1 J/Alle), Diagramme als Panels mit Akzent-Gradient und markierter aktueller Periode, Muskelbalken mit schraffiertem 10–20-Zielband und Zahl, Tipp öffnet Übungen der Gruppe, Erklärungen hinter Info-PlateButton; Fortschritt: Ziele als Panels mit großer Prozentzahl und Hantelscheiben-Track (progressbar), Prognose als Chip, Vorschläge als Glass-Zeile mit Plus, Körperdaten mit großem Wert, Trend-Chip und Sparkline, Formulare und Health-Import klappen auf; Tests grün |
 
 | E162 | App · Sonnet-Helfer | Einstellungen, Konto, Tagebuch, Abschluss nach V10 | Erledigt · Einstellungen als Glas-Zeilen (SettingRow, Wert rechts, Auswahl per Collapse als Chips/Farbplatten, Info-Plate); Konto mit großem Markentitel, Ohne-Anmeldung-Zeile, Felder im Panel, Pillen-Links; Tagebuch mit Datumsblock, Icon-Chips, Status-Glyph; Abschluss GESCHAFFT mit Count-up-Zahlen, Rekord-Chips, WeekCard, Gefühl als Plates |
+| E163 | App · Sonnet-Helfer | Korrekturen aus der Gesamtprüfung | Erledigt · Einmal-Migration light+blue zu dark/volt (lokal vor dem ersten Bild und aus dem Profil, Flag appearanceV10); Heute mit Ruhetag-Chip-Zeilen und kompakten Verpasst-Zeilen (3 Plates, +n per Collapse); Serie-Kacheln mit großer Zahl und kurzer Einheit; Vorschläge mit Dezimalkomma und kurzer Zeile; Tagebuch ohne 0 min, Tagesname groß, Start-Panel in V10 |
 
 
 
@@ -1037,3 +1038,10 @@ D151-Vergleich und Herkunft: `fitness-graphics/internal-preview-source-d151-01/`
 | D156 | offen / Grafikleitung, danach ein Kritiker | Echte Kopf-/Gesichtsgestaltung mit klarer natürlicherer Identität; vorhandene Quelle/Komponenten prüfen statt weiterem globalen Kiefer-/Wangenskalieren. Ergebnis als tatsächliche 3D-Geometrie zeigen, Quelle/Naht/UV/Rig-Grenzen prüfen. |
 
 Weiterarbeiten D155; D156 folgt als eigenes notwendiges Formziel. Keine neue Modellübernahme oder App-Synchronisation, weiterhin0/194 finale Übungspaare.
+
+
+### G20 · Symbolsatz V10 (Vorrang, 06.12.2026)
+
+| ID | Team | Aufgabe und Abnahme | Status |
+|---|---|---|---|
+| G20 | Grafik-Team | 36 selbsterklärende Symbole (Muskelgruppen mit Muskel statt Hantel, Trainingsarten, Ausstattung, Navigation, Aktionen); erst 2–3 Stilproben A/B/C mit 6 Symbolen + Zeile ohne Schrift, nach Nutzerwahl alle 36 als SVG-Paket. [Auftrag](nachrichten/2026-12-06-g20-symbolsatz-auftrag.md) | Offen · Vorrang vor D155/D156 |

@@ -3,7 +3,7 @@ import { lazy, Suspense } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useLocalStorage } from 'usehooks-ts';
 import styled, { css } from 'styled-components';
-import { BiBody, BiBook, BiCalendar, BiCog, BiDumbbell, BiListUl, BiPlayCircle, BiPlusCircle, BiRun, BiTimeFive } from 'react-icons/bi';
+import { BiBody, BiBook, BiCalendar, BiCog, BiDumbbell, BiListUl, BiPlay, BiPlayCircle, BiPlusCircle, BiRightArrowAlt, BiRun, BiTimeFive } from 'react-icons/bi';
 import PageLayout from '../components/layout/PageLayout';
 import Button from '../components/ui/Button';
 import ExerciseMedia from '../components/ui/ExerciseMedia';
@@ -19,6 +19,7 @@ import WeekCard from '../components/progress/WeekCard';
 import PlateButton from '../components/ui/PlateButton';
 import PrimaryAction from '../components/ui/PrimaryAction';
 import { glassSurface, panelSurface, pressable, sheen } from '../components/ui/glass';
+import { shortWeekday } from '../components/workoutPlans/planSummary';
 import { EQUIPMENT } from '../data/equipment';
 import { colors, desktopQuery, fontSizes, fonts, fontWeights, radii, space } from '../styles/tokens';
 import { useTranslation } from '../i18n/LanguageContext';
@@ -80,7 +81,8 @@ function todayOf(plan, today, workouts) {
   const distance = item => (WEEKDAYS.indexOf(item) - WEEKDAYS.indexOf(weekday) + 7) % 7;
   const nearest = item => Math.min(...dayWeekdays(item).map(distance));
   const next = [...plan.days].filter(item => dayWeekdays(item).length).sort((a, b) => nearest(a) - nearest(b))[0];
-  return { day: null, next, isRestDay: true, doneToday };
+  const nextWeekday = next ? [...dayWeekdays(next)].sort((a, b) => distance(a) - distance(b))[0] : null;
+  return { day: null, next, nextWeekday, isRestDay: true, doneToday };
 }
 
 const KIND_ICONS = { free_weight: BiDumbbell, machine: BiCog, cardio_machine: BiRun };
@@ -240,48 +242,32 @@ export default function TodayPage({ plans, workouts, onAddWorkout, onAddPlan, on
         </Message>
       ) : others.length > 0 ? (
         <PlanList aria-label={t('today.activePlans')}>
-          {others.map(({ plan, day, next, isRestDay, doneToday }) => {
-            const minutes = day ? estimateDayMinutes(day) : null;
+          {others.map(({ plan, day, nextWeekday, isRestDay, doneToday }) => {
+            const rest = nextWeekday
+              ? t('today.restChip', { day: shortWeekday(nextWeekday, language) })
+              : t('today.restChipNone');
+            const title = doneToday || isRestDay ? plan.nameOfWorkout : day.name || dayTitle(day, plan.schedule, t);
+            const action = doneToday
+              ? { label: t('today.openTraining'), Icon: BiRightArrowAlt, run: () => navigate(routes.workout(doneToday.id)) }
+              : isRestDay
+                ? { label: t('today.trainAnyway'), Icon: BiPlay, run: () => navigate(routes.diaryForPlan(plan.id)) }
+                : {
+                    label: t('diary.start'),
+                    Icon: BiPlay,
+                    run: () => start(() => createWorkoutFromPlan(plan, day, today, workouts)),
+                  };
             return (
-              <li key={plan.id}>
-                <Label>
-                  {t('today.next.label')}
-                  {activePlans.length > 1 && ` · ${plan.nameOfWorkout}`}
-                </Label>
-                {doneToday ? (
-                  <>
-                    <DayName>{plan.nameOfWorkout}</DayName>
-                    <Meta>{t('today.doneToday')}</Meta>
-                    <Button $variant="secondary" onClick={() => navigate(routes.workout(doneToday.id))}>
-                      {t('today.openTraining')}
-                    </Button>
-                  </>
-                ) : isRestDay ? (
-                  <>
-                    <DayName>{next ? next.name || dayTitle(next, plan.schedule, t) : plan.nameOfWorkout}</DayName>
-                    <Meta>
-                      {next ? t('today.restDayNext', { day: dayTitle(next, plan.schedule, t) }) : t('today.restDay')}
-                    </Meta>
-                    <Button $variant="secondary" onClick={() => navigate(routes.diaryForPlan(plan.id))}>
-                      {t('today.trainAnyway')}
-                    </Button>
-                  </>
-                ) : (
-                  <>
-                    <DayName>{day.name || dayTitle(day, plan.schedule, t)}</DayName>
-                    <Facts day={day} minutes={minutes} t={t} />
-                    <Actions>
-                      <PrimaryAction onClick={() => start(() => createWorkoutFromPlan(plan, day, today, workouts))}>
-                        <BiPlayCircle aria-hidden="true" />
-                        {t('diary.start')}
-                      </PrimaryAction>
-                      <PlateButton aria-label={t('today.otherDay')} onClick={() => navigate(routes.diaryForPlan(plan.id))}>
-                        <BiCalendar aria-hidden="true" />
-                      </PlateButton>
-                    </Actions>
-                  </>
-                )}
-              </li>
+              <PlanRow key={plan.id}>
+                <RowText>
+                  {!doneToday && !isRestDay && <RowEyebrow>{plan.nameOfWorkout}</RowEyebrow>}
+                  <RowTitle>{title}</RowTitle>
+                  {doneToday && <RowChip>{t('today.doneToday')}</RowChip>}
+                  {isRestDay && !doneToday && <RowChip>{rest}</RowChip>}
+                </RowText>
+                <PlateButton $variant={doneToday || isRestDay ? undefined : 'volt'} aria-label={`${action.label} · ${plan.nameOfWorkout}`} onClick={action.run}>
+                  <action.Icon aria-hidden="true" />
+                </PlateButton>
+              </PlanRow>
             );
           })}
         </PlanList>
@@ -528,35 +514,50 @@ const ChipIcon = styled.span`
   }
 `;
 
-// Further plans as calm panels.
+// Further plans as compact glass rows: name, a chip and one plate button.
 const PlanList = styled.ul`
   display: grid;
-  gap: ${space.md};
+  gap: ${space.sm};
   list-style: none;
-  li {
-    display: grid;
-    gap: ${space.sm};
-    padding: ${space.lg};
-    border-radius: ${radii.large};
-    ${panelSurface}
-  }
 `;
 
-const Label = styled.p`
+const PlanRow = styled.li`
+  display: flex;
+  align-items: center;
+  gap: ${space.md};
+  padding: ${space.sm} ${space.sm} ${space.sm} ${space.lg};
+  border-radius: ${radii.large};
+  ${glassSurface}
+`;
+
+const RowText = styled.div`
+  display: grid;
+  flex: 1 1 auto;
+  gap: 4px;
+  min-width: 0;
+  justify-items: start;
+`;
+
+const RowEyebrow = styled.p`
   color: ${colors.textMuted};
   font-size: 0.75rem;
+  overflow-wrap: anywhere;
 `;
 
-const DayName = styled.h2`
-  font-size: 1.5625rem;
+const RowTitle = styled.h2`
+  font-size: 1.125rem;
   font-weight: ${fontWeights.bold};
-  letter-spacing: -0.01em;
-  line-height: 1.3;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
 `;
 
-const Meta = styled.p`
-  color: ${colors.textMuted};
+const RowChip = styled.span`
+  padding: 3px 10px;
+  border-radius: ${radii.pill};
+  background: ${colors.accentSoft};
+  color: ${colors.accent};
   font-size: 0.8125rem;
+  font-weight: ${fontWeights.bold};
 `;
 
 const Footer = styled.div`

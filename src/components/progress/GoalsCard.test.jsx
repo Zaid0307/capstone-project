@@ -47,6 +47,19 @@ describe('GoalsCard suggestions (E147)', () => {
     expect(onSave.mock.calls[0][0]).toMatchObject({ type: 'lift', exerciseId: 'barbell_squat', weight: 105, reps: 5, deadline: '2027-01-22', startDate: TODAY, reachedAt: null });
   });
 
+  it('writes the numbers of a suggestion in a short line with the decimal comma in German', () => {
+    const german = ['2026-10-20', '2026-11-03', '2026-11-17'].map(date =>
+      makeWorkout({ date, exercises: [loggedExercise({ exerciseId: 'barbell_squat', sets: [set({ weight: 77.5, reps: 5 })] })] })
+    );
+    render(
+      <LanguageProvider initialLanguage="de">
+        <GoalsCard goals={[]} onSave={vi.fn()} onRemove={vi.fn()} workouts={german} plans={[]} bodyEntries={[]} today={TODAY} />
+      </LanguageProvider>
+    );
+    expect(screen.getByText('Bestwert 77,5 kg × 5 · +6 %')).toBeInTheDocument();
+    expect(screen.queryByText(/\d\.\d/)).not.toBeInTheDocument();
+  });
+
   it('shows no suggestions without data', () => {
     setup({ workouts: [] });
     expect(screen.queryByRole('button', { name: /105/ })).not.toBeInTheDocument();

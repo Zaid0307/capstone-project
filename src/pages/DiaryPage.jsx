@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import styled from 'styled-components';
+import styled, { css } from 'styled-components';
 import { MdEventBusy, MdOutlineDeleteForever } from 'react-icons/md';
 import SkipDialog from '../components/diary/SkipDialog';
 import PageLayout from '../components/layout/PageLayout';
-import { Field, FormCard, Input, Label, Select } from '../components/planEditor/formStyles';
+import { Field, FormCard } from '../components/planEditor/formStyles';
 import Button from '../components/ui/Button';
 import IconButton from '../components/ui/IconButton';
 import Message from '../components/ui/Message';
@@ -14,7 +14,7 @@ import RunningWorkoutBanner from '../components/workout/RunningWorkoutBanner';
 import useStartWorkout from '../components/workout/useStartWorkout';
 import ScreenReaderOnly from '../components/ui/ScreenReaderOnly';
 import StatusIcon from '../components/calendar/StatusIcon';
-import { BiDumbbell, BiListCheck, BiSmile, BiTimeFive, BiTrophy } from 'react-icons/bi';
+import { BiDumbbell, BiListCheck, BiPlay, BiSmile, BiTimeFive, BiTrophy } from 'react-icons/bi';
 import { chipMotion, duration, easing, rise, STAGGER_MS, staggerStyle } from '../styles/motion';
 import { workoutStatus } from '../utils/analysis/adherence';
 import { formatDuration } from '../components/workout/workoutText';
@@ -129,7 +129,9 @@ export default function DiaryPage({ plans, workouts, onAddWorkout, onDeleteWorko
   // "45 min" for a finished training with start and end, else nothing.
   function durationText(workout) {
     if (!workout.startedAt || !workout.finishedAt) return null;
-    return formatDuration(workoutDuration(workout), t);
+    const milliseconds = workoutDuration(workout);
+    // No "0 min" when the length is unknown or under a minute.
+    return milliseconds >= 60000 ? formatDuration(milliseconds, t) : null;
   }
 
   return (
@@ -172,11 +174,13 @@ export default function DiaryPage({ plans, workouts, onAddWorkout, onDeleteWorko
               // empty workout page: the link opens the day in the calendar.
               const activity = workout.kind === 'activity';
               const isRunning = isWorkoutRunning(workout);
+              // Day name big, plan name as the small line above it.
               const title = activity
                 ? activityTitle(workout, t)
                 : workout.plan
-                  ? `${workout.plan.planName} · ${workout.plan.dayName || t(`day.${workout.plan.weekday}`)}`
+                  ? workout.plan.dayName || t(`day.${workout.plan.weekday}`)
                   : t('diary.freeWorkout');
+              const eyebrow = !activity && workout.plan ? workout.plan.planName : null;
               const minutes = durationText(workout);
               const recordCount = recordCounts.get(workout.id) ?? 0;
               const dateOf = new Date(`${workout.date}T12:00:00`);
@@ -225,7 +229,11 @@ export default function DiaryPage({ plans, workouts, onAddWorkout, onDeleteWorko
                       <small>{dateOf.toLocaleDateString(language, { weekday: 'short' })}</small>
                     </DateBlock>
                     <Body>
-                      <EntryTitle id={`${workout.id}-title`}>{title}</EntryTitle>
+                      <ScreenReaderOnly id={`${workout.id}-title`}>{eyebrow ? `${eyebrow} · ${title}` : title}</ScreenReaderOnly>
+                      <span aria-hidden="true">
+                        {eyebrow && <Eyebrow>{eyebrow}</Eyebrow>}
+                        <EntryTitle>{title}</EntryTitle>
+                      </span>
                       <Chips aria-hidden="true">
                         {!activity && !skipped && (
                           <Fact>
@@ -239,7 +247,7 @@ export default function DiaryPage({ plans, workouts, onAddWorkout, onDeleteWorko
                             {format(summary.volume)} kg
                           </Fact>
                         )}
-                        {(activity ? workout.activity?.minutes : minutes) && (
+                        {(activity ? workout.activity?.minutes > 0 : minutes) && (
                           <Fact>
                             <BiTimeFive />
                             {activity ? formatDuration(workout.activity.minutes * 60000, t) : minutes}
@@ -284,7 +292,7 @@ export default function DiaryPage({ plans, workouts, onAddWorkout, onDeleteWorko
           </More>
         )}
       </section>
-      <FormCard aria-labelledby="diaryWeekTitle">
+      <StartPanel aria-labelledby="diaryWeekTitle">
         <SectionTitle id="diaryWeekTitle">{t('diary.weekTitle')}</SectionTitle>
         <Stats>
           <div>
@@ -312,8 +320,8 @@ export default function DiaryPage({ plans, workouts, onAddWorkout, onDeleteWorko
             </dd>
           </div>
         </Stats>
-      </FormCard>
-      <FormCard aria-labelledby="diaryStartTitle">
+      </StartPanel>
+      <StartPanel aria-labelledby="diaryStartTitle">
         <SectionTitle id="diaryStartTitle">{t('diary.startTitle')}</SectionTitle>
         {allPlans.length === 0 ? (
           <p>
@@ -323,8 +331,8 @@ export default function DiaryPage({ plans, workouts, onAddWorkout, onDeleteWorko
           <>
             <Fields>
               <Field>
-                <Label htmlFor="diaryPlan">{t('diary.plan')}</Label>
-                <Select
+                <FieldLabel htmlFor="diaryPlan">{t('diary.plan')}</FieldLabel>
+                <GlassSelect
                   id="diaryPlan"
                   value={planId}
                   onChange={event => {
@@ -340,11 +348,11 @@ export default function DiaryPage({ plans, workouts, onAddWorkout, onDeleteWorko
                       {item.nameOfWorkout}
                     </option>
                   ))}
-                </Select>
+                </GlassSelect>
               </Field>
               <Field>
-                <Label htmlFor="diaryDay">{t('diary.day')}</Label>
-                <Select
+                <FieldLabel htmlFor="diaryDay">{t('diary.day')}</FieldLabel>
+                <GlassSelect
                   id="diaryDay"
                   value={day?.id ?? ''}
                   disabled={!plan}
@@ -356,23 +364,24 @@ export default function DiaryPage({ plans, workouts, onAddWorkout, onDeleteWorko
                       {item.name && plan.schedule.type !== 'rotation' ? ` – ${item.name}` : ''}
                     </option>
                   ))}
-                </Select>
+                </GlassSelect>
               </Field>
               <Field>
-                <Label htmlFor="diaryDate">{t('diary.date')}</Label>
-                <Input id="diaryDate" type="date" value={date} onChange={event => event.target.value && setDate(event.target.value)} />
+                <FieldLabel htmlFor="diaryDate">{t('diary.date')}</FieldLabel>
+                <GlassInput id="diaryDate" type="date" value={date} onChange={event => event.target.value && setDate(event.target.value)} />
               </Field>
             </Fields>
             {day && plan.schedule.type !== 'rotation' && dayWeekdays(day).length > 0 && !dayWeekdays(day).includes(weekdayOf(date)) && (
               <Muted>{t('diary.movedHint', { day: dayTitle(day, plan.schedule, t) })}</Muted>
             )}
             <Buttons>
-              <Button disabled={!day} onClick={() => start(() => createWorkoutFromPlan(plan, day, date, workouts))}>
+              <StartButton disabled={!day} onClick={() => start(() => createWorkoutFromPlan(plan, day, date, workouts))}>
+                <BiPlay aria-hidden="true" />
                 {t('diary.start')}
-              </Button>
-              <Button $variant="secondary" disabled={!day} aria-haspopup="dialog" onClick={() => setIsSkipping(true)}>
+              </StartButton>
+              <Button $variant="secondary" disabled={!day} aria-label={t('diary.recordSkipped')} aria-haspopup="dialog" onClick={() => setIsSkipping(true)}>
                 <MdEventBusy aria-hidden="true" />
-                {t('diary.recordSkipped')}
+                {t('diary.recordSkippedShort')}
               </Button>
             </Buttons>
             {isSkipping && day && (
@@ -389,7 +398,7 @@ export default function DiaryPage({ plans, workouts, onAddWorkout, onDeleteWorko
             {t('diary.startFree')}
           </Button>
         </div>
-      </FormCard>
+      </StartPanel>
     </PageLayout>
   );
 }
@@ -425,6 +434,49 @@ const SectionTitle = styled.h2`
   font-size: ${fontSizes.section};
 `;
 
+// V10 start panel: calm panel, glass fields, volt "Start" and glass "Skipped".
+const StartPanel = styled(FormCard)`
+  border: 1px solid ${colors.line};
+  background: ${colors.panel};
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+`;
+
+const FieldLabel = styled.label`
+  color: ${colors.textMuted};
+  font-size: ${fontSizes.caption};
+  font-weight: ${fontWeights.bold};
+`;
+
+const glassField = css`
+  width: 100%;
+  min-width: 0;
+  min-height: ${sizes.touchTarget};
+  padding: 0 ${space.md};
+  border-radius: ${radii.small};
+  color: ${colors.text};
+  font: inherit;
+  ${glassSurface}
+  &:disabled {
+    opacity: 0.5;
+  }
+`;
+
+const GlassSelect = styled.select`
+  ${glassField}
+`;
+
+const GlassInput = styled.input`
+  ${glassField}
+`;
+
+const StartButton = styled(Button)`
+  flex: 1 1 12rem;
+  min-height: 56px;
+  border-radius: ${radii.pill};
+`;
+
 const Fields = styled.div`
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(9rem, 100%), 1fr));
@@ -436,6 +488,9 @@ const Buttons = styled.div`
   display: flex;
   flex-wrap: wrap;
   gap: ${space.sm};
+  & > * {
+    min-height: 56px;
+  }
 `;
 
 const Muted = styled.p`
@@ -535,9 +590,22 @@ const Body = styled.span`
   min-width: 0;
 `;
 
-const EntryTitle = styled.span`
-  font-weight: ${fontWeights.bold};
+const Eyebrow = styled.span`
+  display: block;
+  color: ${colors.textMuted};
+  font-size: 0.75rem;
   overflow-wrap: anywhere;
+`;
+
+const EntryTitle = styled.span`
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 1.125rem;
+  font-weight: ${fontWeights.bold};
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 `;
 
 const Chips = styled.span`

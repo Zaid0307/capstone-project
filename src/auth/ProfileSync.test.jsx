@@ -80,6 +80,23 @@ describe('ProfileSync', () => {
     expect(JSON.parse(window.localStorage.getItem('accent'))).toBe('#FF00AA');
   });
 
+  it('replaces the old light + blue pair in the account once and writes the new look back', async () => {
+    const client = fakeClient({ language: 'en', figure: 'male', theme: 'light', accent: 'blue', created_at: 't0', updated_at: 't1' });
+    renderSync(client);
+    await waitFor(() => expect(client.row.theme).toBe(DEFAULT_THEME));
+    expect(client.row.accent).toBe(DEFAULT_ACCENT);
+    expect(JSON.parse(window.localStorage.getItem('appearanceV10'))).toBe(true);
+    expect(JSON.parse(window.localStorage.getItem('theme'))).not.toBe('light');
+  });
+
+  it('keeps light + blue in the account after the look was chosen on purpose', async () => {
+    window.localStorage.setItem('appearanceV10', 'true');
+    const client = fakeClient({ language: 'en', figure: 'male', theme: 'light', accent: 'blue', created_at: 't0', updated_at: 't1' });
+    renderSync(client);
+    await waitFor(() => expect(JSON.parse(window.localStorage.getItem('theme'))).toBe('light'));
+    expect(client.updates).toEqual([]);
+  });
+
   it('keeps syncing language and figure while the theme columns are missing', async () => {
     const client = fakeClient({ language: 'de', figure: null, created_at: 't0', updated_at: 't0' }, { appearanceColumns: false });
     renderSync(client);

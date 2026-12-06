@@ -83,7 +83,7 @@ describe('TodayPage: missed trainings (E108)', () => {
     const onAddWorkout = renderToday([monday]);
     const card = screen.getByRole('region', { name: 'Still open this week' });
     expect(within(card).getByText('Lower')).toBeInTheDocument();
-    expect(within(card).getByText(/^Planned for Wednesday/)).toBeInTheDocument();
+    expect(within(card).getByText(/Planned for Wednesday/)).toBeInTheDocument();
 
     await userEvent.click(within(card).getByRole('button', { name: 'Catch up today' }));
     const workout = onAddWorkout.mock.calls[0][0];
@@ -99,6 +99,30 @@ describe('TodayPage: missed trainings (E108)', () => {
     await userEvent.click(within(dialog).getAllByRole('button')[0]);
     await userEvent.click(within(dialog).getByRole('button', { name: /skip|record|save/i }));
     expect(onAddWorkout).toHaveBeenCalledWith(expect.objectContaining({ date: '2026-11-11', status: 'skipped', plan: expect.objectContaining({ dayId: 'wed' }) }));
+  });
+
+  it('shows at most three open trainings and expands the rest behind "+n"', async () => {
+    const manyDays = ['mon', 'tue', 'wed', 'thu', 'fri'].map((id, index) => ({
+      id,
+      name: `Day ${id}`,
+      weekday: ['monday', 'tuesday', 'wednesday', 'thursday', 'friday'][index],
+      weekdays: [['monday', 'tuesday', 'wednesday', 'thursday', 'friday'][index]],
+      entries: [],
+    }));
+    vi.setSystemTime(new Date('2026-11-14T10:00:00'));
+    renderWithProviders(
+      <UndoProvider>
+        <TodayPage plans={[{ ...plan, days: manyDays }]} workouts={[]} onAddWorkout={vi.fn()} />
+      </UndoProvider>,
+      { route: '/today' }
+    );
+    const card = screen.getByRole('region', { name: 'Still open this week' });
+    expect(within(card).getAllByRole('button', { name: 'Catch up today' })).toHaveLength(3);
+    const more = within(card).getByRole('button', { name: '+2 more' });
+    expect(more).toHaveAttribute('aria-expanded', 'false');
+    await userEvent.click(more);
+    expect(within(card).getAllByRole('button', { name: 'Catch up today' })).toHaveLength(5);
+    expect(within(card).getAllByRole('link', { name: 'Other day' })).toHaveLength(5);
   });
 
   it('shows nothing when every planned training is done or skipped', () => {
@@ -194,5 +218,18 @@ describe('TodayPage: hero (E150)', () => {
     vi.setSystemTime(new Date('2026-11-10T08:00:00'));
     renderToday([]);
     expect(screen.queryByRole('region', { name: 'Today in your plan' })).not.toBeInTheDocument();
+  });
+});
+
+describe('TodayPage: rest day (E163)', () => {
+  // Tuesday: no training planned, the next one is Wednesday.
+  beforeEach(() => vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-11-10T08:00:00') }));
+  afterEach(() => vi.useRealTimers());
+
+  it('shows the plan as a compact row with a rest day chip and a play button', () => {
+    renderToday([monday]);
+    const list = screen.getByRole('list', { name: 'Active plans' });
+    expect(within(list).getByText(/Rest day · next/)).toBeInTheDocument();
+    expect(within(list).getByRole('button', { name: /Train anyway/ })).toBeInTheDocument();
   });
 });

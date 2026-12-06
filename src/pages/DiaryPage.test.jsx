@@ -76,6 +76,16 @@ describe('DiaryPage', () => {
     expect(link.closest('li')).not.toHaveTextContent(/sets|kg/i);
   });
 
+  it('does not show "0 min" when the length of a training is unknown (E163)', () => {
+    const unknown = { ...training(7), startedAt: '2026-01-07T09:30:00.000Z', finishedAt: '2026-01-07T09:30:00.000Z' };
+    renderWithProviders(
+      <UndoProvider>
+        <DiaryPage plans={[]} workouts={[unknown]} onAddWorkout={vi.fn()} onDeleteWorkout={vi.fn()} />
+      </UndoProvider>
+    );
+    expect(screen.queryByText(/0 min/)).not.toBeInTheDocument();
+  });
+
   it('marks entries with a new personal best (E107)', () => {
     const withReps = (index, reps) => {
       const item = training(index);

@@ -111,9 +111,20 @@ export default function GoalsCard({
     () => suggestGoals({ workouts, plans, bodyEntries, goals, today }),
     [workouts, plans, bodyEntries, goals, today]
   );
+  // One short muted line; every number in the language's format (decimal comma in German).
   const reasonOf = suggestion => {
     const params = suggestion.reasonParams;
-    return t(suggestion.reasonKey, { ...params, exercise: params.exerciseId ? exerciseName(params.exerciseId, language) : '', trend: Number(params.trend ?? 0).toLocaleString(language) });
+    const format = value => Number(value ?? 0).toLocaleString(language, { maximumFractionDigits: 2 });
+    const percent = params.current > 0 ? Math.round(((suggestion.fields.weight - params.current) / params.current) * 100) : 0;
+    return t(suggestion.reasonKey, {
+      ...params,
+      current: format(params.current),
+      reps: format(params.reps),
+      perWeek: format(params.perWeek),
+      weeks: format(params.weeks),
+      percent: format(percent),
+      trend: format(params.trend),
+    });
   };
 
   const set = key => event => setFields(current => ({ ...current, [key]: event.target.value }));

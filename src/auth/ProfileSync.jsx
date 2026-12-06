@@ -3,7 +3,7 @@ import { useAuth } from './AuthContext';
 import { loadProfileSettings, saveProfileSettings } from './profileSettings';
 import { useTranslation } from '../i18n/LanguageContext';
 import useFigure from '../hooks/useFigure';
-import useAppearance from '../styles/useAppearance';
+import useAppearance, { markAppearanceMigrated, migrateOldAppearance } from '../styles/useAppearance';
 import useDisplayName from '../storage/useDisplayName';
 
 const NAMES = ['language', 'figure', 'theme', 'accent', 'displayName'];
@@ -18,7 +18,7 @@ export default function ProfileSync() {
   const { client, user } = useAuth();
   const { language, setLanguage } = useTranslation();
   const [figure, setFigure] = useFigure();
-  const { theme, accent, setTheme, setAccent } = useAppearance();
+  const { theme, accent, setStoredTheme: setTheme, setStoredAccent: setAccent } = useAppearance();
   const [displayName, setDisplayName] = useDisplayName();
   const userId = user?.id ?? null;
   // The settings as last known in the account, per user.
@@ -45,6 +45,20 @@ export default function ProfileSync() {
           return;
         }
         const settings = Object.fromEntries(NAMES.map(name => [name, remote[name] ?? local.current[name]]));
+        // The old default look (light + blue) in the account is replaced once and written back.
+        const { theme: nextTheme, accent: nextAccent, migrated } = migrateOldAppearance(settings, window.localStorage, { mark: false });
+        if (migrated) {
+          settings.theme = nextTheme;
+          settings.accent = nextAccent;
+          // The flag is only set once the account holds the new look; otherwise it is retried next time.
+          try {
+            await saveProfileSettings(client, userId, settings, { supportsAppearance });
+            markAppearanceMigrated();
+          } catch (error) {
+            console.warn('GetFit!: the new look could not be saved in the account yet.', error);
+          }
+          if (!isCurrent) return;
+        }
         synced.current = { userId, supportsAppearance, ...settings };
         NAMES.forEach(name => {
           if (settings[name] !== local.current[name]) setters[name](settings[name]);
