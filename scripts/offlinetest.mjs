@@ -45,39 +45,51 @@ const plan = {
 
 // ---- small steps in the page ----------------------------------------------------
 
-// Waits until the text appears in the page (main area or whole body).
-async function waitForText(tab, text, timeout = 8000) {
+// Waits until the condition (an expression run in the page) is true.
+async function waitFor(tab, expression, timeout = 8000) {
   const end = Date.now() + timeout;
   while (Date.now() < end) {
-    if (await tab.evaluate(`document.body.innerText.includes(${JSON.stringify(text)})`)) return true;
-    await sleep(150);
+    if (await tab.evaluate(`Boolean(${expression})`)) return true;
+    await sleep(100);
   }
   return false;
 }
 
+// Text on the page, ignoring case (buttons may be set in capitals; innerText follows that).
+const waitForText = (tab, text, timeout = 8000) =>
+  waitFor(tab, `document.body.innerText.toLowerCase().includes(${JSON.stringify(text.toLowerCase())})`, timeout);
+
+// An element whose accessible name (aria-label) contains the text.
+const labelQuery = label => `[...document.querySelectorAll('[aria-label]')].find(el => el.getAttribute('aria-label').includes(${JSON.stringify(label)}))`;
+const waitForLabel = (tab, label, timeout = 8000) => waitFor(tab, labelQuery(label), timeout);
+
+// Clicks the visible button or link whose text starts with the text (ignoring case).
 async function clickText(tab, text) {
   return tab.evaluate(`(() => {
-    const el = [...document.querySelectorAll('button, a')].find(item => item.offsetParent && item.textContent.trim().startsWith(${JSON.stringify(text)}));
+    const wanted = ${JSON.stringify(text.toLowerCase())};
+    const el = [...document.querySelectorAll('button, a')].find(item => item.offsetParent && item.textContent.trim().toLowerCase().startsWith(wanted));
     if (!el) return false;
     el.click();
     return true;
   })()`);
 }
 
-// Types into the first visible field that matches the selector (real key input).
-async function typeInto(tab, selector, value) {
-  const found = await tab.evaluate(`(() => {
-    const el = [...document.querySelectorAll(${JSON.stringify(selector)})].find(item => item.offsetParent);
-    if (!el) return false;
-    el.focus();
-    el.select?.();
-    return true;
-  })()`);
-  if (!found) return false;
+// Sets a big number of the training page (V10): taps the number (aria-label
+// "<field>: <value>"), types into the field that opens and leaves it; done when
+// the number shows the new value again.
+async function setNumber(tab, field, value) {
+  if (!(await waitFor(tab, `document.querySelector('button[aria-label^=${JSON.stringify(field + ':')}]')`))) return false;
+  await tab.evaluate(`document.querySelector('button[aria-label^=${JSON.stringify(field + ':')}]').click(); true`);
+  if (!(await waitFor(tab, `document.querySelector('input[aria-label=${JSON.stringify(field)}]')`))) return false;
+  await tab.evaluate(`(() => { const el = document.querySelector('input[aria-label=${JSON.stringify(field)}]'); el.focus(); el.select(); })()`);
   await tab.send('Input.insertText', { text: String(value) });
-  await sleep(300);
-  return true;
+  await tab.evaluate(`document.querySelector('input[aria-label=${JSON.stringify(field)}]')?.blur(); true`);
+  return waitFor(tab, `document.querySelector('button[aria-label=${JSON.stringify(`${field}: ${value}`)}]')`);
 }
+// German labels of the app (the tests seed language 'de').
+const KG = 'Gewicht in Kilogramm';
+const REPS = 'Wiederholungen';
+const SET_ROW = 'Satz 1 · 8 Wiederholungen';
 
 const firstSetOf = workout => workout?.exercises?.[0]?.sets?.[0] ?? null;
 const readJson = (tab, key) => tab.evaluate(`JSON.parse(localStorage.getItem(${JSON.stringify(key)}) || 'null')`);
@@ -100,10 +112,10 @@ async function startAndLog(tab, checks) {
   await tab.send('Page.navigate', { url: `${BASE}/today` });
   checks.push(['today page with "Training starten"', await waitForText(tab, 'Training starten')]);
   await clickText(tab, 'Training starten');
-  checks.push(['training page open', await waitForText(tab, 'Satz bestätigen')]);
-  checks.push(['kg entered', await typeInto(tab, 'main input[inputmode="decimal"]', '60')]);
-  checks.push(['reps entered', await typeInto(tab, 'main input[type="number"]', '8')]);
-  await sleep(800);
+  checks.push(['training page open', await waitForLabel(tab, `${KG}:`)]);
+  checks.push(['kg entered', await setNumber(tab, KG, 60)]);
+  checks.push(['reps entered', await setNumber(tab, REPS, 8)]);
+  await waitFor(tab, "JSON.parse(localStorage.getItem('workoutLog') || 'null')?.[0]?.exercises?.[0]?.sets?.[0]?.reps === 8");
 }
 
 // ---- scenarios ------------------------------------------------------------------
@@ -119,8 +131,8 @@ async function local(port) {
   const workoutId = stored?.[0]?.id;
 
   await tab.send('Page.reload');
-  checks.push(['after reload: the set is shown', await waitForText(tab, 'Satz 1 · 8 Wiederholungen')]);
-  checks.push(['after reload: still running', await waitForText(tab, 'Satz bestätigen')]);
+  checks.push(['after reload: the set is shown', await waitForLabel(tab, SET_ROW)]);
+  checks.push(['after reload: still running', await waitForLabel(tab, `${KG}:`)]);
 
   // Close the tab and open the app again (same browser, same storage).
   const errors = [...tab.errors];
@@ -132,7 +144,7 @@ async function local(port) {
   await tab.send('Page.navigate', { url: `${BASE}/today` });
   checks.push(['new tab: "Training läuft" on today', await waitForText(tab, 'Training läuft')]);
   await tab.send('Page.navigate', { url: `${BASE}/diary/${workoutId}` });
-  checks.push(['new tab: the set is still there', await waitForText(tab, 'Satz 1 · 8 Wiederholungen')]);
+  checks.push(['new tab: the set is still there', await waitForLabel(tab, SET_ROW)]);
   const again = await readJson(tab, 'workoutLog');
   checks.push(['still one training, not finished', again?.length === 1 && !again[0].finishedAt]);
   errors.push(...tab.errors);
@@ -161,16 +173,16 @@ async function account(port, ref) {
   await tab.send('Page.navigate', { url: `${BASE}/today` });
   checks.push(['today page with "Training starten"', await waitForText(tab, 'Training starten', 12000)]);
   await clickText(tab, 'Training starten');
-  checks.push(['training page open', await waitForText(tab, 'Satz bestätigen')]);
-  await sleep(800);
+  checks.push(['training page open', await waitForLabel(tab, `${KG}:`)]);
+  for (let attempt = 0; attempt < 40 && data.workouts.length !== 1; attempt += 1) await sleep(100);
   checks.push(['server has the new training', data.workouts.length === 1]);
 
   // Offline: DevTools offline mode, and Supabase does not answer.
   unreachable = true;
   await tab.send('Network.emulateNetworkConditions', { offline: true, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
-  checks.push(['kg entered offline', await typeInto(tab, 'main input[inputmode="decimal"]', '60')]);
-  checks.push(['reps entered offline', await typeInto(tab, 'main input[type="number"]', '8')]);
-  await sleep(800);
+  checks.push(['kg entered offline', await setNumber(tab, KG, 60)]);
+  checks.push(['reps entered offline', await setNumber(tab, REPS, 8)]);
+  await waitFor(tab, `JSON.parse(localStorage.getItem('pendingChanges:workouts:${USER.id}') || 'null')?.length === 1`);
   const queued = await readJson(tab, `pendingChanges:workouts:${USER.id}`);
   checks.push(['change waits in the queue', Array.isArray(queued) && queued.length === 1]);
   checks.push(['server still has the old state', firstSetOf(data.workouts[0])?.reps == null]);
@@ -178,7 +190,7 @@ async function account(port, ref) {
   // Reload: the page itself loads again, Supabase is still unreachable.
   await tab.send('Network.emulateNetworkConditions', { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
   await tab.send('Page.reload');
-  checks.push(['after reload offline: the set is shown', await waitForText(tab, 'Satz 1 · 8 Wiederholungen', 12000)]);
+  checks.push(['after reload offline: the set is shown', await waitForLabel(tab, SET_ROW, 12000)]);
 
   // Online again: the queue is sent once, the server has the last state.
   unreachable = false;
