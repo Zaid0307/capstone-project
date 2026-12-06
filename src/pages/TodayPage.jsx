@@ -164,7 +164,7 @@ export default function TodayPage({ plans, workouts, onAddWorkout, onAddPlan, on
   const missed = openSessionsOfWeek(activePlans, workouts, today);
 
   return (
-    <PageLayout>
+    <PageLayout columns>
       <PageTitle>{t('today.title')}</PageTitle>
       <PageSubtitle>{t(greetingKey(new Date().getHours()))}</PageSubtitle>
 

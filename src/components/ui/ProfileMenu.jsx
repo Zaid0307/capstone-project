@@ -3,6 +3,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import styled from 'styled-components';
 import Avatar from './Avatar';
+import Presence from './Presence';
 import { floatingGlass, glassSurface, pressable, sheen } from './glass';
 import { useAuth } from '../../auth/AuthContext';
 import { useTranslation } from '../../i18n/LanguageContext';
@@ -115,7 +116,7 @@ export default function ProfileMenu() {
       >
         <Avatar src={avatar} name={name} email={user?.email} size="42px" variant="plain" />
       </MenuButton>
-      {isOpen && (
+      <Presence show={isOpen}>
         <Menu id={menuId} ref={menuRef} role="menu" aria-label={t('profileMenu.label')} onKeyDown={handleMenuKey}>
           <Who role="presentation">
             <Avatar src={avatar} name={name} email={user?.email} size="60px" variant="soft" />
@@ -138,7 +139,7 @@ export default function ProfileMenu() {
           </Footer>
           {user && <Note role="presentation">{t('profileMenu.synced')}</Note>}
         </Menu>
-      )}
+      </Presence>
     </Wrapper>
   );
 }

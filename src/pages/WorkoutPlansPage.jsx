@@ -66,7 +66,7 @@ export default function WorkoutPlansPage({
   // V10: no explanations. A big glass tile "+ New plan" and two glass rows
   // (template, load from file). The plans are dark panels with a cover.
   return (
-    <PageLayout>
+    <PageLayout columns>
       <PageTitle>{t('plans.title')}</PageTitle>
       {!isEmpty && (
         <>

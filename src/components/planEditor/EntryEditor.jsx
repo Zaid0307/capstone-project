@@ -13,9 +13,11 @@ import {
   MdTune,
 } from 'react-icons/md';
 import ActionMenu from './ActionMenu';
+import ExerciseRowMeta from '../exercises/ExerciseRowMeta';
 import ExercisePicker from './ExercisePicker';
 import { Field, Input, Label, Select, Textarea } from './formStyles';
 import Button from '../ui/Button';
+import Collapse from '../ui/Collapse';
 import DecimalInput from '../ui/DecimalInput';
 import IconButton from '../ui/IconButton';
 import { useUndo } from '../ui/UndoProvider';
@@ -28,7 +30,7 @@ import {
   space,
 } from '../../styles/tokens';
 import { useTranslation } from '../../i18n/LanguageContext';
-import { usesWeight } from '../../data/exerciseLibrary';
+import { exerciseById, usesWeight } from '../../data/exerciseLibrary';
 import {
   addSet,
   duplicateEntry,
@@ -104,6 +106,11 @@ export default function EntryEditor({
   // Stretching, mobility, Pilates, boxing and cardio have no weight.
   const hasWeight = usesWeight(entry.exerciseId);
   const first = entry.sets[0];
+  // Facts strip: equipment, level, sets x reps, rest from the entry's own numbers.
+  const metaExercise = {
+    ...exerciseById(entry.exerciseId),
+    dose: { sets: entry.sets.length, ...first?.dose, restSeconds: entry.restSeconds },
+  };
   const changeSet = (index, changes) => edit(plan => updateSet(plan, dayId, entry.id, index, changes));
   const changeDose = (index, set, field, value) => changeSet(index, { dose: changedDose(set.dose, field, value) });
   const changeAll = changes => edit(plan => updateAllSets(plan, dayId, entry.id, changes));
@@ -208,10 +215,9 @@ export default function EntryEditor({
           <Muted>
             {muscleLabel(entry.muscle, t)}
             {entryIsPerSide(entry) && ` · ${t('planEditor.entry.perSideShort')}`}
-            {superset && superset.position < superset.size - 1
-              ? ` · ${t('planEditor.superset.straightOn')}`
-              : entry.restSeconds !== null && ` · ${t('planEditor.entry.restShort', { seconds: entry.restSeconds })}`}
+            {superset && superset.position < superset.size - 1 && ` · ${t('planEditor.superset.straightOn')}`}
           </Muted>
+          <ExerciseRowMeta exercise={metaExercise} />
         </SummaryText>
         <Actions>
           <IconButton
@@ -314,7 +320,7 @@ export default function EntryEditor({
       )}
       {hasProblem && <ProblemText>{t('planEditor.problem.invalidSets')}</ProblemText>}
 
-      {isOpen && (
+      <Collapse open={isOpen}>
         <Details id={`${id}-details`}>
           <Row>
             <Field>
@@ -464,7 +470,7 @@ export default function EntryEditor({
             />
           </Field>
         </Details>
-      )}
+      </Collapse>
     </Item>
   );
 }

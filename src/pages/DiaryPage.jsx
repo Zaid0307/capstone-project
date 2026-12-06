@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import styled, { css } from 'styled-components';
 import { MdEventBusy, MdOutlineDeleteForever } from 'react-icons/md';
 import SkipDialog from '../components/diary/SkipDialog';
+import Presence from '../components/ui/Presence';
 import PageLayout from '../components/layout/PageLayout';
 import { Field, FormCard } from '../components/planEditor/formStyles';
 import Button from '../components/ui/Button';
@@ -384,13 +385,13 @@ export default function DiaryPage({ plans, workouts, onAddWorkout, onDeleteWorko
                 {t('diary.recordSkippedShort')}
               </Button>
             </Buttons>
-            {isSkipping && day && (
+            <Presence show={Boolean(isSkipping && day)}>
               <SkipDialog
-                subject={`${plan.nameOfWorkout} · ${dayTitle(day, plan.schedule, t)} · ${formatDate(date)}`}
+                subject={plan && day ? `${plan.nameOfWorkout} · ${dayTitle(day, plan.schedule, t)} · ${formatDate(date)}` : ''}
                 onConfirm={recordSkipped}
                 onCancel={() => setIsSkipping(false)}
               />
-            )}
+            </Presence>
           </>
         )}
         <div>

@@ -15,6 +15,7 @@ import Button from '../ui/Button';
 import { formatDuration } from '../workout/workoutText';
 import { useUndo } from '../ui/UndoProvider';
 import SkipDialog from '../diary/SkipDialog';
+import Presence from '../ui/Presence';
 import { paths, useFormat, workoutTitle } from '../analysis/format';
 import { Card as BaseCard, Muted, PlainList, SubTitle as BaseSubTitle, Table, TableBox } from '../analysis/styles';
 import { StatusText } from './StatusIcon';
@@ -161,14 +162,14 @@ export default function DayDetails({ day, plansById, onAddWorkout, onDeleteWorko
         )}
       </Actions>
 
-      {skipping && (
+      <Presence show={Boolean(skipping)}>
         <SkipDialog
-          subject={`${sessionTitle(skipping, plansById, t)} · ${format.dateLong(day.date)}`}
+          subject={skipping ? `${sessionTitle(skipping, plansById, t)} · ${format.dateLong(day.date)}` : ''}
           onConfirm={handleSkip}
           onCancel={() => setSkipping(null)}
           fallbackFocusRef={headingRef}
         />
-      )}
+      </Presence>
     </Card>
   );
 }

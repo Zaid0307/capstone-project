@@ -95,11 +95,12 @@ const Nav = styled.nav`
   @media ${desktopQuery} {
     top: ${space.lg};
     right: auto;
-    bottom: ${space.lg};
+    bottom: auto;
     left: ${space.lg};
     flex-direction: column;
     align-items: stretch;
-    gap: 10px;
+    justify-content: flex-start;
+    gap: 8px;
     width: calc(${sizes.sidebarWidth} - ${space.lg});
     max-width: none;
     margin: 0;

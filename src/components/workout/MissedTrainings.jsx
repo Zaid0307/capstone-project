@@ -8,6 +8,7 @@ import { routes } from '../../routes';
 import { colors, fontSizes, fonts, fontWeights, radii, space } from '../../styles/tokens';
 import { dayTitle } from '../../utils/workoutPlan';
 import SkipDialog from '../diary/SkipDialog';
+import Presence from '../ui/Presence';
 import Collapse from '../ui/Collapse';
 import PlateButton from '../ui/PlateButton';
 import { glassSurface, panelSurface, pressable, sheen } from '../ui/glass';
@@ -92,14 +93,14 @@ export default function MissedTrainings({ sessions, plans, onCatchUp, onSkip }) 
           </Collapse>
         </>
       )}
-      {skipping && (
+      <Presence show={Boolean(skipping)}>
         <SkipDialog
-          subject={`${nameOf(skipping)} · ${dateText(skipping.session.date)}`}
+          subject={skipping ? `${nameOf(skipping)} · ${dateText(skipping.session.date)}` : ''}
           onConfirm={confirmSkip}
           onCancel={() => setSkipping(null)}
           fallbackFocusRef={headingRef}
         />
-      )}
+      </Presence>
     </Card>
   );
 }

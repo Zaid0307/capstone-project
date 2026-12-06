@@ -1,21 +1,19 @@
 # Gemeinsame Aufgaben
 
-### Offen (Grafikstand 05.12.2026)
+### Aktueller Gesamtüberblick · 06.12.2026
 
-Nur wirklich offene Karten. Verbindliche Quellen: `app-mockup/BRIEF-V9-apple-nike.md` (App-Look), D78 (Basisfigur, 2D-SVG-Muskelkarte), `PROMPT-grafikteam-effizient.md` (Grafikteam seit 29.11.). Überholte Altkarten (V1–V8, R01–R10, E02–E05, E27, E28) sind unten als „Überholt“ markiert.
+Neueste Nachrichten/Karten haben Vorrang vor den historischen Abschnitten darunter. „Erledigt“ einer technischen Teilkarte ist keine Gesamt- oder Nutzerfreigabe.
 
-- D152 · Nutzer-Basiswahl nach echtem D151-Vergleich; neue Quelle bedingt bessere Umbaugrundlage, noch keine Übernahme. D151-Original vorhanden/importiert/geprüft. Neueste Befunde am Ende des Boards.
-- D129 · C als optische Zielvorlage gewählt; animierbare 3D-Figuren bleiben verbindlich, Umsetzung offen
-- D130 · Vier E122-SVGs technisch geliefert; gestalterische Korrektur offen
-- V9-Mockup · Nutzerabnahme nach BRIEF-V9 (E07-Abnahme Mockup V9)
-- E146/E147 · aktuelle App-Karten (siehe Zeilen unten)
-- E34 · Vercel-GitHub-Verbindung, E49/E55 · Nutzerprüfung, E142 · Performance teilweise
-- E06 · Übungsmedien/Icons anbinden, wartet auf B01/G08 und Veröffentlichungsfreigabe
-- E07 · App-Kritiker Nachprüfung · Q01/Q02 · Gesamtabnahme und Paketprüfung
-- B01/B02 · B1-Paket und Beta-Schalter · G02, G03, G05, G06, G07, G08, A00 · Grafiklieferungen
-- D77, D80, D107, D116, D122, D123 · Figurenfolgekarten (Grafik, abhängig von D78/D126)
+- **G20 zuerst:** neue V10-Symbolfamilie vom Grafik-Team. Zuerst 2–3 Stilproben mit Brust/Arme/Yoga/Cardio/Kurzhanteln/Übungen, jeweils beschriftet und ohne Schrift; 24/48px. Nach Nutzerwahl alle36SVGs. Noch keine neuen G20-Stilproben geliefert. [Auftrag](nachrichten/2026-12-06-g20-symbolsatz-auftrag.md)
+- **App E153–E164:** App-Team meldet V10-Glasbausteine, Training/Pause, Heute, Übungen/Detail, Pläne/Editor, Kalender, Auswertung/Fortschritt, Einstellungen/Konto/Tagebuch/Abschluss und schlanke Filter umgesetzt. E160 sind UI-Bewegungen, keine Übungsanimationen. Aktuelle unabhängige V10-Gesamt-/Liveabnahme hier nicht belegt; E07-V9-Runden sind ältere Prüfstände.
+- **D152 entschieden:** Nutzer wählt D148/BraineyBites (untere Figur); Muskelgliederung erhalten, mehr Muskelmasse ohne breitere Taille, Gesicht neu gestalten. Drabble nur Massenreferenz. Kein erneutes Warten auf Basiswahl.
+- **D153 verworfen:** BODY und FACE FAIL trotz technischer Erhaltung/Reset und statischem Shorts-Fit. Nicht übernehmen. **D154** Übergangsfunktion technisch bestätigt. **D155** echte Elastic-Scale-Funktionsprobe nur auf Prüfkugel vorhanden; noch kein neuer Figurenkandidat. **D155/D156** Figuren-/Kopfarbeit folgt nach G20. Keine weitere verworfene Skalierungsserie.
+- **D130/Muskelkarte:** vier technische SVG-Prototypen und App-Lade-/Färbeanbindung vorhanden; optische/anatomische Freigabe und vollständiger Muskel-/Faseratlas fehlen. Weibliche Figur nicht final freigegeben.
+- **Übungsmedien A00/B01:** 0/194 finale Medienpaare (97 ursprüngliche Übungs-IDs ×2Figuren); historische Clips sind Tests. App-Katalog E32 hat431Einträge, nicht431fertige Animationen. Beta-Grafikpaket und Gesamtabnahmen Q01/Q02 offen.
+- **Geräte/Icons:** ältere Geräte-/Iconpakete sind Prüfstände, keine aktuelle Gesamtfreigabe. G20 ersetzt keine historische92/93-IDs-Abnahme automatisch. **IC-093 Gesäß** bleibt zusätzlich offen; im neuen36erAuftrag sind nur6Muskelgruppen genannt. App-Team muss die Zuordnung/Ergänzung bestätigen, Nutzerwunsch nicht fallenlassen.
+- **Integrationen:** Google-Anmeldung E67 vorbereitet, keine hier bestätigte neue Livefreischaltung; Apple-Health-Dateiimport E138/E112 gemeldet umgesetzt, keine belegte laufende HealthKit-/Smartwatch-Synchronisation. Mehrere alte Karten enthalten noch „Migration/Route offen“ trotz Erledigt; App-Team-Abgleich nötig, nicht stillschweigend als live fertig werten.
 
-
+Nächster Grafikschritt ist G20-Stilprobe, danach Nutzerwahl und Ausarbeitung. Dieser Überblick ist ein Board-/Dateiabgleich, kein neuer Live-App-Test. App-Team-Karten wurden nicht umgeschrieben.
 
 <!-- fortsetzung-2026-11-25 -->
 
@@ -377,6 +375,7 @@ Verantwortlich ist die App-Leitung; Helfer-Agenten bekommen den Board-Pfad und i
 | E162 | App · Sonnet-Helfer | Einstellungen, Konto, Tagebuch, Abschluss nach V10 | Erledigt · Einstellungen als Glas-Zeilen (SettingRow, Wert rechts, Auswahl per Collapse als Chips/Farbplatten, Info-Plate); Konto mit großem Markentitel, Ohne-Anmeldung-Zeile, Felder im Panel, Pillen-Links; Tagebuch mit Datumsblock, Icon-Chips, Status-Glyph; Abschluss GESCHAFFT mit Count-up-Zahlen, Rekord-Chips, WeekCard, Gefühl als Plates |
 | E163 | App · Sonnet-Helfer | Korrekturen aus der Gesamtprüfung | Erledigt · Einmal-Migration light+blue zu dark/volt (lokal vor dem ersten Bild und aus dem Profil, Flag appearanceV10); Heute mit Ruhetag-Chip-Zeilen und kompakten Verpasst-Zeilen (3 Plates, +n per Collapse); Serie-Kacheln mit großer Zahl und kurzer Einheit; Vorschläge mit Dezimalkomma und kurzer Zeile; Tagebuch ohne 0 min, Tagesname groß, Start-Panel in V10 |
 | E164 | App · Sonnet-Helfer | Übungen: schlanke Filterleiste | Erledigt · Suche + runder Filter-Button mit Zähler-Badge, eine Zeile mit 6 Muskelgruppen-Chips, aktive Filter als entfernbare Pills (Alle zurücksetzen ab 2), Panel (Collapse) mit Raster Ausstattung/Art samt Fertig/Zurücksetzen; gleiche Leiste im Plan-Editor-Picker; Icon-Slot `icon(typ, wert)` für spätere AppIcons; Bedienelemente ca. 105 px hoch bei 390 px; Tests angepasst + neu |
+| E165 | App · Sonnet-Helfer, abgeschlossen von App-Leitung | Desktop-Prüfung und Reste | Erledigt · Desktop 1280: Heute und Pläne zweispaltig, Glas-Seitenleiste, Layout-Breiten; Planeditor-Einträge mit Symbolzeile; Fenster (Pause, Abschluss, Überspringen, Profilmenü) mit kurzer Ausblende-Animation über `Presence.jsx` (sofort entfernt bei reduzierter Bewegung/jsdom); weitere Übungen im Training per Collapse. Helfer zweimal hängen geblieben (Browser-Schritt), Rest von der App-Leitung geprüft: Lint sauber, 1348 Tests grün |
 
 
 
@@ -1035,7 +1034,7 @@ D151-Vergleich und Herkunft: `fitness-graphics/internal-preview-source-d151-01/`
 | D152 | abgeschlossen / Grafikleitung | Nutzer wählt explizit untere D148-Figur; obere nur Massenreferenz. Kein erneutes Basiswahlproblem. |
 | D153 | verworfen / Grafikleitung + Kritiker | Separate dichte Body-/Faceprobe technisch rücksetzbar, Taille0m, Shorts statisch geprüft; dennoch BODY FAIL/ FACE FAIL. Harte Volumensprünge und Comic-Gesicht. D148 erhalten, keine weitere gleiche Skalierungsserie. |
 | D154 | abgeschlossen / Grafikleitung | Natives proportionales Editieren hat auf Kugel nachweisbare weiche Nachbarwirkung. Nicht Werkzeugfehler, sondern ungeeigneter Figurenansatz. |
-| D155 | in Arbeit / Grafikleitung, danach ein Kritiker | Kontinuierliche native Formbearbeitung zuerst als echte Funktionsprobe, dann höchstens ein integrierter Ganzkörperversuch auf dichter D148-Kopie. Keine direkte Körper-Koordinatenfelder, keine Radius-/Stärkeserie, keine Anatomiefreigabe aus Technik. |
+| D155 | Funktionsprobe erledigt, Figurenschritt nach G20 / Grafikleitung, danach ein Kritiker | Kontinuierliche native Formbearbeitung zuerst als echte Funktionsprobe, dann höchstens ein integrierter Ganzkörperversuch auf dichter D148-Kopie. Keine direkte Körper-Koordinatenfelder, keine Radius-/Stärkeserie, keine Anatomiefreigabe aus Technik. |
 | D156 | offen / Grafikleitung, danach ein Kritiker | Echte Kopf-/Gesichtsgestaltung mit klarer natürlicherer Identität; vorhandene Quelle/Komponenten prüfen statt weiterem globalen Kiefer-/Wangenskalieren. Ergebnis als tatsächliche 3D-Geometrie zeigen, Quelle/Naht/UV/Rig-Grenzen prüfen. |
 
 Weiterarbeiten D155; D156 folgt als eigenes notwendiges Formziel. Keine neue Modellübernahme oder App-Synchronisation, weiterhin0/194 finale Übungspaare.

@@ -22,6 +22,8 @@ import { exerciseMediaOf, useTestAssets } from '../assets/testAssets';
 import useFigure from '../hooks/useFigure';
 import { FAST_ENTRY_SCOPE, fastEntryProps, focusNextField, selectOnFocus } from '../components/workout/fastEntry';
 import FinishDialog from '../components/workout/FinishDialog';
+import Collapse from '../components/ui/Collapse';
+import Presence from '../components/ui/Presence';
 import EditModeBanner from '../components/workout/EditModeBanner';
 import PrefillToggle from '../components/workout/PrefillToggle';
 import ExerciseMedia from '../components/ui/ExerciseMedia';
@@ -487,12 +489,14 @@ export default function WorkoutPage({ workouts, onUpdateWorkout }) {
         </DetailsPanel>
   );
 
-  const finishDialog = isConfirmingFinish && (
-    <FinishDialog
-      openSets={openPlannedSets(workout)}
-      onFinish={finish}
-      onContinue={() => setIsConfirmingFinish(false)}
-    />
+  const finishDialog = (
+    <Presence show={isConfirmingFinish}>
+      <FinishDialog
+        openSets={openPlannedSets(workout)}
+        onFinish={finish}
+        onContinue={() => setIsConfirmingFinish(false)}
+      />
+    </Presence>
   );
 
   // While a rest runs, the rest overlay (V10) covers the training.
@@ -680,8 +684,11 @@ export default function WorkoutPage({ workouts, onUpdateWorkout }) {
                   </ExerciseCard>
                 );
               }
-              return (
+              // An upcoming exercise opened by tap grows smoothly out of its compact row.
+              const grows = isRunning && openExercises.includes(exercise.id);
+              const card = (
                 <ExerciseCard
+                  as={grows ? 'div' : undefined}
                   key={exercise.id}
                   $isSkipped={exercise.skipped}
                   $superset={superset}
@@ -1106,6 +1113,13 @@ export default function WorkoutPage({ workouts, onUpdateWorkout }) {
                   )}
                 </ExerciseCard>
               );
+              return grows ? (
+                <Collapse key={exercise.id} as="li" open>
+                  {card}
+                </Collapse>
+              ) : (
+                card
+              );
             })}
           </ExerciseList>
 
@@ -1156,9 +1170,9 @@ export default function WorkoutPage({ workouts, onUpdateWorkout }) {
       </div>
       {isRunning && details}
       {isRunning && <TrainingActionBar confirm={confirm} />}
-      {isResting && (
+      <Presence show={isResting}>
         <RestPause timer={restTimer} next={restNext || null} onContinue={restTimer.stop} onFinish={handleFinish} />
-      )}
+      </Presence>
       {finishDialog}
     </PageLayout>
   );
