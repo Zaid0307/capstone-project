@@ -107,9 +107,12 @@ export default function EntryEditor({
   const hasWeight = usesWeight(entry.exerciseId);
   const first = entry.sets[0];
   // Facts strip: equipment, level, sets x reps, rest from the entry's own numbers.
+  // Sets, reps and rest are shown once: as chips while the entry is collapsed, as
+  // fields while it is open (E169).
+  const showFields = isUniform && isOpen;
   const metaExercise = {
     ...exerciseById(entry.exerciseId),
-    dose: { sets: entry.sets.length, ...first?.dose, restSeconds: entry.restSeconds },
+    ...(showFields ? {} : { dose: { sets: entry.sets.length, ...first?.dose, restSeconds: entry.restSeconds } }),
   };
   const changeSet = (index, changes) => edit(plan => updateSet(plan, dayId, entry.id, index, changes));
   const changeDose = (index, set, field, value) => changeSet(index, { dose: changedDose(set.dose, field, value) });
@@ -233,7 +236,7 @@ export default function EntryEditor({
         </Actions>
       </Summary>
 
-      {isUniform ? (
+      {showFields ? (
         <Quick role="group" aria-label={t('planEditor.entry.quick', { name })}>
           <StepperField role="group" aria-labelledby={`${id}-count-label`}>
             <SmallLabel as="span" id={`${id}-count-label`}>
@@ -314,9 +317,11 @@ export default function EntryEditor({
           )}
         </Quick>
       ) : (
-        <Muted>
-          {summarizeSets(entry.sets, language)} · {t('planEditor.entry.mixedSets')}
-        </Muted>
+        !isUniform && (
+          <Muted>
+            {summarizeSets(entry.sets, language)} · {t('planEditor.entry.mixedSets')}
+          </Muted>
+        )
       )}
       {hasProblem && <ProblemText>{t('planEditor.problem.invalidSets')}</ProblemText>}
 

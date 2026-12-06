@@ -1,6 +1,7 @@
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import WeekCard from './WeekCard';
+import WeekCard, { dayStates } from './WeekCard';
+import { calendarMonth } from '../../utils/analysis/calendar';
 import { renderWithProviders } from '../../test-utils';
 
 // Friday of week 46; the plan trains on Monday and Wednesday.
@@ -96,6 +97,18 @@ describe('WeekCard (E152)', () => {
     expect(days[0]).toHaveAccessibleName('Monday: missed');
     expect(days[2]).toHaveAccessibleName('Wednesday: planned');
     expect(days[1]).toHaveAccessibleName('Tuesday: rest day, today');
+  });
+
+  it('agrees with the calendar on every day of the running week', () => {
+    const workouts = [training('w1', '2026-11-09', 'mon')];
+    const states = dayStates([plan], workouts, TODAY);
+    const calendarDays = calendarMonth([plan], workouts, '2026-11', TODAY).flatMap(week => week.days);
+    for (const day of states) {
+      const status = calendarDays.find(item => item.date === day.date).status;
+      const expected = { onPlan: 'done', deviated: 'done', other: 'done', missed: 'missed', planned: 'planned', rest: 'rest' }[status];
+      expect(day.state).toBe(expected);
+    }
+    expect(states[2].state).toBe('missed');
   });
 
   it('shows the info of the tapped day, today first', async () => {

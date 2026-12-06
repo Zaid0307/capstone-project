@@ -30,9 +30,6 @@ function templateMinutes(template, language) {
   return list.length ? Math.round(list.reduce((a, b) => a + b, 0) / list.length / 5) * 5 || 5 : null;
 }
 
-// The first sentence of the description as the one-line goal.
-const firstSentence = text => text.split(/(?<=[.!?])\s/)[0];
-
 // First step of a new plan: start empty or copy a template and adapt it. Templates
 // can be narrowed by category, level, place and days per week, and one at a time
 // can be previewed (days, exercises, muscle load) before taking it over.
@@ -153,7 +150,6 @@ export default function TemplatePicker({ plans = [], onChoose }) {
                         <Fact>{t(`planEditor.start.level.${template.level}`)}</Fact>
                         {template.goals?.[0] && <Fact>{t(`planCover.goal.${template.goals[0]}`)}</Fact>}
                       </Facts>
-                      <OneLine>{firstSentence(localized(template.description, language))}</OneLine>
                       <DetailsToggle
                         type="button"
                         aria-expanded={detailsId === template.id}
@@ -241,6 +237,7 @@ const Chips = styled.div`
 
 const Chip = styled.button`
   ${chip}
+  min-width: 44px;
 `;
 
 const ChipCount = styled.span`
@@ -314,15 +311,6 @@ const Fact = styled.span`
   svg {
     color: ${colors.accent};
   }
-`;
-
-// One line of the goal; the full text opens behind "About this plan".
-const OneLine = styled.p`
-  overflow: hidden;
-  color: ${colors.textMuted};
-  font-size: ${fontSizes.caption};
-  text-overflow: ellipsis;
-  white-space: nowrap;
 `;
 
 const DetailsToggle = styled.button`

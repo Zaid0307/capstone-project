@@ -117,7 +117,7 @@ export function StreakCard({ streak, schedule, emptyText }) {
 }
 
 // A chart over weeks or months with its table (cards 3, 7 and volume).
-export function SeriesCard({ title, series, format: formatValue, valueName, reference, max, emptyText, enoughWeeks, showValues, children }) {
+export function SeriesCard({ title, series, format: formatValue, valueName, reference, max, emptyText, enoughWeeks, showValues, axisFormat, children }) {
   const { t } = useTranslation();
   const labels = useBucketLabels();
   const finished = series.filter(item => !item.inProgress && item.value !== null);
@@ -152,6 +152,7 @@ export function SeriesCard({ title, series, format: formatValue, valueName, refe
                 reference={reference}
                 max={max}
                 showValues={showValues ?? series.length <= 13}
+                axisFormat={axisFormat}
                 inProgressLabel={t('analysis.inProgressShort')}
                 {...ids}
               />

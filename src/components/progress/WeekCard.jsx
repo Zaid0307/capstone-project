@@ -15,7 +15,7 @@ import { useTranslation } from '../../i18n/LanguageContext';
 import { MUSCLE_GROUP_NAMES } from '../../data/muscleGroups';
 import { tCount } from '../analysis/format';
 import { countsForWeek } from '../../utils/analysis/activity';
-import { calendarMonth } from '../../utils/analysis/calendar';
+import { calendarMonth, isMissedSession } from '../../utils/analysis/calendar';
 import { addDays, mondayOf, weekdayIndex } from '../../utils/analysis/dates';
 import { toSetRows } from '../../utils/analysis/setRows';
 import { countSets } from '../../utils/analysis/strength';
@@ -68,7 +68,7 @@ export function dayStates(plans, workouts, today) {
     let state = 'rest';
     if (trained.has(date)) state = 'done';
     else if (planned.some(session => session.state === 'upcoming')) state = 'planned';
-    else if (planned.some(session => session.state === 'open' || session.state === 'missed')) state = 'missed';
+    else if (planned.some(isMissedSession)) state = 'missed';
     return { date, state, isToday: date === today, planned };
   });
 }

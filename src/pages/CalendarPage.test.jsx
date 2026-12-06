@@ -143,8 +143,9 @@ describe('CalendarPage', () => {
     expect(day(/November 5, Missed: Strength · Day B \(Reason: sick\)/)).toBeInTheDocument();
     expect(day(/November 7, Missed: Mobility · Flow/)).toBeInTheDocument();
     expect(day(/November 11, Other training: Free training/)).toBeInTheDocument();
-    // Thursday of the running week is still open, Saturday is ahead.
-    expect(day(/November 12, Planned: Strength · Day B/)).toBeInTheDocument();
+    // Thursday of the running week is past and not trained = missed (as on the week
+    // card, E169), Saturday is ahead.
+    expect(day(/November 12, Missed: Strength · Day B/)).toBeInTheDocument();
     expect(day(/November 14, Planned: Mobility · Flow/)).toBeInTheDocument();
   });
 

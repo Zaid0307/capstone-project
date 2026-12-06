@@ -1,4 +1,4 @@
-import { calendarMonth, dayStatus, monthGrid, setOutcome, shiftMonth } from './calendar';
+import { calendarMonth, dayStatus, isMissedSession, monthGrid, setOutcome, shiftMonth } from './calendar';
 import { loggedExercise, makePlan, makeWorkout, repsDose, secondsDose, set, sideSet, target } from './testing';
 
 const TODAY = '2026-11-13'; // Friday of week 46
@@ -51,9 +51,10 @@ describe('calendarMonth', () => {
     expect(findDay(weeks, '2026-11-09').planned[0].state).toBe('done');
     expect(findDay(weeks, '2026-11-09').status).toBe('rest');
     expect(findDay(weeks, '2026-11-10').status).toBe('deviated');
-    // Thursday of the running week: still open, shown as planned.
+    // Thursday of the running week: past and not trained = missed (same rule as the
+    // week card), but still catchable (state 'open').
     expect(findDay(weeks, '2026-11-12').planned[0].state).toBe('open');
-    expect(findDay(weeks, '2026-11-12').status).toBe('planned');
+    expect(findDay(weeks, '2026-11-12').status).toBe('missed');
     expect(findDay(weeks, '2026-11-16').status).toBe('planned');
     expect(findDay(weeks, '2026-11-13').isToday).toBe(true);
     // Days before the start date are rest days.
@@ -82,6 +83,10 @@ describe('calendarMonth', () => {
     const deviated = planWorkout('2026-11-02', 5);
     expect(dayStatus({ workouts: [deviated, onPlan] })).toBe('onPlan');
     expect(dayStatus({ workouts: [], planned: [{ state: 'missed' }, { state: 'upcoming' }] })).toBe('missed');
+    expect(dayStatus({ workouts: [], planned: [{ state: 'open' }] })).toBe('missed');
+    expect(dayStatus({ workouts: [], planned: [{ state: 'upcoming' }] })).toBe('planned');
+    expect(isMissedSession({ state: 'open' })).toBe(true);
+    expect(isMissedSession({ state: 'upcoming' })).toBe(false);
     expect(dayStatus({})).toBe('rest');
   });
 
@@ -90,7 +95,7 @@ describe('calendarMonth', () => {
     expect(dayStatus({ workouts: [empty] })).toBe('rest');
     const weeks = calendarMonth([plan], [{ ...empty, date: '2026-11-12' }], '2026-11', TODAY);
     const thursday = findDay(weeks, '2026-11-12');
-    expect(thursday).toMatchObject({ status: 'planned', doneCount: 0 });
+    expect(thursday).toMatchObject({ status: 'missed', doneCount: 0 });
     expect(thursday.planned[0].state).toBe('open');
   });
 });

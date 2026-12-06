@@ -20,12 +20,10 @@ import { colors, fontSizes, fonts, fontWeights, radii, space } from '../styles/t
 import { useTranslation } from '../i18n/LanguageContext';
 import { routes } from '../routes';
 
-// First short clause of a step: cut at the first comma, period or semicolon,
-// at most five words; the full text opens on tap.
+// First short clause of a step: cut at the first comma, period or semicolon. It is
+// shown in full (wrapping, two lines at most); the full text opens on tap.
 export function shortStep(text) {
-  const clause = text.split(/[,.;:]/)[0].trim();
-  const words = clause.split(/\s+/);
-  return words.length > 5 ? `${words.slice(0, 5).join(' ')} …` : clause;
+  return text.split(/[,.;:]/)[0].trim();
 }
 
 const MUSCLE_ROLES = [
@@ -365,6 +363,11 @@ const StepButton = styled.button`
   & > span:nth-child(2) {
     flex: 1;
     min-width: 0;
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow-wrap: break-word;
   }
   & > svg {
     flex-shrink: 0;

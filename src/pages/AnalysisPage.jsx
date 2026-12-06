@@ -195,6 +195,11 @@ export default function AnalysisPage({ plans = [], workouts = [], today: todayPr
               series={data.volumeSeries}
               format={value => format.number(value, 0)}
               showValues={data.volumeSeries.length <= 6}
+              axisFormat={value =>
+                Math.max(...data.volumeSeries.map(item => item.value ?? 0)) >= 2000
+                  ? `${format.number(value / 1000, 1)} t`
+                  : `${format.number(value, 0)} kg`
+              }
               enoughWeeks={enoughWeeks}
               emptyText={emptyText}
             />

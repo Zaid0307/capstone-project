@@ -209,6 +209,7 @@ describe('PlanEditor', () => {
   it('replaces an exercise and keeps its sets', async () => {
     const { onSave } = renderEditor();
 
+    await userEvent.click(screen.getByRole('button', { name: 'Details of Barbell bench press' }));
     const quick = within(screen.getByRole('group', { name: 'Sets of Barbell bench press' }));
     await userEvent.type(quick.getByLabelText('kg'), '70');
     await menuAction('Barbell bench press', 'Replace exercise');
@@ -275,9 +276,26 @@ describe('PlanEditor', () => {
     expect(recent.getByRole('button', { name: 'Select Hammer curl' })).toBeInTheDocument();
   }, 30000);
 
+  it('shows sets, reps and rest once: as chips when collapsed, as fields when open (E169)', async () => {
+    renderEditor();
+    const chips = () => screen.getAllByText('3 × 8–12').length;
+    const collapsed = chips();
+    expect(collapsed).toBeGreaterThan(0);
+    expect(screen.queryByRole('group', { name: 'Sets of Barbell bench press' })).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Details of Barbell bench press' }));
+    expect(screen.getByRole('group', { name: 'Sets of Barbell bench press' })).toBeInTheDocument();
+    expect(chips()).toBe(collapsed - 1);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Details of Barbell bench press' }));
+    expect(screen.queryByRole('group', { name: 'Sets of Barbell bench press' })).not.toBeInTheDocument();
+    expect(chips()).toBe(collapsed);
+  });
+
   it('edits all sets of an exercise in its quick row', async () => {
     const { onSave } = renderEditor();
 
+    await userEvent.click(screen.getByRole('button', { name: 'Details of Barbell bench press' }));
     const quick = within(screen.getByRole('group', { name: 'Sets of Barbell bench press' }));
     expect(within(quick.getByRole('group', { name: 'Sets' })).getByText('3')).toBeInTheDocument();
     await userEvent.click(quick.getByRole('button', { name: 'One set more' }));

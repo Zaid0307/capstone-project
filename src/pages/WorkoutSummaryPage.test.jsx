@@ -94,15 +94,30 @@ describe('WorkoutSummaryPage', () => {
     expect(screen.getByText('Confirmed sets').previousSibling).toHaveTextContent('1');
     expect(screen.getByText('Volume (kg)').previousSibling).toHaveTextContent('520');
     expect(screen.getByText('Records').previousSibling).toHaveTextContent('2');
-    expect(
-      screen.getByText('Sets 1 of 3 · Volume 520 kg · Plan followed 33 % (With deviations)')
-    ).toBeInTheDocument();
+    // The key figures are not repeated as text; the plan statement comes from the adherence.
+    expect(screen.queryByText('Key figures')).not.toBeInTheDocument();
+    expect(screen.getByText('Plan followed 33 %')).toBeInTheDocument();
     expect(screen.getByText('Bench: Weight 65 kg (before 60 kg)')).toBeInTheDocument();
     expect(screen.getByText('Bench: Estimated 1RM 82.5 kg (before 80 kg)')).toBeInTheDocument();
     expect(screen.getByText('2 new personal bests!')).toHaveAttribute('role', 'status');
     expect(screen.getByText('Bench: 1 set fewer')).toBeInTheDocument();
     expect(screen.getByText('Rows: skipped')).toBeInTheDocument();
     expect(screen.getByText('Felt strong')).toBeInTheDocument();
+  });
+
+  it('does not say "as planned" when the adherence is low without a missing set (E169)', () => {
+    const light = workout('w2', '2026-11-23', [exercise('a2', 'Bench', [set('s4', { weight: 30, reps: 10 })])]);
+    renderSummary([earlier, light]);
+    expect(screen.getByText('Plan followed 0 %')).toBeInTheDocument();
+    expect(screen.getByText('Some sets differ from the plan (weight or reps).')).toBeInTheDocument();
+    expect(screen.queryByText('Everything as planned.')).not.toBeInTheDocument();
+  });
+
+  it('says "as planned" when the plan was followed', () => {
+    const exact = workout('w2', '2026-11-23', [exercise('a2', 'Bench', [set('s4', { weight: 60, reps: 10 })])]);
+    renderSummary([earlier, exact]);
+    expect(screen.getByText('Plan followed 100 %')).toBeInTheDocument();
+    expect(screen.getByText('Everything as planned.')).toBeInTheDocument();
   });
 
   it('notices more reps at a weight lifted before (E107)', () => {

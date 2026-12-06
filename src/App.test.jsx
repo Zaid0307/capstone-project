@@ -446,7 +446,7 @@ describe('App', () => {
 
       // The summary after finishing.
       expect(await screen.findByRole('heading', { level: 1, name: 'Well done' }, pageLoad)).toBeInTheDocument();
-      expect(screen.getByText(/^Sets 1 of 4 ·/)).toBeInTheDocument();
+      expect(screen.getByText('Plan followed 25 %')).toBeInTheDocument();
       expect(screen.getByText('Bench Press: 3 sets fewer')).toBeInTheDocument();
       expect(readWorkouts()[0].finishedAt).toEqual(expect.any(String));
       await userEvent.click(screen.getByRole('button', { name: 'Done' }));

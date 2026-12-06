@@ -27,6 +27,7 @@ import {
   weekKeyOf,
 } from '../utils/analysis';
 import { countsForWeek } from '../utils/analysis/activity';
+import { isMissedSession } from '../utils/analysis/calendar';
 import { createWorkoutFromPlan, runningWorkout, toDateKey } from '../utils/workoutLog';
 import useStartWorkout from '../components/workout/useStartWorkout';
 import { routes } from '../routes';
@@ -131,7 +132,7 @@ export default function CalendarPage({ plans = [], workouts = [], today: todayPr
     if (['onPlan', 'deviated', 'other'].includes(day.status)) {
       detail = done.map(workout => workoutTitle(workout, t)).join(', ');
     } else if (day.status === 'missed' || day.status === 'planned') {
-      const sessions = day.planned.filter(session => (day.status === 'missed' ? session.state === 'missed' : session.state !== 'done'));
+      const sessions = day.planned.filter(session => (day.status === 'missed' ? isMissedSession(session) : session.state !== 'done'));
       const skipped = day.workouts.filter(workout => workout.status === 'skipped');
       detail = [...new Set([...sessions.map(session => sessionTitle(session, plansById, t)), ...skipped.map(workout => workoutTitle(workout, t))])].join(', ');
       const reason = skipped.find(workout => workout.note)?.note;

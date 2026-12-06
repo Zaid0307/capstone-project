@@ -35,6 +35,11 @@ export function monthGrid(monthKey) {
   return weeks;
 }
 
+// One rule for "missed" (calendar and week card): a planned day before today that
+// was neither trained nor caught up. 'open' (past, week still running) counts as
+// missed too; it can still be caught up (state stays 'open' for that).
+export const isMissedSession = session => session.state === 'missed' || session.state === 'open';
+
 // The status of a day from what happened and what was planned.
 export function dayStatus({ workouts = [], planned = [] }) {
   const found = new Set();
@@ -45,8 +50,8 @@ export function dayStatus({ workouts = [], planned = [] }) {
     found.add(status === 'skipped' ? 'missed' : status);
   }
   for (const session of planned) {
-    if (session.state === 'missed') found.add('missed');
-    if (session.state === 'open' || session.state === 'upcoming') found.add('planned');
+    if (isMissedSession(session)) found.add('missed');
+    if (session.state === 'upcoming') found.add('planned');
   }
   return DAY_STATUSES.find(status => found.has(status)) ?? 'rest';
 }

@@ -8,14 +8,22 @@ import { colors, fontSizes, fontWeights, space } from '../../styles/tokens';
 // alternative of the card has every value.
 //
 // data: [{ key, label, value, valueLabel, inProgress }]
-export default function ColumnChart({ data, max, reference, titleId, descriptionId, inProgressLabel, showValues = true }) {
+// axisFormat (optional): a light value axis with three ticks (0, half, top),
+// labelled with axisFormat(value). It is decoration: the card's table has the values.
+export default function ColumnChart({ data, max, reference, titleId, descriptionId, inProgressLabel, showValues = true, axisFormat }) {
   const top = Math.max(max ?? 0, reference?.value ?? 0, ...data.map(item => item.value ?? 0)) || 1;
   const labelEvery = Math.ceil(data.length / 7);
   const ratio = value => Math.max(0, Math.min(1, (value ?? 0) / top));
 
   return (
     <Figure role="img" aria-labelledby={titleId} aria-describedby={descriptionId}>
-      <Plot>
+      <Plot $ticks={Boolean(axisFormat)}>
+        {axisFormat &&
+          [1, 0.5].map(part => (
+            <Tick key={part} data-testid="axis-tick" style={{ bottom: `calc((100% - 1.5rem) * ${part})` }}>
+              <span aria-hidden="true">{axisFormat(top * part)}</span>
+            </Tick>
+          ))}
         {reference && (
           <Reference style={{ bottom: `calc((100% - 1.5rem) * ${ratio(reference.value)})` }}>
             <span>{reference.label}</span>
@@ -67,11 +75,33 @@ const Plot = styled.div`
   gap: 2px;
   height: 11rem;
   border-bottom: 1px solid ${colors.line};
-  /* Faint guide lines at half and top. */
-  background:
-    linear-gradient(${colors.line}, ${colors.line}) top / 100% 1px no-repeat,
-    linear-gradient(${colors.line}, ${colors.line}) 0 calc(50% - 0.75rem) / 100%
-      1px no-repeat;
+  /* Faint guide lines at half and top (with a value axis the ticks draw them). */
+  background: ${props =>
+    props.$ticks
+      ? 'none'
+      : `linear-gradient(${colors.line}, ${colors.line}) top / 100% 1px no-repeat,
+    linear-gradient(${colors.line}, ${colors.line}) 0 calc(50% - 0.75rem) / 100% 1px no-repeat`};
+`;
+
+// A tick of the value axis: a faint line with its value in light text above it.
+const Tick = styled.div`
+  position: absolute;
+  left: 0;
+  right: 0;
+  border-top: 1px solid ${colors.line};
+  pointer-events: none;
+  span {
+    position: absolute;
+    left: 0;
+    bottom: 1px;
+    padding: 0 2px;
+    border-radius: 3px;
+    background-color: ${colors.background};
+    color: ${colors.textMuted};
+    font-size: ${fontSizes.caption};
+    font-variant-numeric: tabular-nums;
+    line-height: 1.1;
+  }
 `;
 
 const Column = styled.div`
@@ -133,7 +163,6 @@ const Reference = styled.div`
 const Axis = styled.div`
   display: flex;
   gap: 2px;
-  overflow: hidden;
   span {
     flex: 1 1 0;
     min-width: 0;
@@ -143,5 +172,10 @@ const Axis = styled.div`
     font-variant-numeric: tabular-nums;
     text-align: center;
     white-space: nowrap;
+  }
+  /* The running period ("jetzt") is the last column: end-aligned so the word is
+     never cut at the right edge of the chart. */
+  span:last-child {
+    text-align: end;
   }
 `;

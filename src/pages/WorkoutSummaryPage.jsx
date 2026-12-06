@@ -70,7 +70,6 @@ export default function WorkoutSummaryPage({ plans = [], workouts, onAddWorkout,
       ? t('summary.today')
       : new Date(`${workout.date}T12:00:00`).toLocaleDateString(language, { weekday: 'long', day: 'numeric', month: 'long' });
   const shortDate = new Date(`${workout.date}T12:00:00`).toLocaleDateString(language, { day: 'numeric', month: 'numeric' });
-  const holdTime = `${Math.floor(summary.seconds / 60)}:${String(summary.seconds % 60).padStart(2, '0')}`;
   // The week card as on the today page, for the week of this training.
   const activePlans = plans.map(migratePlan).filter(isPlanActive);
 
@@ -88,20 +87,10 @@ export default function WorkoutSummaryPage({ plans = [], workouts, onAddWorkout,
     navigate(routes.today);
   }
 
-  // Key figures as one line: "Sets 1 of 3 · Volume 520 kg · Plan followed 33 % (With deviations)".
-  const figures = [
-    summary.plannedSets
-      ? `${t('summary.sets')} ${t('summary.setsValue', { done: summary.doneSets, planned: summary.plannedSets })}`
-      : null,
-    `${t('summary.volume')} ${format(summary.volume)} kg`,
-    summary.bodyweightReps > 0 ? `${t('summary.bodyweightReps')} ${summary.bodyweightReps}` : null,
-    summary.seconds > 0 ? `${t('summary.holdTime')} ${holdTime} min` : null,
-    summary.adherence !== null
-      ? `${t('summary.adherence')} ${Math.round(summary.adherence * 100)} % (${t(
-          summary.adherence >= ON_PLAN_THRESHOLD ? 'summary.status.onPlan' : 'summary.status.deviated'
-        )})`
-      : null,
-  ].filter(Boolean);
+  // One statement about the plan, from the adherence only: the deviations panel
+  // shows the percentage and, without a listed deviation, a matching sentence.
+  const adherence = summary.adherence;
+  const followed = adherence === null || adherence >= ON_PLAN_THRESHOLD;
 
   return (
     <PageLayout>
@@ -135,7 +124,6 @@ export default function WorkoutSummaryPage({ plans = [], workouts, onAddWorkout,
 
       <Rows>
         {!isEmpty && <ListRow title={t('summary.next.title')} description={t('summary.next.text')} />}
-        <ListRow title={t('summary.keyFigures')} description={figures.join(' · ')} />
         {!isEmpty && (
           <Panel aria-labelledby="summaryRecordsTitle">
             <CardTitle id="summaryRecordsTitle">{t('summary.records.title')}</CardTitle>
@@ -156,8 +144,13 @@ export default function WorkoutSummaryPage({ plans = [], workouts, onAddWorkout,
         {workout.plan && (
           <Panel aria-labelledby="summaryDeviationsTitle">
             <CardTitle id="summaryDeviationsTitle">{t('summary.deviations.title')}</CardTitle>
+            {adherence !== null && (
+              <CardText>
+                {t('summary.adherence')} {Math.round(adherence * 100)} %
+              </CardText>
+            )}
             {deviations.length === 0 ? (
-              <CardText>{t('summary.deviations.none')}</CardText>
+              <CardText>{t(followed ? 'summary.deviations.none' : 'summary.deviations.values')}</CardText>
             ) : (
               <List>
                 {deviations.map(deviation => (
