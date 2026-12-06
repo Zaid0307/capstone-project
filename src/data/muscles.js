@@ -80,6 +80,8 @@ export const MUSCLES = {
   sternocleidomastoid_clavicular: { group: 'back', view: 'front', parent: 'sternocleidomastoid', de: 'Kopfwender, Schlüsselbeinkopf', en: 'Sternocleidomastoid, clavicular head', latin: 'Caput claviculare musculi sternocleidomastoidei' },
   splenius_capitis: { group: 'back', view: 'back', de: 'Riemenmuskel des Kopfes', en: 'Splenius capitis', latin: 'Musculus splenius capitis' },
   splenius_cervicis: { group: 'back', view: 'deep', de: 'Riemenmuskel des Halses', en: 'Splenius cervicis', latin: 'Musculus splenius cervicis' },
+  // Lateral neck flexors under the sternocleidomastoid (scalenus anterior, medius, posterior), one unit here.
+  scalenes: { group: 'back', view: 'deep', de: 'Treppenmuskeln', en: 'Scalenes', latin: 'Musculi scaleni' },
 
   // Abdomen
   rectus_abdominis: { group: 'abs', view: 'front', de: 'Gerader Bauchmuskel', en: 'Rectus abdominis', latin: 'Musculus rectus abdominis' },

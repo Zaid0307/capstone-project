@@ -11,7 +11,7 @@ Stand: 2026-11-13. Daten: `src/data/muscles.js`, Übungszuordnung: `src/data/exe
 - Alte IDs bleiben gültig: 35 der 39 alten IDs sind weiterhin Einträge (teils jetzt als Ganzes mit Teilen). Die vier alten Sammel-IDs, die keine einzelnen Muskeln waren, stehen in `LEGACY_MUSCLE_IDS`: `rhomboids`, `adductors`, `forearm_flexors`, `forearm_extensors`. `resolveMuscleId(id)` liefert für jede ID (neu, Ganzes, alt) die feinsten Muskeln.
 - Die App kennt keine Halsgruppe: Halsmuskeln zählen zur Gruppe **Rücken** (wie schon der absteigende Trapezius-Teil).
 
-## Muskeln (93 Einträge, davon 13 Ganze mit Teilen)
+## Muskeln (94 Einträge, davon 13 Ganze mit Teilen)
 
 Ganze mit Teilen sind **fett**, ihre Teile eingerückt.
 
@@ -34,11 +34,12 @@ Ganze mit Teilen sind **fett**, ihre Teile eingerückt.
 - Unterarm, Beuger/Pronatoren: M. brachioradialis, M. pronator teres, M. flexor carpi radialis, M. palmaris longus, M. flexor carpi ulnaris, M. flexor digitorum superficialis, M. flexor digitorum profundus (tief)
 - Unterarm, Strecker/Supinator: M. extensor carpi radialis longus, M. extensor carpi radialis brevis, M. extensor digitorum, M. extensor carpi ulnaris, M. supinator (tief)
 
-### Rücken (back, inkl. Hals) – 20
+### Rücken (back, inkl. Hals) – 21
 - **Trapezmuskel** (M. trapezius): Pars descendens, Pars transversa, Pars ascendens
 - M. latissimus dorsi, M. teres major
 - M. rhomboideus major, M. rhomboideus minor (beide tief)
 - M. levator scapulae (tief)
+- Mm. scaleni (Treppenmuskeln, tief, als eine Einheit; seit 07.12.2026): Hauptmuskeln der Seitneigung der Halswirbelsäule, deshalb für die Nacken-Seitneigung und die seitliche Halsdehnung nötig
 - **Rückenstrecker** (M. erector spinae): M. iliocostalis, M. longissimus, M. spinalis
 - Mm. multifidi (tief), M. quadratus lumborum (tief)
 - **Kopfwender** (M. sternocleidomastoideus): Caput sternale, Caput claviculare
@@ -67,7 +68,7 @@ Ganze mit Teilen sind **fett**, ihre Teile eingerückt.
 - **Unterarm**: alle oberflächlichen Hand- und Fingerbeuger/-strecker, die bei Griff- und Handgelenksarbeit tragen, plus M. flexor digitorum profundus (Hauptmuskel der Griffkraft), M. pronator teres und M. supinator (Unterarmdrehung). Nicht geführt: Daumen- und Kleinfingermuskeln (M. flexor pollicis longus, M. abductor pollicis longus, Mm. extensores pollicis, M. extensor digiti minimi), M. pronator quadratus. Hand- und Fußmuskeln fehlen ganz. M. palmaris longus fehlt bei etwa 10–15 % der Menschen, ist aber aufgenommen, weil er an der Figur sichtbar ist.
 - **Serratus anterior, Latissimus dorsi, Gluteus maximus/medius, Adductor magnus**: Manche Lehrbücher beschreiben Faseranteile (z. B. „ischiokruraler Teil“ des Adductor magnus, obere/untere Fasern des Gluteus maximus). Das sind keine anerkannten Köpfe in der TA; die Muskeln bleiben ganz.
 - **Tiefe Hüftaußenrotatoren**: nur M. piriformis (für Dehnungen und Clamshell relevant). Mm. gemelli, M. obturatorius internus/externus und M. quadratus femoris sind nicht geführt.
-- **Nicht geführt**, weil variabel oder ohne Trainingsrelevanz: M. psoas minor, M. pyramidalis, M. subclavius, M. plantaris, M. popliteus, M. tibialis posterior, tiefe Nackenmuskeln (M. semispinalis, Mm. suboccipitales), Scalenusgruppe.
+- **Nicht geführt**, weil variabel oder ohne Trainingsrelevanz: M. psoas minor, M. pyramidalis, M. subclavius, M. plantaris, M. popliteus, M. tibialis posterior, tiefe Nackenmuskeln (M. semispinalis, Mm. suboccipitales). Die Scalenusgruppe ist seit 07.12.2026 als eine Einheit geführt (siehe Rücken).
 - **Ganze** (`parent`) sind nur echte Muskeln oder in der TA benannte Muskeleinheiten (Quadriceps femoris, Triceps surae, Iliopsoas, Erector spinae). Funktionsgruppen wie „Rotatorenmanschette“, „Ischiokrurale“ oder „Adduktoren“ sind keine Einträge.
 
 ## Übungszuordnung

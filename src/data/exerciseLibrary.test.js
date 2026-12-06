@@ -101,7 +101,7 @@ describe('exercise library', () => {
       expect(MUSCLE_GROUP_NAMES, id).toContain(muscle.group);
       expect(muscle.de && muscle.en && muscle.latin).toBeTruthy();
     }
-    expect(Object.keys(MUSCLES)).toHaveLength(93);
+    expect(Object.keys(MUSCLES)).toHaveLength(94); // 93 + Mm. scaleni (07.12.2026)
   });
 
   it('leaves only exercises that are no muscle building without primary muscles', () => {
