@@ -3,7 +3,6 @@ import userEvent from '@testing-library/user-event';
 import { Link, Route, Routes } from 'react-router-dom';
 import ListRow from './ListRow';
 import MediaPanel from './MediaPanel';
-import Metric from './Metric';
 import PrimaryAction from './PrimaryAction';
 import { renderWithProviders } from '../../test-utils';
 
@@ -28,10 +27,9 @@ describe('V7 building blocks', () => {
     expect(screen.getByText('Summary page')).toBeInTheDocument();
   });
 
-  it('Metric, PrimaryAction and MediaPanel show their content', () => {
+  it('PrimaryAction and MediaPanel show their content', () => {
     renderWithProviders(
       <>
-        <Metric value="2 / 3" unit="Trainings diese Woche" />
         <PrimaryAction as={Link} to="/training">
           Training starten
         </PrimaryAction>
@@ -40,7 +38,6 @@ describe('V7 building blocks', () => {
         </MediaPanel>
       </>
     );
-    expect(screen.getByText('2 / 3').parentElement).toHaveTextContent('2 / 3Trainings diese Woche');
     expect(screen.getByRole('link', { name: 'Training starten' })).toHaveAttribute('href', '/training');
     expect(screen.getByRole('figure')).toHaveTextContent('Beckenheben');
     expect(screen.getByRole('img', { name: 'Beckenheben, Bewegung' })).toBeInTheDocument();
