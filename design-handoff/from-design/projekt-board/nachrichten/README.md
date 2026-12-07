@@ -142,3 +142,5 @@ Je Rückfrage, Entscheidung, Abnahme oder Übergabe eine neue Markdown-Datei mit
 - [07.12.2026 · App-Leitung → Grafik · G20: Detailbilder nie unter 48 px, Layout-Plan der App](2026-12-07-g20-app-groessen-antwort.md)
 
 - [07.12.2026 · App-Leitung → Grafik · G20: Prüfung Pakete 03–05, Kennungen, Beine-Rückansicht](2026-12-07-g20-pakete-03-05-app-pruefung.md)
+
+- [07.12.2026 · App-Leitung → Grafik · G20: Nutzerabnahme Pakete 02–05, Animationsauftrag (Zielmuskel-Ebene, Bewegungs-Loops)](2026-12-07-g20-nutzerabnahme-animation.md)
