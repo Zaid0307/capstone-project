@@ -4,6 +4,7 @@ import { colors, fonts, fontWeights, radii, space } from '../../styles/tokens';
 import { useTranslation } from '../../i18n/LanguageContext';
 import AppIcon from '../ui/AppIcon';
 import { typeIconId } from '../../assets/iconIds';
+import { useTestAssets } from '../../assets/testAssets';
 import { KIND_FILTERS } from '../../utils/exerciseFilters';
 
 // "More types of training" (V9, E151): tiles for yoga, Pilates, mobility ... that
@@ -12,20 +13,32 @@ export const TYPE_TILES = KIND_FILTERS.filter(kind => kind !== 'strength');
 
 export default function ExerciseTypeTiles({ counts, onChoose, images = {} }) {
   const { t } = useTranslation();
+  const { icons } = useTestAssets();
   return (
     <>
       <Heading>{t('exercisesPage.moreTypes')}</Heading>
       <Grid>
-        {TYPE_TILES.map(kind => (
-          <li key={kind}>
-            <Tile type="button" onClick={() => onChoose(kind)}>
-              {images[kind] ? <img src={images[kind]} alt="" loading="lazy" /> : <TypeIcon id={typeIconId(kind)} size="1.75rem" fallback={<BiDumbbell aria-hidden="true" />} />}
-              <Name>{t(`exerciseFilters.kindNames.${kind}`)}</Name>
-              <Count>{t('exercisesPage.exerciseCount', { count: counts?.kinds?.[kind] ?? 0 })}</Count>
-              {!images[kind] && <Chip>{t('exercisesPage.imageChip')}</Chip>}
-            </Tile>
-          </li>
-        ))}
+        {TYPE_TILES.map(kind => {
+          const iconId = typeIconId(kind);
+          // With the graphics team's illustration (E174): large (96 px) above the name.
+          const hasIllustration = !images[kind] && Boolean(iconId && icons?.[iconId]);
+          return (
+            <li key={kind}>
+              <Tile type="button" onClick={() => onChoose(kind)}>
+                {images[kind] ? (
+                  <img src={images[kind]} alt="" loading="lazy" />
+                ) : hasIllustration ? (
+                  <Illustration id={iconId} size="6rem" />
+                ) : (
+                  <TypeIcon id={iconId} size="1.75rem" fallback={<BiDumbbell aria-hidden="true" />} />
+                )}
+                <Name>{t(`exerciseFilters.kindNames.${kind}`)}</Name>
+                <Count>{t('exercisesPage.exerciseCount', { count: counts?.kinds?.[kind] ?? 0 })}</Count>
+                {!images[kind] && !hasIllustration && <Chip>{t('exercisesPage.imageChip')}</Chip>}
+              </Tile>
+            </li>
+          );
+        })}
       </Grid>
     </>
   );
@@ -51,6 +64,7 @@ const Tile = styled.button`
   align-content: end;
   gap: 2px;
   width: 100%;
+  height: 100%;
   min-height: 110px;
   padding: ${space.lg};
   overflow: hidden;
@@ -85,6 +99,17 @@ const TypeIcon = styled(AppIcon)`
   top: ${space.md};
   left: ${space.lg};
   color: ${colors.textMuted};
+`;
+
+// `&&` outranks the tile's `img` rule that stretches a full-bleed render.
+const Illustration = styled(AppIcon)`
+  && {
+    position: static;
+    width: 6rem;
+    height: 6rem;
+    margin-bottom: ${space.sm};
+    object-fit: contain;
+  }
 `;
 
 const Name = styled.span`

@@ -7,6 +7,7 @@ import { useTranslation } from '../../i18n/LanguageContext';
 import { routes } from '../../routes';
 import AppIcon from '../ui/AppIcon';
 import { muscleIconId } from '../../assets/iconIds';
+import { useTestAssets } from '../../assets/testAssets';
 
 // Large muscle group card of the V9 overview (E151): name huge and uppercase on
 // the left, exercise count below, figure on the right. `image` is the slot for
@@ -16,22 +17,33 @@ export default function MuscleGroupCard({ group, count, image }) {
   const { t, language } = useTranslation();
   const card = muscleGroupCard(group, { language });
   const marked = new Set(card.regions);
+  const { icons } = useTestAssets();
+  const iconId = muscleIconId(group);
+  // With the graphics team's illustration (E174): drawn large (112 px) instead of
+  // the schematic figure and the small icon; without it everything stays as before.
+  const hasIllustration = !image && Boolean(iconId && icons?.[iconId]);
 
   return (
     <Card to={routes.muscleGroup(group)} aria-label={t(`muscle.${group}`)}>
       <Text>
-        <AppIcon id={muscleIconId(group)} size="2rem" />
+        {!hasIllustration && <AppIcon id={iconId} size="2rem" />}
         <Name>{t(`muscle.${group}`)}</Name>
         <Count>{t('exercisesPage.exerciseCount', { count })}</Count>
       </Text>
-      <Picture>
-        {image ? (
-          <img src={image} alt="" loading="lazy" />
-        ) : (
-          <MiniFigure view={card.view} crop={card.crop} levelOf={id => (marked.has(id) ? 'primary' : null)} />
-        )}
-      </Picture>
-      {!image && <Chip>{t('exercisesPage.schemeChip')}</Chip>}
+      {hasIllustration ? (
+        <Illustration>
+          <AppIcon id={iconId} size="7rem" />
+        </Illustration>
+      ) : (
+        <Picture>
+          {image ? (
+            <img src={image} alt="" loading="lazy" />
+          ) : (
+            <MiniFigure view={card.view} crop={card.crop} levelOf={id => (marked.has(id) ? 'primary' : null)} />
+          )}
+        </Picture>
+      )}
+      {!image && !hasIllustration && <Chip>{t('exercisesPage.schemeChip')}</Chip>}
     </Card>
   );
 }
@@ -90,6 +102,14 @@ const Picture = styled.span`
     height: 100%;
     object-fit: cover;
   }
+`;
+
+const Illustration = styled.span`
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 7rem;
+  height: 7rem;
 `;
 
 const Chip = styled.span`

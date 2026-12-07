@@ -1,9 +1,9 @@
 import { chipMotion } from '../../styles/motion';
 import { useId, useState } from 'react';
-import styled from 'styled-components';
+import styled, { css } from 'styled-components';
 import { MdClose, MdTune } from 'react-icons/md';
 import Collapse from '../ui/Collapse';
-import AppIcon from '../ui/AppIcon';
+import AppIcon, { isRasterUrl } from '../ui/AppIcon';
 import PlateButton from '../ui/PlateButton';
 import { glassSurface, pressable, primaryGlassSurface } from '../ui/glass';
 import { MUSCLE_GROUP_NAMES } from '../../data/muscleGroups';
@@ -27,11 +27,20 @@ import { ALL, EQUIPMENT_FILTERS, KIND_FILTERS, NO_FILTERS, hasActiveFilters, tog
 export default function ExerciseFilterBar({ filters, counts, resultCount, onChange, search = null, icon = null }) {
   const { t } = useTranslation();
   const { icons } = useTestAssets();
-  const slotIcon = (slot, value) => {
+  // Detail illustrations (raster, E174) are never drawn below 48 px: they get
+  // `bigSize` (56 px chips of the muscle row, 48 px tiles of the filter field);
+  // one-colour SVG icons stay small. Without a file for the id: nothing.
+  const slotIcon = (slot, value, bigSize = '3rem') => {
     if (icon) return icon(slot, value);
     const id = iconIdOf(slot, value);
-    return id && icons?.[id] ? <AppIcon id={id} size="1.25rem" /> : null;
+    const url = id && icons?.[id];
+    if (!url) return null;
+    return <AppIcon id={id} size={isRasterUrl(url) ? bigSize : '1.25rem'} />;
   };
+  const imageRow = MUSCLE_GROUP_NAMES.some(value => {
+    const url = icons?.[iconIdOf('muscle', value)];
+    return url && isRasterUrl(url);
+  });
   const id = useId();
   const [open, setOpen] = useState(false);
 
@@ -93,7 +102,7 @@ export default function ExerciseFilterBar({ filters, counts, resultCount, onChan
         </FilterButtonWrap>
       </TopRow>
 
-      <MuscleRow role="group" aria-label={t('exerciseFilters.muscle')}>
+      <MuscleRow role="group" aria-label={t('exerciseFilters.muscle')} $images={imageRow}>
         {MUSCLE_GROUP_NAMES.map(value => {
           const chosen = filters.muscle === value;
           return (
@@ -103,9 +112,10 @@ export default function ExerciseFilterBar({ filters, counts, resultCount, onChan
               aria-pressed={chosen}
               aria-label={`${t(`muscle.${value}`)} ${counts.muscle[value] ?? 0}`}
               $isEmpty={(counts.muscle[value] ?? 0) === 0 && !chosen}
+              $image={imageRow}
               onClick={() => onChange({ ...filters, muscle: chosen ? ALL : value })}
             >
-              {slotIcon('muscle', value) && <IconSlot aria-hidden="true">{slotIcon('muscle', value)}</IconSlot>}
+              {slotIcon('muscle', value, '3.5rem') && <IconSlot aria-hidden="true">{slotIcon('muscle', value, '3.5rem')}</IconSlot>}
               {t(`muscle.${value}`)}
             </MuscleChip>
           );
@@ -225,10 +235,22 @@ const RowLabel = styled.p`
   font-weight: ${fontWeights.bold};
 `;
 
+// With detail illustrations: a horizontally scrollable row of image chips; the
+// padding keeps the focus ring and the selected edge from being clipped.
 const MuscleRow = styled.div`
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: ${space.xs};
+  ${props =>
+    props.$images &&
+    css`
+      display: flex;
+      gap: ${space.sm};
+      padding: 4px;
+      margin: -4px;
+      overflow-x: auto;
+      scrollbar-width: thin;
+    `}
 `;
 
 const MuscleChip = styled.button`
@@ -248,6 +270,13 @@ const MuscleChip = styled.button`
   font-size: 0.6875rem;
   font-weight: ${fontWeights.medium};
   opacity: ${props => (props.$isEmpty ? 0.55 : 1)};
+  ${props =>
+    props.$image &&
+    css`
+      flex: 0 0 4.75rem;
+      padding: ${space.xs} 2px;
+      border-radius: ${radii.small};
+    `}
   &[aria-pressed='true'] {
     border-color: ${colors.primary};
     box-shadow: inset 0 0 0 1px ${colors.primary};
