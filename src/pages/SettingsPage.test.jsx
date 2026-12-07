@@ -74,4 +74,14 @@ describe('SettingsPage, rows with choices (E162)', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Explanation' }));
     expect(screen.getByText(/adjusted automatically/)).toBeInTheDocument();
   });
+
+  it('chooses how the plan view shows the progress per exercise and remembers it', async () => {
+    renderWithProviders(<SettingsPage />);
+    await userEvent.click(screen.getByRole('button', { name: /Progress per exercise/ }));
+    expect(screen.getByRole('radio', { name: 'Fill row' })).toBeChecked();
+
+    await userEvent.click(screen.getByRole('radio', { name: 'Set bars' }));
+    expect(screen.getByRole('radio', { name: 'Set bars' })).toBeChecked();
+    expect(JSON.parse(localStorage.getItem('progressStyle'))).toBe('bars');
+  });
 });

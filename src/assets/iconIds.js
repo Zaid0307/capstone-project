@@ -23,6 +23,12 @@ export const typeIconId = category => TYPE_IDS[category] ?? null;
 
 export const muscleIconId = group => (MUSCLE_IDS.includes(group) ? `muscle/${group}` : null);
 
+// Optional extras of the animated illustrations (E176): the red target region of a
+// muscle illustration (same size, transparent elsewhere) and the motion loop of a
+// training type (WebM with alpha / animated WebP; the still `type/<kind>` is the poster).
+export const muscleTargetId = group => (muscleIconId(group) ? `muscle/${group}-target` : null);
+export const typeLoopId = category => (typeIconId(category) ? `${typeIconId(category)}-loop` : null);
+
 // Equipment key of src/data/equipment.js (or a filter class such as 'bands').
 export const equipmentIconId = key => `equipment/${equipmentClasses({ equipment: [key] })[0] ?? 'other'}`;
 

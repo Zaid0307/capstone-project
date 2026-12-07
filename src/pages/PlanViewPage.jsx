@@ -19,6 +19,9 @@ import { isPlanActive, migratePlan, orderedDays } from '../utils/workoutPlan';
 import { routes } from '../routes';
 import { useExerciseLibrary } from '../data/exerciseLibraryLoader';
 import { useIsGuest } from '../auth/useAccess';
+import useProgressStyle from '../hooks/useProgressStyle';
+import { AverageProgress } from '../components/workoutPlans/PlanEntryProgress';
+import { averageProgress, planEntryProgress } from '../utils/planProgress';
 
 // Read-only view of one plan at /plans/:planId: its days with all exercises, the
 // muscle load of the week, the hints it kept from its template, and the buttons
@@ -26,13 +29,15 @@ import { useIsGuest } from '../auth/useAccess';
 //
 // Props:
 //   plans    – all saved plans (any plan model version; migrated for display)
+//   workouts – the training log; the progress per exercise (E175) comes from it
 //   planId?  – the plan to show; defaults to the :planId route parameter
 //   onTrain? – (plan) => void, "Train"; defaults to the diary for this plan
 //   onEdit?  – (plan) => void, "Edit"; defaults to the plan editor
 // "Train" is only shown for active plans; archived plans say how to restore them.
-export default function PlanViewPage({ plans, planId: planIdProp, onTrain, onEdit }) {
+export default function PlanViewPage({ plans, workouts = [], planId: planIdProp, onTrain, onEdit }) {
   const { t, language } = useTranslation();
   const isGuest = useIsGuest();
+  const [progressStyle] = useProgressStyle();
   const navigate = useNavigate();
   // Exercise names come from the catalog; render again once it is loaded.
   useExerciseLibrary();
@@ -62,6 +67,7 @@ export default function PlanViewPage({ plans, planId: planIdProp, onTrain, onEdi
   ].filter(Boolean);
   const train = onTrain ?? (() => navigate(routes.diaryForPlan(plan.id)));
   const edit = onEdit ?? (() => navigate(routes.editPlan(plan.id)));
+  const average = averageProgress(Object.values(planEntryProgress(plan, workouts)));
   const hasTemplateHints = Boolean(plan.hints?.progression || plan.hints?.repsInReserve || plan.hints?.recovery);
 
   return (
@@ -70,12 +76,15 @@ export default function PlanViewPage({ plans, planId: planIdProp, onTrain, onEdi
         <BiArrowBack aria-hidden="true" />
         {t('plans.backToPlans')}
       </BackLink>
-      <header>
-        <PageTitle>{name}</PageTitle>
-        <Summary>{isActive ? t('planView.activeSubtitle') : summary.join(' · ')}</Summary>
-        {isActive && <Summary>{summary.join(' · ')}</Summary>}
-        {plan.description && <Description>{plan.description}</Description>}
-      </header>
+      <Header>
+        <div>
+          <PageTitle>{name}</PageTitle>
+          <Summary>{isActive ? t('planView.activeSubtitle') : summary.join(' · ')}</Summary>
+          {isActive && <Summary>{summary.join(' · ')}</Summary>}
+          {plan.description && <Description>{plan.description}</Description>}
+        </div>
+        {average && <AverageProgress percent={average.percent} />}
+      </Header>
       {!isActive && <Description>{t('planView.archived')}</Description>}
       <SafetyHint hints={plan.hints} />
 
@@ -84,7 +93,14 @@ export default function PlanViewPage({ plans, planId: planIdProp, onTrain, onEdi
           <SectionTitle id="planViewDays">{t('planView.days')}</SectionTitle>
           <DayList>
             {orderedDays(plan).map(day => (
-              <PlanDay key={day.id} day={day} schedule={plan.schedule} defaultExpanded />
+              <PlanDay
+                key={day.id}
+                day={day}
+                schedule={plan.schedule}
+                defaultExpanded
+                workouts={workouts}
+                display={progressStyle}
+              />
             ))}
           </DayList>
         </section>
@@ -117,6 +133,18 @@ export default function PlanViewPage({ plans, planId: planIdProp, onTrain, onEdi
     </PageLayout>
   );
 }
+
+const Header = styled.header`
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: ${space.md};
+  > div:first-child {
+    flex: 1 1 14rem;
+    min-width: 0;
+  }
+`;
 
 const BackLink = styled(Link)`
   display: inline-flex;

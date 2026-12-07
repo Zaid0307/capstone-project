@@ -68,3 +68,27 @@ export function averageProgress(progresses) {
   const ratio = known.reduce((sum, item) => sum + item.ratio, 0) / known.length;
   return { ratio, percent: Math.round(ratio * 100), trained: known.length };
 }
+
+// Per planned working set of an entry: how far the last training got, for the
+// detail view: [{ ratio, percent, amount, weight, unit, goal }]; amount is null for a set
+// that was not done. Empty when the exercise was never trained.
+export function setProgresses(entry, logged) {
+  if (!logged) return [];
+  const planned = entry.sets.filter(set => set.type === 'working');
+  const done = logged.sets.filter(set => set.type !== 'warmup' && isSetDone(set));
+  return planned.map((target, index) => {
+    const goal = targetOf(target.dose);
+    const set = done[index];
+    const amount = set ? amountOf(set, target.dose.unit) : null;
+    const ratio = amount === null || !(goal > 0) ? 0 : Math.min(1, amount / goal);
+    const weights = set ? setValues(set).map(values => values.weight ?? 0) : [];
+    return {
+      ratio,
+      percent: Math.round(ratio * 100),
+      amount,
+      weight: weights.length ? Math.max(...weights) : null,
+      unit: target.dose.unit,
+      goal,
+    };
+  });
+}

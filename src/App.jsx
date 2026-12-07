@@ -146,7 +146,7 @@ export default function App() {
         }
       />
       <Route path={routes.sharedPlan(':code')} element={<ImportSharedPlanPage onImport={handleCreatePlan} />} />
-      <Route path={routes.planView(':planId')} element={<PlanViewPage plans={plans} />} />
+      <Route path={routes.planView(':planId')} element={<PlanViewPage plans={plans} workouts={workouts} />} />
       <Route
         path={routes.today}
         element={forAccounts(

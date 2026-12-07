@@ -9,6 +9,7 @@ import {
   BiHelpCircle,
   BiShield,
   BiSlider,
+  BiTrendingUp,
   BiUser,
 } from 'react-icons/bi';
 import PageLayout from '../components/layout/PageLayout';
@@ -31,6 +32,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { routes } from '../routes';
 import { useAuth } from '../auth/AuthContext';
 import useFigure, { FIGURES } from '../hooks/useFigure';
+import useProgressStyle, { PROGRESS_STYLES } from '../hooks/useProgressStyle';
 import { colors, radii, space } from '../styles/tokens';
 import TrainingEquipmentSettings from '../components/exercises/TrainingEquipmentSettings';
 import useTrainingEquipment from '../components/exercises/useTrainingEquipment';
@@ -45,11 +47,17 @@ import { staggerChildren } from '../styles/motion';
 // training settings, the user's data and the appearance (theme and accent).
 // onDataCleared runs after the training data was deleted (the app reloads it).
 // The profile menu links to a row, e.g. /settings#appearance.
-const HASH_ROWS = { appearance: 'theme', training: 'training', data: 'data', profile: 'profile' };
+const HASH_ROWS = {
+  appearance: 'theme',
+  training: 'training',
+  data: 'data',
+  profile: 'profile',
+};
 
 export default function SettingsPage({ onDataCleared = () => window.location.assign('/') }) {
   const { t, language, setLanguage } = useTranslation();
   const [figure, setFigure] = useFigure();
+  const [progressStyle, setProgressStyle] = useProgressStyle();
   const [isConfirming, setIsConfirming] = useState(false);
   const { user } = useAuth();
   const { hash } = useLocation();
@@ -102,6 +110,30 @@ export default function SettingsPage({ onDataCleared = () => window.location.ass
           valueLabel={accent.name}
         >
           <AccentChoice />
+        </SettingRow>
+
+        <SettingRow
+          {...rowProps('progress')}
+          icon={<BiTrendingUp aria-hidden="true" />}
+          label={t('settings.row.progress')}
+          value={t(`settings.progress.${progressStyle}`)}
+          valueLabel={t(`settings.progress.${progressStyle}`)}
+        >
+          <ChipFieldset>
+            <ScreenReaderOnly as="legend">{t('settings.row.progress')}</ScreenReaderOnly>
+            {PROGRESS_STYLES.map(value => (
+              <ChipChoice key={value}>
+                <input
+                  type="radio"
+                  name="progressStyle"
+                  value={value}
+                  checked={progressStyle === value}
+                  onChange={() => setProgressStyle(value)}
+                />
+                <span>{t(`settings.progress.${value}`)}</span>
+              </ChipChoice>
+            ))}
+          </ChipFieldset>
         </SettingRow>
 
         <SettingRow
@@ -173,7 +205,11 @@ export default function SettingsPage({ onDataCleared = () => window.location.ass
           <AvatarSettings />
         </SettingRow>
 
-        <SettingRow {...rowProps('data', 'data')} icon={<BiSlider aria-hidden="true" />} label={t('settings.data.title')}>
+        <SettingRow
+          {...rowProps('data', 'data')}
+          icon={<BiSlider aria-hidden="true" />}
+          label={t('settings.data.title')}
+        >
           <InfoHint>{t(user ? 'account.dataTextSignedIn' : 'settings.data.text')}</InfoHint>
           <Actions>
             <ExportDataButton />

@@ -4,13 +4,14 @@ import styled, { css } from 'styled-components';
 import { MdClose, MdTune } from 'react-icons/md';
 import Collapse from '../ui/Collapse';
 import AppIcon, { isRasterUrl } from '../ui/AppIcon';
+import IllustrationMedia from '../ui/IllustrationMedia';
 import PlateButton from '../ui/PlateButton';
 import { glassSurface, pressable, primaryGlassSurface } from '../ui/glass';
 import { MUSCLE_GROUP_NAMES } from '../../data/muscleGroups';
 import { colors, fontSizes, fontWeights, radii, sizes, space } from '../../styles/tokens';
 import { useTranslation } from '../../i18n/LanguageContext';
 import { useTestAssets } from '../../assets/testAssets';
-import { iconIdOf } from '../../assets/iconIds';
+import { iconIdOf, muscleTargetId } from '../../assets/iconIds';
 import { ALL, EQUIPMENT_FILTERS, KIND_FILTERS, NO_FILTERS, hasActiveFilters, toggleFilterValue } from '../../utils/exerciseFilters';
 
 // Slim filters of the exercise library and the plan editor (E164): a top row
@@ -30,12 +31,13 @@ export default function ExerciseFilterBar({ filters, counts, resultCount, onChan
   // Detail illustrations (raster, E174) are never drawn below 48 px: they get
   // `bigSize` (56 px chips of the muscle row, 48 px tiles of the filter field);
   // one-colour SVG icons stay small. Without a file for the id: nothing.
-  const slotIcon = (slot, value, bigSize = '3rem') => {
+  const slotIcon = (slot, value, bigSize = '3rem', pulse = false) => {
     if (icon) return icon(slot, value);
     const id = iconIdOf(slot, value);
     const url = id && icons?.[id];
     if (!url) return null;
-    return <AppIcon id={id} size={isRasterUrl(url) ? bigSize : '1.25rem'} />;
+    if (!isRasterUrl(url)) return <AppIcon id={id} size="1.25rem" />;
+    return <IllustrationMedia id={id} size={bigSize} targetId={slot === 'muscle' ? muscleTargetId(value) : null} pulse={pulse} />;
   };
   const imageRow = MUSCLE_GROUP_NAMES.some(value => {
     const url = icons?.[iconIdOf('muscle', value)];
@@ -115,7 +117,7 @@ export default function ExerciseFilterBar({ filters, counts, resultCount, onChan
               $image={imageRow}
               onClick={() => onChange({ ...filters, muscle: chosen ? ALL : value })}
             >
-              {slotIcon('muscle', value, '3.5rem') && <IconSlot aria-hidden="true">{slotIcon('muscle', value, '3.5rem')}</IconSlot>}
+              {slotIcon('muscle', value, '3.5rem', chosen) && <IconSlot aria-hidden="true">{slotIcon('muscle', value, '3.5rem', chosen)}</IconSlot>}
               {t(`muscle.${value}`)}
             </MuscleChip>
           );
@@ -249,7 +251,11 @@ const MuscleRow = styled.div`
       padding: 4px;
       margin: -4px;
       overflow-x: auto;
-      scrollbar-width: thin;
+      /* Swipe row: no visible scrollbar (the cut-off last chip shows there is more). */
+      scrollbar-width: none;
+      &::-webkit-scrollbar {
+        display: none;
+      }
     `}
 `;
 

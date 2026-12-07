@@ -119,4 +119,78 @@ describe('PlanViewPage', () => {
     expect(screen.getByText(/^about \d+ minutes per training$/)).toBeInTheDocument();
     expect(screen.getByText(/^\d+ exercises$/)).toBeInTheDocument();
   });
+
+  describe('progress per exercise (E175)', () => {
+    const done = (entry, repsOf, weight = 20) => ({
+      id: `w-${entry.id}`,
+      status: 'done',
+      date: '2026-11-20',
+      updatedAt: '2026-11-20T10:00:00Z',
+      exercises: [
+        {
+          exerciseId: entry.exerciseId,
+          skipped: false,
+          sets: entry.sets.map((set, index) => ({ type: 'working', weight, reps: repsOf(set, index), seconds: null })),
+        },
+      ],
+    });
+    const monday = () => within(screen.getByRole('list', { name: 'Exercises of Monday' }));
+
+    function setup() {
+      const plan = templatePlan();
+      const [first, second] = plan.days[0].entries;
+      const workouts = [
+        done(first, set => set.dose.max),
+        done(second, (set, index) => (index === 0 ? set.dose.max : null)),
+      ];
+      const second0 = Math.round(100 / second.sets.filter(set => set.type === 'working').length);
+      return { plan, first, second, workouts, second0 };
+    }
+
+    it('shows the share per exercise, "new" when never trained, the average and the 100 % chip', async () => {
+      const { plan, first, second, workouts, second0 } = setup();
+      renderWithProviders(<PlanViewPage plans={[plan]} workouts={workouts} planId="p1" />);
+      const rows = monday().getAllByRole('button', { expanded: false });
+
+      // Accessible names carry the percentage; the row text keeps the plan facts.
+      expect(rows[0]).toHaveAccessibleName(/: 100 percent of the goal reached$/);
+      expect(rows[0]).toHaveTextContent(/100\s%/);
+      expect(rows[1]).toHaveAccessibleName(new RegExp(`: ${second0} percent of the goal reached$`));
+      expect(rows[2]).toHaveAccessibleName(/: not trained yet$/);
+      expect(rows[2]).toHaveTextContent(/new/);
+      // Only the 100 % exercise offers the next step.
+      expect(monday().getAllByText(/^↑ next time/)).toHaveLength(1);
+      expect(rows[0].parentElement).toHaveTextContent(/↑ next time/);
+      expect(first.id).not.toBe(second.id);
+      // Average of the trained exercises, shown at the plan and at the day.
+      const average = Math.round((100 + second0) / 2);
+      expect(screen.getAllByRole('group', { name: `Average ${average} percent of the goal reached` }).length).toBeGreaterThan(0);
+      expect(screen.getAllByText('Avg. goal reached').length).toBeGreaterThan(0);
+
+      // Opening a row shows the sets of the last time with their share, and the goal.
+      await userEvent.click(rows[0]);
+      expect(rows[0]).toHaveAttribute('aria-expanded', 'true');
+      expect(monday().getByText(/Last time/)).toBeInTheDocument();
+      expect(monday().getByText(/Goal: \d+ × \d+ reps/)).toBeInTheDocument();
+      expect(monday().getAllByText(/set 1: 100 percent/)).not.toHaveLength(0);
+      await userEvent.click(rows[2]);
+      expect(monday().getByText('Not trained yet.')).toBeInTheDocument();
+    });
+
+    it('fills the row by default and shows one bar per set in the other display, same numbers', () => {
+      const { plan, workouts, second0 } = setup();
+      const { container, unmount } = renderWithProviders(<PlanViewPage plans={[plan]} workouts={workouts} planId="p1" />);
+      expect(container.querySelectorAll('[data-part="fill"]').length).toBeGreaterThan(0);
+      expect(container.querySelectorAll('[data-part="bars"]')).toHaveLength(0);
+      unmount();
+
+      localStorage.setItem('progressStyle', JSON.stringify('bars'));
+      const other = renderWithProviders(<PlanViewPage plans={[plan]} workouts={workouts} planId="p1" />);
+      expect(other.container.querySelectorAll('[data-part="fill"]')).toHaveLength(0);
+      expect(other.container.querySelectorAll('[data-part="bars"]').length).toBeGreaterThan(0);
+      expect(monday().getAllByRole('button', { expanded: false })[1]).toHaveAccessibleName(
+        new RegExp(`: ${second0} percent of the goal reached$`)
+      );
+    });
+  });
 });

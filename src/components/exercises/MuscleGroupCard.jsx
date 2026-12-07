@@ -6,7 +6,8 @@ import { colors, fonts, fontWeights, radii, space } from '../../styles/tokens';
 import { useTranslation } from '../../i18n/LanguageContext';
 import { routes } from '../../routes';
 import AppIcon from '../ui/AppIcon';
-import { muscleIconId } from '../../assets/iconIds';
+import IllustrationMedia from '../ui/IllustrationMedia';
+import { muscleIconId, muscleTargetId } from '../../assets/iconIds';
 import { useTestAssets } from '../../assets/testAssets';
 
 // Large muscle group card of the V9 overview (E151): name huge and uppercase on
@@ -32,7 +33,7 @@ export default function MuscleGroupCard({ group, count, image }) {
       </Text>
       {hasIllustration ? (
         <Illustration>
-          <AppIcon id={iconId} size="7rem" />
+          <IllustrationMedia id={iconId} size="7rem" targetId={muscleTargetId(group)} />
         </Illustration>
       ) : (
         <Picture>

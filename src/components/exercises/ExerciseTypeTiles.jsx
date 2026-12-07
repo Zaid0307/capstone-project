@@ -3,7 +3,8 @@ import { BiDumbbell } from 'react-icons/bi';
 import { colors, fonts, fontWeights, radii, space } from '../../styles/tokens';
 import { useTranslation } from '../../i18n/LanguageContext';
 import AppIcon from '../ui/AppIcon';
-import { typeIconId } from '../../assets/iconIds';
+import IllustrationMedia from '../ui/IllustrationMedia';
+import { typeIconId, typeLoopId } from '../../assets/iconIds';
 import { useTestAssets } from '../../assets/testAssets';
 import { KIND_FILTERS } from '../../utils/exerciseFilters';
 
@@ -28,7 +29,7 @@ export default function ExerciseTypeTiles({ counts, onChoose, images = {} }) {
                 {images[kind] ? (
                   <img src={images[kind]} alt="" loading="lazy" />
                 ) : hasIllustration ? (
-                  <Illustration id={iconId} size="6rem" />
+                  <Illustration id={iconId} size="6rem" loopId={typeLoopId(kind)} />
                 ) : (
                   <TypeIcon id={iconId} size="1.75rem" fallback={<BiDumbbell aria-hidden="true" />} />
                 )}
@@ -102,13 +103,20 @@ const TypeIcon = styled(AppIcon)`
 `;
 
 // `&&` outranks the tile's `img` rule that stretches a full-bleed render.
-const Illustration = styled(AppIcon)`
+const Illustration = styled(IllustrationMedia)`
   && {
-    position: static;
+    position: relative;
     width: 6rem;
     height: 6rem;
     margin-bottom: ${space.sm};
-    object-fit: contain;
+    img,
+    video {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
   }
 `;
 

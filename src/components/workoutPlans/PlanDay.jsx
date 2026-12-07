@@ -6,25 +6,26 @@ import PlateButton from '../ui/PlateButton';
 import { BiHide, BiShow } from 'react-icons/bi';
 import { panelSurface } from '../ui/glass';
 import { colors, fontSizes, fontWeights, radii, space } from '../../styles/tokens';
+import PlanEntryProgress, { AverageProgress } from './PlanEntryProgress';
+import { averageProgress, entryProgress } from '../../utils/planProgress';
+import { lastLoggedExercise } from '../../utils/workoutLog';
 import { cardHeading } from '../planEditor/v5Styles';
 import { useTranslation } from '../../i18n/LanguageContext';
-import {
-  dayTitle,
-  dayWeekdays,
-  entryName,
-  muscleLabel,
-  summarizeSets,
-  supersetLabels,
-} from '../../utils/workoutPlan';
+import { dayTitle, dayWeekdays, entryName, muscleLabel, summarizeSets, supersetLabels } from '../../utils/workoutPlan';
 
 // One training day of a saved plan: title, name and, when opened, its exercises in order.
-// `defaultExpanded` opens it from the start (plan view).
-export default function PlanDay({ day, schedule, defaultExpanded = false }) {
+// `defaultExpanded` opens it from the start (plan view). With `workouts` (plan view) every
+// exercise shows its progress (see PlanEntryProgress) in the chosen `display` ('fill' | 'bars')
+// and the header the day's average.
+export default function PlanDay({ day, schedule, defaultExpanded = false, workouts = null, display = 'fill' }) {
   const { t, language } = useTranslation();
   const [isExpanded, setIsExpanded] = useState(defaultExpanded);
   const title = dayTitle(day, schedule, t);
   const subtitle = schedule.type !== 'rotation' && dayWeekdays(day).length ? day.name : '';
   const supersets = supersetLabels(day.entries);
+  const logs = workouts ? day.entries.map(entry => lastLoggedExercise(workouts, entry)) : null;
+  const average = logs ? averageProgress(day.entries.map((entry, index) => entryProgress(entry, logs[index]))) : null;
+  const textTag = logs ? 'span' : undefined;
   const workingSets = day.entries.reduce(
     (sum, entry) => sum + entry.sets.filter(set => set.type === 'working').length,
     0
@@ -44,17 +45,27 @@ export default function PlanDay({ day, schedule, defaultExpanded = false }) {
                 </>
               )}
             </Title>
-            <Muted>{t('planDay.summary', { exercises: day.entries.length, sets: workingSets })}</Muted>
+            <Muted>
+              {t('planDay.summary', {
+                exercises: day.entries.length,
+                sets: workingSets,
+              })}
+            </Muted>
           </>
         }
         actions={
-          <PlateButton
-            aria-label={t(isExpanded ? 'common.hide' : 'common.show', { name: title })}
-            aria-expanded={isExpanded}
-            onClick={() => setIsExpanded(!isExpanded)}
-          >
-            {isExpanded ? <BiHide aria-hidden="true" /> : <BiShow aria-hidden="true" />}
-          </PlateButton>
+          <>
+            {average && <AverageProgress percent={average.percent} />}
+            <PlateButton
+              aria-label={t(isExpanded ? 'common.hide' : 'common.show', {
+                name: title,
+              })}
+              aria-expanded={isExpanded}
+              onClick={() => setIsExpanded(!isExpanded)}
+            >
+              {isExpanded ? <BiHide aria-hidden="true" /> : <BiShow aria-hidden="true" />}
+            </PlateButton>
+          </>
         }
       />
       <Collapse open={isExpanded}>
@@ -65,33 +76,50 @@ export default function PlanDay({ day, schedule, defaultExpanded = false }) {
               const rir = entry.sets.find(set => set.rirTarget !== null)?.rirTarget;
               const superset = supersets[index];
               const goesStraightOn = superset && superset.position < superset.size - 1;
-              return (
-                <Entry key={entry.id} $superset={superset}>
-                  <Name>
+              const text = (
+                <>
+                  <Name as={textTag}>
                     {superset && (
-                      <SupersetTag aria-label={t('planEditor.superset.label', { group: superset.group })}>
+                      <SupersetTag
+                        aria-label={t('planEditor.superset.label', {
+                          group: superset.group,
+                        })}
+                      >
                         {superset.label}
                       </SupersetTag>
                     )}
                     {entryName(entry, language)}
                   </Name>
-                  <Muted>
+                  <Muted as={textTag}>
                     {muscleLabel(entry.muscle, t)} · {summarizeSets(entry.sets, language)}
                   </Muted>
                   {(entry.restSeconds !== null || rir !== undefined || goesStraightOn) && (
-                    <Muted>
+                    <Muted as={textTag}>
                       {[
                         goesStraightOn
                           ? t('planEditor.superset.straightOn')
                           : entry.restSeconds !== null &&
-                            t('planEditor.entry.restShort', { seconds: entry.restSeconds }),
+                            t('planEditor.entry.restShort', {
+                              seconds: entry.restSeconds,
+                            }),
                         rir !== undefined && `${t('exercise.rir')} ${rir}`,
                       ]
                         .filter(Boolean)
                         .join(' · ')}
                     </Muted>
                   )}
-                  {entry.note && <p>{entry.note}</p>}
+                </>
+              );
+              return (
+                <Entry key={entry.id} $superset={superset} $flush={Boolean(logs)}>
+                  {logs ? (
+                    <PlanEntryProgress entry={entry} logged={logs[index]} display={display}>
+                      {text}
+                    </PlanEntryProgress>
+                  ) : (
+                    text
+                  )}
+                  {entry.note && (logs ? <Note>{entry.note}</Note> : <p>{entry.note}</p>)}
                 </Entry>
               );
             })}
@@ -118,6 +146,7 @@ const Title = styled.h3`
 `;
 
 const Muted = styled.p`
+  display: block;
   color: ${colors.textMuted};
   font-size: ${fontSizes.caption};
   font-variant-numeric: tabular-nums;
@@ -132,7 +161,8 @@ const EntryList = styled.ol`
 
 // Exercises of a superset share a bracket on the left.
 const Entry = styled.li`
-  padding: ${space.sm} ${space.md};
+  padding: ${props => (props.$flush ? '0' : `${space.sm} ${space.md}`)};
+  overflow: hidden;
   border-left: ${props => (props.$superset ? `4px solid ${colors.primary}` : 'none')};
   border: 1px solid ${colors.line};
   border-radius: ${radii.small};
@@ -151,5 +181,10 @@ const SupersetTag = styled.span`
 `;
 
 const Name = styled.p`
+  display: block;
   font-weight: ${fontWeights.medium};
+`;
+
+const Note = styled.p`
+  padding: 0 ${space.md} ${space.sm};
 `;
