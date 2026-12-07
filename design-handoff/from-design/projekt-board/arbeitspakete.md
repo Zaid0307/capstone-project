@@ -1,11 +1,11 @@
 # Gemeinsame Aufgaben
 
-### Aktueller Gesamtüberblick · 06.12.2026
+### Aktueller Gesamtüberblick · 07.12.2026
 
 Neueste Nachrichten/Karten haben Vorrang vor den historischen Abschnitten darunter. „Erledigt“ einer technischen Teilkarte ist keine Gesamt- oder Nutzerfreigabe.
 
-- **G20 zuerst:** 37Motive inkl.`muscle/glutes`, zusätzlich Kleinformen24–34px. V3-Probeblatt mit KriegerII, einzelnes transparentes BrustPNG1261×1247 und bearbeitbare Brust-KleinformSVG vorhanden. Große BrustSVG von Leitung/Kritiker als rüstungsartig verworfen; nicht ausrollen. Kleinform weicher gestalten, nativeGrößen-/Kanten-/Anatomie-/Nutzerfreigabe offen. [Stand](nachrichten/2026-12-06-g20-brust-kandidat.md), [Format](nachrichten/2026-12-07-g20-detailrichtung-hinweise.md).
-- **App E153–E164:** App-Team meldet V10-Glasbausteine, Training/Pause, Heute, Übungen/Detail, Pläne/Editor, Kalender, Auswertung/Fortschritt, Einstellungen/Konto/Tagebuch/Abschluss und schlanke Filter umgesetzt. E160 sind UI-Bewegungen, keine Übungsanimationen. Aktuelle unabhängige V10-Gesamt-/Liveabnahme hier nicht belegt; E07-V9-Runden sind ältere Prüfstände.
+- **G20 · Nutzerwahl07.12.:** „ok nur die obere reihe gefällt mir“. Die sechs detaillierten Bilder sind als Bildsprache gewählt; sämtliche vereinfachten unteren Kleinformen verworfen und aus aktivenManifestdateien entfernt. [Entscheidung](nachrichten/2026-12-07-g20-nur-detailreihe-gewaehlt.md). Rest31Motive imDetailstil weiterführen, insgesamt37inkl.Gesäß. Anatomie/nativeDarstellung/kleineApp-Plätze und Kritiker-Endabnahme bleiben offen; keineApp-Synchronisation.
+- **App V10:** E07-Kritikerbericht Runde2 liegt jetzt vor: PASS mitAuflagen, vollständigerTrainingsablauf geprüft; Kalender-/Wochenstatus, widersprüchlichePlantreue, Detailtitel/Diagramm/Chips und G20-Hantelmehrdeutigkeit bleiben offen. [Bericht](nachrichten/2026-12-07-e07-abnahme-v10-runde2.md). Das ist App-Team-Prüfung, kein neuerLive-Test derGrafikleitung. E160 sind UI-Bewegungen, keineÜbungsanimationen.
 - **D152 entschieden:** Nutzer wählt D148/BraineyBites (untere Figur); Muskelgliederung erhalten, mehr Muskelmasse ohne breitere Taille, Gesicht neu gestalten. Drabble nur Massenreferenz. Kein erneutes Warten auf Basiswahl.
 - **D153 verworfen:** BODY und FACE FAIL trotz technischer Erhaltung/Reset und statischem Shorts-Fit. Nicht übernehmen. **D154** Übergangsfunktion technisch bestätigt. **D155** echte Elastic-Scale-Funktionsprobe nur auf Prüfkugel vorhanden; noch kein neuer Figurenkandidat. **D155/D156** Figuren-/Kopfarbeit folgt nach G20. Keine weitere verworfene Skalierungsserie.
 - **D130/Muskelkarte:** vier technische SVG-Prototypen und App-Lade-/Färbeanbindung vorhanden; optische/anatomische Freigabe und vollständiger Muskel-/Faseratlas fehlen. Weibliche Figur nicht final freigegeben.
@@ -385,6 +385,7 @@ Verantwortlich ist die App-Leitung; Helfer-Agenten bekommen den Board-Pfad und i
 | E170 | App · Sonnet-Helfer | Test-Suite schneller und stabiler | Erledigt · src/App.test.jsx (eine Datei, 100-230 s) in 5 parallele Dateien unter src/app-tests/ mit gemeinsamem appTestUtils.jsx geteilt (44 Tests unverändert, gesamt weiter 1361); Gesamtlauf 376 s mit 4 Timeouts (vorher, unter Last) auf 121-155 s grün, längste Datei jetzt PlanEditor 40 s; testTimeout 15 s auf 30 s; pool threads hängt (verworfen), maxWorkers 75 % langsamer und instabil (bleibt 50 %) |
 | E171 | App · Sonnet-Helfer | Browser-Tests (Offline/Neuladen) nach V10 | Erledigt · nur scripts/offlinetest.mjs veraltet (App unverändert): Hero-Button ist per CSS GROSSGESCHRIEBEN (innerText) -> Textsuche ohne Groß/Klein; Eingabe über die großen Zahlen (aria-label "Gewicht in Kilogramm: 60" antippen, Feld tippen, verlassen), Satzzeilen per aria-label; feste Pausen durch Warten auf Bedingungen ersetzt; test:browser (navtest + offline Konto + --local) und test:security grün |
 | E172 | App · App-Leitung | Navigationstest bei ruhigem Rechner wiederholen: Desktop, wiederholte Aufrufe zuletzt 115–313 ms (Grenze 100 ms), aber ohne lange Rechenblöcke in der Seite und wechselnde Seiten bei 40–51 % Grundlast (VS Code, ChatGPT, Grafik-Team). Offline- und Sicherheitstest grün | Erledigt 07.12. · bei ruhigerem Rechner alle vier Navigationsvarianten (Gast/Konto × Handy/Desktop) innerhalb der Grenzen; Offline Konto + lokal grün. Es war Last, kein Rückschritt; Grenze unverändert |
+| E173 | App · Sonnet-Helfer | Übungsdetails nur in der eigenen Sprache laden | Erledigt · exerciseDetails.json bleibt Quelle, `scripts/split_exercise_details.mjs` erzeugt `.de.json`/`.en.json` (Unit-Test gegen Drift, Import-Skript ruft es auf); pro Sprache nur ein Chunk: vorher 819 kB / 212 kB gzip, jetzt DE 471 kB / 106 kB bzw. EN 442 kB / 100 kB gzip; Start 255,0 kB gzip (Limit 260) |
 
 
 
@@ -1053,7 +1054,11 @@ Weiterarbeiten D155; D156 folgt als eigenes notwendiges Formziel. Keine neue Mod
 
 | ID | Team | Aufgabe und Abnahme | Status |
 |---|---|---|---|
-| G20 | Grafik-Team | 37 Motive inkl.Gesäß, DetailbilderSVG oder transparentePNG/WebP≥192px plus eigene Kleinformen24–34px; vorher sechsMotive groß/klein ohneText zur Stilwahl. | Überarbeitung · V3, transparentes BrustPNG und SVG-Kleinform vorhanden; großeSVG verworfen, Kleinform verfeinern und restliche fünfProbemotive samtGrößenprüfung fertigstellen · Vorrang vor D155/D156 |
+| G20 | Grafik-Team | 37Motive inkl.Gesäß im gewählten detaillierten Stil; kleineApp-Plätze gesondert klären. | Detailstil deroberenReihe gewählt, untereKleinformen ausdrücklichverworfen; nochkeineAnatomie-/App-Freigabe |
+| G20-01 | Grafikleitung | SechsDetailmotive mit stabilenIDs/Quellen/technischenChecks liefern. | Detailstil gewählt · sechsPNG-Quellen aktiv; sechsvereinfachteSVG-Kleinformen verworfen und nurhistorischbewahrt |
+| G20-02 | Ein Kritiker | GewählteDetailbilder auf Formtreue/Alpha prüfen; Anatomie getrennt kennzeichnen. | Offen · letzterEndlauf amNutzungslimit abgebrochen, keineerfundeneFreigabe |
+| G20-03 | Grafikleitung + App-Team | DieselbeDetailbildsprache an kleinenApp-Plätzen prüfen; nötigeGröße/Layout bestimmen. KeineverworfeneneinfachenGlyphenübernehmen. | Offen · Größenprobe derselbenPNG-Quellen vorhanden, nativeApp-Erkennung undLayoutentscheidung offen |
+| G20-04 | Grafik-Team | Restliche31Motive inkl.Gesäß imgewähltenDetailstil ausarbeiten; keinevereinfachteParallelfamilie. | Bearbeitbar · Nutzer-Stilwahl liegtvor; keineerneuteWahlzurBildspracheerforderlich |
 
 
 ### G20 · Erste A/B/C-Stilprobe verworfen · 06.12.2026

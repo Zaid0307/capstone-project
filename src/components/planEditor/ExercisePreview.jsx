@@ -35,7 +35,7 @@ export default function ExercisePreview({ exercise, isSelected, onToggle, onShow
   const { t, language } = useTranslation();
   const name = nameIn(exercise.name, language);
   const variants = exerciseVariants(exercise);
-  const details = useExerciseDetails()?.[exercise.id];
+  const details = useExerciseDetails(language)?.[exercise.id];
   const muscleNames = ids => ids.map(id => nameIn(MUSCLES[id], language) || id).join(', ');
   const equipmentNames = ids => ids.map(id => nameIn(EQUIPMENT[id], language) || id).join(', ');
 

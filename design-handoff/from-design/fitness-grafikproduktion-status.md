@@ -1,3 +1,8 @@
+# Aktueller Grafikstand · 07.12.2026 · G20: obere Detailreihe gewählt, Kleinformen verworfen
+
+Nutzer: „ok nur die obere reihe gefällt mir“. Damit ist die Bildsprache dersechsDetail-PNGs gewählt. Die vereinfachtenKleinformenV3 sindverworfen undausderaktivenManifestlisteentfernt; historischbewahrt. AktuelleAnsicht `fitness-graphics/internal-preview-icons-v10-02/detail-style-preview.html`; Entscheidung `user-selection.json`, auchbeimNeubaugeschützt. [Boardnachricht](projekt-board/nachrichten/2026-12-07-g20-nur-detailreihe-gewaehlt.md). Rest31Motive imgleichenDetailstil, insgesamt37inkl.Gesäß. KleineApp-Plätze mitdemApp-Teamklären, ohneverworfeneneinfacheGlyphen. Anatomie/nativeDarstellung/abschließendeKritikbleibenoffen, keineApp-Synchronisation. Figuren/Animationen unverändert,0/194finaleÜbungspaare.
+
+---
 # Aktueller Grafikstand · 06.12.2026 · D148 ausdrücklich gewählt; D153 verworfen
 
 Nutzer wählt ausdrücklich die untere D148-Figur: deren Muskelgliederung erhalten, mehr Muskelmasse ohne breitere Taille/Körperfettwirkung; Gesicht deutlich überarbeiten. Fred Drabble nur Massenreferenz, kein Basiswechsel. D152 Basisentscheidung abgeschlossen.

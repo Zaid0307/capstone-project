@@ -1,6 +1,6 @@
 # Aktueller Vorrang · 06.12.2026 · G20
 
-Neue V10-Familie nach [G20](nachrichten/2026-12-06-g20-symbolsatz-auftrag.md):37Motive inkl.`muscle/glutes`, transparenteSVG/PNG/WebP≥192px plus Kleinformen24–34px ([Format](nachrichten/2026-12-07-g20-detailrichtung-hinweise.md)). Erste A/B/C verworfen. V3 mit KriegerII vorhanden, BrustPNG mit echtemAlpha1261×1247 und SVG-Kleinform technisch geprüft. GroßeBrustSVG wegenRüstungsoptik verworfen; Kleinform weiterzuentwickeln. Kein nativerGrößen-/Anatomie-/Nutzerpass. [Lieferstand](nachrichten/2026-12-06-g20-brust-kandidat.md). ÄlteresRegister bleibtHerkunft/Prüfstand.
+Nutzerwahl07.12.: „ok nur die obere reihe gefällt mir“. Gewählt sind ausschließlich die detaillierten oberen Bilder; vereinfachteKleinformen verworfen. SechsPNG-Quellen bleiben aktiv, `-small`-SVGs ausManifestlisteentfernt ([Entscheidung](nachrichten/2026-12-07-g20-nur-detailreihe-gewaehlt.md)). Rest31Motive imDetailstil weiterführen, insgesamt37inkl.Gesäß. KleineApp-Plätze müssen dieselbeBildsprache erhalten; nativeGrößen-/Anatomie-/App-Freigabe offen. ÄlteresRegister istHistorie.
 
 ---
 # Icons

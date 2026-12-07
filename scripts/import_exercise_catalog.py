@@ -27,6 +27,7 @@ resolves to the kept one, so plans that use it stay valid.
 import json
 import pathlib
 import re
+import subprocess
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 CATALOG = ROOT / 'design-handoff' / 'uebungskatalog-v2'
@@ -178,6 +179,7 @@ def main():
         f'{json.dumps(exercise["id"])}:{json.dumps(details(exercise), ensure_ascii=False, separators=(",", ":"))}'
         for exercise in exercises)
     (DATA / 'exerciseDetails.json').write_text('{\n' + detail_lines + '\n}\n', encoding='utf-8')
+    subprocess.run(['node', str(ROOT / 'scripts' / 'split_exercise_details.mjs')], check=True)  # per-language files
     poses = {exercise['id']: key_pose(exercise) for exercise in exercises}
     (DATA / 'exerciseKeyPoses.json').write_text(
         '{\n' + ',\n'.join(f'{json.dumps(key)}:{json.dumps(value, ensure_ascii=False, separators=(",", ":"))}'

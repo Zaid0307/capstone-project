@@ -40,7 +40,7 @@ export default function ExerciseDetailPage({ exerciseId: exerciseIdProp }) {
   const { t, language } = useTranslation();
   const params = useParams();
   const exercise = exerciseById(exerciseIdProp ?? params.exerciseId ?? '');
-  const details = useExerciseDetails();
+  const details = useExerciseDetails(language);
   const navigate = useNavigate();
   const [openStep, setOpenStep] = useState(null);
   const [showStabilizers, setShowStabilizers] = useState(false);

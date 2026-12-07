@@ -1,32 +1,39 @@
 import { useEffect, useState } from 'react';
 
-// Setup and execution texts of the exercises (about 220 kB gzipped). They are
-// loaded on demand, so the main bundle only carries what lists and analyses need.
-let loading = null;
-let loaded = null;
+// Setup and execution texts of the exercises, one file per language (generated from
+// exerciseDetails.json by scripts/split_exercise_details.mjs). Only the file of the
+// current language is loaded, on demand; the other one when the language changes.
+const loaders = {
+  de: () => import('./exerciseDetails.de.json'),
+  en: () => import('./exerciseDetails.en.json'),
+};
+const loading = {};
+const loaded = {};
 
-export function loadExerciseDetails() {
-  loading ??= import('./exerciseDetails.json').then(module => {
-    loaded = module.default;
-    return loaded;
+export function loadExerciseDetails(language = 'en') {
+  const code = loaders[language] ? language : 'en';
+  loading[code] ??= loaders[code]().then(module => {
+    loaded[code] = module.default;
+    return loaded[code];
   });
-  return loading;
+  return loading[code];
 }
 
-// All details by exercise ID, or null while they are loading.
-export function useExerciseDetails() {
-  const [details, setDetails] = useState(loaded);
+// All details by exercise ID in the given language, or null while they are loading.
+export function useExerciseDetails(language = 'en') {
+  const code = loaders[language] ? language : 'en';
+  const [, setReady] = useState(0);
   useEffect(() => {
-    if (details) return undefined;
+    if (loaded[code]) return undefined;
     let active = true;
-    loadExerciseDetails().then(result => {
-      if (active) setDetails(result);
+    loadExerciseDetails(code).then(() => {
+      if (active) setReady(count => count + 1);
     });
     return () => {
       active = false;
     };
-  }, [details]);
-  return details;
+  }, [code]);
+  return loaded[code] ?? null;
 }
 
 const textIn = (text, language) => text?.[language] ?? text?.en ?? '';

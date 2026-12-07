@@ -89,6 +89,7 @@ src/
 docs/           concept, muscle model, Kanban board (docs/kanban.md), UX specifications
 docs/images/    screenshots for this README
 scripts/        import of plan templates from the graphics package
+`src/data/exerciseDetails.de.json` and `.en.json` are generated from `exerciseDetails.json`: after editing it run `node scripts/split_exercise_details.mjs` (the import script does it too; a unit test fails when they drift).
 supabase/       prepared backend schema and setup guide (not set up yet)
 design-handoff/ handoff package for the UI/UX design
 ```
