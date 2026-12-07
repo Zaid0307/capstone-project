@@ -34,6 +34,16 @@ TARGET = ROOT / 'public' / 'test-assets'
 FIGMA_ICONS = ROOT / 'design-handoff' / 'figma-heute' / 'v7' / 'icons'
 
 
+# Spellings the graphics team used for G20 ids → the ids the app asks for
+# (src/assets/iconIds.js). Both are accepted so a delivery never stays invisible.
+ICON_ID_ALIASES = {
+    'type/stretching': 'type/stretch',
+    'type/plyometric': 'type/plyometrics',
+    'equipment/machine': 'equipment/machines',
+    'equipment/dumbbell': 'equipment/dumbbells',
+}
+
+
 def sha256(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
@@ -84,7 +94,7 @@ def main():
             url = '/test-assets/' + entry['file'].replace('\\', '/')
             kind = entry['kind']
             if kind == 'icon':
-                manifest['icons'][entry['id']] = url
+                manifest['icons'][ICON_ID_ALIASES.get(entry['id'], entry['id'])] = url
             elif kind in ('figure-neutral', 'figure-color'):
                 views = manifest['figures'].setdefault(entry['figure'], {})
                 views.setdefault(entry['view'], {})['color' if kind == 'figure-color' else 'neutral'] = url
