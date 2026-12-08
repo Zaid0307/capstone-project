@@ -44,6 +44,17 @@ ICON_ID_ALIASES = {
 }
 
 
+# Icon packages the USER approved for the app (G20, 07.12.2026: "ja sie gefallen mir").
+# They are taken over even while the graphics team's manifest still says
+# app_sync/publication_approved = false; their manifests stay untouched.
+USER_APPROVED_ICON_PACKAGES = {
+    'internal-preview-icons-v10-02',
+    'internal-preview-icons-v10-03',
+    'internal-preview-icons-v10-04',
+    'internal-preview-icons-v10-05',
+}
+
+
 def sha256(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
@@ -67,6 +78,8 @@ def main():
         manifest = json.loads(manifest_path.read_text(encoding='utf-8'))
         if 'files' not in manifest:
             return False
+        if path.name in USER_APPROVED_ICON_PACKAGES:
+            return True
         if manifest.get('app_sync') is False or manifest.get('publication_approved') is False:
             print(f'{path.name}: übersprungen (app_sync/publication_approved = false)')
             return False
