@@ -146,3 +146,5 @@ Je Rückfrage, Entscheidung, Abnahme oder Übergabe eine neue Markdown-Datei mit
 - [07.12.2026 · App-Leitung → Grafik · G20: Nutzerabnahme Pakete 02–05, Animationsauftrag (Zielmuskel-Ebene, Bewegungs-Loops)](2026-12-07-g20-nutzerabnahme-animation.md)
 
 - [08.12.2026 · App-Leitung → Grafik · G20: Pakete 02–05 in der App übernommen](2026-12-08-g20-in-app-uebernommen.md)
+
+- [08.12.2026 · App-Leitung → Grafik · G20: Muskelgruppen-Motive müssen die ganze Gruppe zeigen (Trizeps, Beine hinten, Rückenstrecker, Sägemuskel)](2026-12-08-g20-muskelgruppen-vollstaendig.md)
