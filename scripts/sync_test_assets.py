@@ -52,6 +52,8 @@ USER_APPROVED_ICON_PACKAGES = {
     'internal-preview-icons-v10-03',
     'internal-preview-icons-v10-04',
     'internal-preview-icons-v10-05',
+    # 10.12.2026: full muscle groups, back views and target layers ("ja, übernehmen")
+    'internal-preview-icons-v10-06',
 }
 
 
