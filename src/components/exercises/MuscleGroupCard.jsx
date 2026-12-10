@@ -7,7 +7,8 @@ import { useTranslation } from '../../i18n/LanguageContext';
 import { routes } from '../../routes';
 import AppIcon from '../ui/AppIcon';
 import IllustrationMedia from '../ui/IllustrationMedia';
-import { muscleIconId, muscleTargetId } from '../../assets/iconIds';
+import MuscleViewSwitcher from './MuscleViewSwitcher';
+import { muscleBackId, muscleBackTargetId, muscleIconId, muscleTargetId } from '../../assets/iconIds';
 import { useTestAssets } from '../../assets/testAssets';
 
 // Large muscle group card of the V9 overview (E151): name huge and uppercase on
@@ -23,15 +24,21 @@ export default function MuscleGroupCard({ group, count, image }) {
   // With the graphics team's illustration (E174): drawn large (112 px) instead of
   // the schematic figure and the small icon; without it everything stays as before.
   const hasIllustration = !image && Boolean(iconId && icons?.[iconId]);
+  // With a back view (E177) front and back share the slot; the switcher is a button
+  // beside the link (a button inside a link is invalid), laid over the empty slot.
+  const backId = muscleBackId(group);
+  const hasBack = hasIllustration && Boolean(backId && icons?.[backId]);
 
-  return (
+  const cardLink = (
     <Card to={routes.muscleGroup(group)} aria-label={t(`muscle.${group}`)}>
       <Text>
         {!hasIllustration && <AppIcon id={iconId} size="2rem" />}
         <Name>{t(`muscle.${group}`)}</Name>
         <Count>{t('exercisesPage.exerciseCount', { count })}</Count>
       </Text>
-      {hasIllustration ? (
+      {hasBack ? (
+        <Illustration aria-hidden="true" />
+      ) : hasIllustration ? (
         <Illustration>
           <IllustrationMedia id={iconId} size="7rem" targetId={muscleTargetId(group)} />
         </Illustration>
@@ -47,7 +54,33 @@ export default function MuscleGroupCard({ group, count, image }) {
       {!image && !hasIllustration && <Chip>{t('exercisesPage.schemeChip')}</Chip>}
     </Card>
   );
+  if (!hasBack) return cardLink;
+  return (
+    <Frame>
+      {cardLink}
+      <Switch>
+        <MuscleViewSwitcher
+          name={t(`muscle.${group}`)}
+          size="7rem"
+          frontId={iconId}
+          backId={backId}
+          frontTargetId={muscleTargetId(group)}
+          backTargetId={muscleBackTargetId(group)}
+        />
+      </Switch>
+    </Frame>
+  );
 }
+
+const Frame = styled.div`
+  position: relative;
+`;
+
+const Switch = styled.div`
+  position: absolute;
+  right: ${space.lg};
+  bottom: ${space.lg};
+`;
 
 const Card = styled(Link)`
   position: relative;

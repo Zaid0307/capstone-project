@@ -1,6 +1,6 @@
-# Aktueller Vorrang · 06.12.2026 · G20
+# Aktueller Vorrang · 10.12.2026 · G20
 
-Nutzerwahl07.12.: „ok nur die obere reihe gefällt mir“. Gewählt sind ausschließlich die detaillierten oberen Bilder; vereinfachteKleinformen verworfen. SechsPNG-Quellen bleiben aktiv, `-small`-SVGs ausManifestlisteentfernt ([Entscheidung](nachrichten/2026-12-07-g20-nur-detailreihe-gewaehlt.md)). Rest31Motive imDetailstil weiterführen, insgesamt37inkl.Gesäß. KleineApp-Plätze müssen dieselbeBildsprache erhalten; nativeGrößen-/Anatomie-/App-Freigabe offen. ÄlteresRegister istHistorie.
+Stand10.12.: AlteDetailpakete02–05 lautAppabgenommen/inderTest-Appübernommen (25KategorienplusÜbungsbuch). VerworfeneKleinformenbleibenausgeschlossen. Neue06 nachVollgruppenhinweis: neunAnsichten+neundeckungsgleicheZielebenen. TechnischePrüfungbestanden, StilkritikerhatVerbesserungbestätigt; genaueAnatomie/Nutzerabnahmenoch offen ([Stand](nachrichten/2026-12-10-g20-gruppen-und-zielebenen-06.md)). NativeAppbilder≥48px; Navigation/Aktionen vorerstbestehend. Ursprünglicher37erKatalogistkeinepauschaleFinalfreigabe. ÄlteresRegisterbleibtHistorie.
 
 ---
 # Icons

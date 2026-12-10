@@ -1,4 +1,15 @@
-# Aktueller Grafikstand · 07.12.2026 · G20: obere Detailreihe gewählt, Kleinformen verworfen
+# Aktueller Grafikstand · 10.12.2026 · G20-06 mit neun Zielebenen
+
+Neueste App-Nachrichten gelesen: AltePakete02–05 lautApp vomNutzerabgenommen undinderTest-Appsichtbar. Freigabeflags/IDs hashgebunden nachgetragen; Änderungen/neueDateien verlierenFreigabe. StatischeKategorienbilder sindkeineÜbungsanimationen.
+
+NeueFassung `fitness-graphics/internal-preview-icons-v10-06/`: neunBasisansichten mitbreitererGruppenmarkierung plusneuntransparentenRot-Zielebenen, einschließlichArm-/Beinrückseiten. NutzerhatlokalepixelgenaueAbleitunggenehmigt. GleicheCanvas/RGB-Koordinaten,Alpha-Teilmenge,QuellintegritätundFarbprofilegeprüft. EinKritiker: Stilpassend,Gruppenverbessert; exakteanatomischeVollständigkeitnichtnachgewiesen. Neue06-FreigabefalsebisAbnahme. [Lieferstand](projekt-board/nachrichten/2026-12-10-g20-gruppen-und-zielebenen-06.md).
+
+NächsterAnimationsauftrag: echteKraft-/Boxen-Probe-Loops1,5–3s, danachweitereTrainingsarten. KeinLoopneuhergestellt, weiterhin0/194finaleÜbungspaare; Pulsebenen zählen nicht. Modell-/Rig-Arbeit anD148 durchdiesenSchrittunverändert. Historie folgt.
+
+---
+# Grafikstand · 07.12.2026 · G20: obere Detailreihe gewählt, Kleinformen verworfen
+
+Neu: Paket `fitness-graphics/internal-preview-icons-v10-03/` enthältRücken,Schultern,Bauch,Beine,Gesäß. DieBein-Vorderansicht wurdevonfalscherUnterschenkelmarkierungbefreit unddurchRückansicht ergänzt. EinKritiker: StiltreuealsGestaltungsprobe bestätigt, konkreterBeinblockerbehoben; u.a.Medius-GrenzenundAnatomieoffen. ZusammenmitPaket02:11unterschiedlicheDetail-ID-Kandidatenvon37,26nochzuzeichnen. [Lieferstand](projekt-board/nachrichten/2026-12-07-g20-muskelgruppen-03.md). Kein37er-FinalpassundkeinezusätzlichenAnimationsmedien.
 
 Nutzer: „ok nur die obere reihe gefällt mir“. Damit ist die Bildsprache dersechsDetail-PNGs gewählt. Die vereinfachtenKleinformenV3 sindverworfen undausderaktivenManifestlisteentfernt; historischbewahrt. AktuelleAnsicht `fitness-graphics/internal-preview-icons-v10-02/detail-style-preview.html`; Entscheidung `user-selection.json`, auchbeimNeubaugeschützt. [Boardnachricht](projekt-board/nachrichten/2026-12-07-g20-nur-detailreihe-gewaehlt.md). Rest31Motive imgleichenDetailstil, insgesamt37inkl.Gesäß. KleineApp-Plätze mitdemApp-Teamklären, ohneverworfeneneinfacheGlyphen. Anatomie/nativeDarstellung/abschließendeKritikbleibenoffen, keineApp-Synchronisation. Figuren/Animationen unverändert,0/194finaleÜbungspaare.
 

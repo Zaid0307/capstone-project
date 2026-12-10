@@ -27,6 +27,9 @@ export const muscleIconId = group => (MUSCLE_IDS.includes(group) ? `muscle/${gro
 // muscle illustration (same size, transparent elsewhere) and the motion loop of a
 // training type (WebM with alpha / animated WebP; the still `type/<kind>` is the poster).
 export const muscleTargetId = group => (muscleIconId(group) ? `muscle/${group}-target` : null);
+// Back view (E177): `muscle/<group>-back` plus its own target layer. Optional like the rest.
+export const muscleBackId = group => (muscleIconId(group) ? `muscle/${group}-back` : null);
+export const muscleBackTargetId = group => (muscleIconId(group) ? `muscle/${group}-back-target` : null);
 export const typeLoopId = category => (typeIconId(category) ? `${typeIconId(category)}-loop` : null);
 
 // Equipment key of src/data/equipment.js (or a filter class such as 'bands').

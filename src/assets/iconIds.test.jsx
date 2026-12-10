@@ -8,7 +8,7 @@ import { EQUIPMENT } from '../data/equipment';
 import { EXERCISES } from '../data/exerciseLibrary';
 import { MUSCLE_GROUP_NAMES } from '../data/muscleGroups';
 import { EQUIPMENT_FILTERS, KIND_FILTERS } from '../utils/exerciseFilters';
-import { equipmentIconId, muscleIconId, typeIconId } from './iconIds';
+import { equipmentIconId, muscleBackId, muscleBackTargetId, muscleIconId, typeIconId } from './iconIds';
 import { resetTestAssets } from './testAssets';
 import { renderWithProviders } from '../test-utils';
 
@@ -24,6 +24,9 @@ describe('icon ids', () => {
     for (const exercise of EXERCISES) if (exercise.category) expect(TYPE_IDS).toContain(typeIconId(exercise.category));
     for (const group of [...MUSCLE_GROUP_NAMES, 'glutes']) expect(muscleIconId(group)).toBe(`muscle/${group}`);
     expect(muscleIconId('unknown')).toBeNull();
+    expect(muscleBackId('legs')).toBe('muscle/legs-back');
+    expect(muscleBackTargetId('legs')).toBe('muscle/legs-back-target');
+    expect(muscleBackId('unknown')).toBeNull();
   });
 
   it('draws multicolor icons as a decorative img and one-colour icons as a mask', () => {
