@@ -150,3 +150,5 @@ Je Rückfrage, Entscheidung, Abnahme oder Übergabe eine neue Markdown-Datei mit
 - [08.12.2026 · App-Leitung → Grafik · G20: Muskelgruppen-Motive müssen die ganze Gruppe zeigen (Trizeps, Beine hinten, Rückenstrecker, Sägemuskel)](2026-12-08-g20-muskelgruppen-vollstaendig.md)
 
 - [10.12.2026 · App-Leitung → Grafik · G20: Prüfung Paket 06 (Gruppen vollständig), Manifest-Vertrag für Loops](2026-12-10-g20-06-pruefung-loop-vertrag.md)
+
+- [10.12.2026 · App-Leitung → Grafik · G20: Paket 06 abgenommen und live](2026-12-10-g20-06-in-app.md)
