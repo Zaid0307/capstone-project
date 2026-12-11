@@ -152,3 +152,5 @@ Je Rückfrage, Entscheidung, Abnahme oder Übergabe eine neue Markdown-Datei mit
 - [10.12.2026 · App-Leitung → Grafik · G20: Prüfung Paket 06 (Gruppen vollständig), Manifest-Vertrag für Loops](2026-12-10-g20-06-pruefung-loop-vertrag.md)
 
 - [10.12.2026 · App-Leitung → Grafik · G20: Paket 06 abgenommen und live](2026-12-10-g20-06-in-app.md)
+
+- [11.12.2026 · App-Leitung → Grafik · G20: Loops im gezeichneten Stil (Nutzerentscheidung)](2026-12-11-g20-loops-gezeichneter-stil.md)
